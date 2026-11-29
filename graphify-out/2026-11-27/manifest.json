@@ -1,0 +1,57 @@
+{
+  ".vscode/settings.json": {
+    "mtime": 1794094872.807108,
+    "seen": 1795805997.7831976,
+    "ast_hash": "30914363c3f350540f29341d4d1f44b5",
+    "semantic_hash": "30914363c3f350540f29341d4d1f44b5",
+    "ast_empty": true
+  },
+  "app.js": {
+    "mtime": 1795815835.1153715,
+    "seen": 1795815869.3891122,
+    "ast_hash": "e12251fbe24069296bc9e8cdeb20bf9f",
+    "semantic_hash": ""
+  },
+  "BSP_polozky_navrh.txt": {
+    "mtime": 1794442172.6205578,
+    "seen": 1795810030.8786583,
+    "ast_hash": "695f48b65fcc5bb0b4a07b432aff889e",
+    "semantic_hash": ""
+  },
+  "GRAPHIFY_INTERNAL_APP_MAP.md": {
+    "mtime": 1795814475.2994044,
+    "seen": 1795814527.5075288,
+    "ast_hash": "a25a2ef2db592aab8b5bfe36bc2a0d5b",
+    "semantic_hash": ""
+  },
+  "index.html": {
+    "mtime": 1795812604.892004,
+    "seen": 1795812815.2876406,
+    "ast_hash": "5aa50a4835d69919355eb9c6aaf1a401",
+    "semantic_hash": ""
+  },
+  "BSP_uplne_zneni_po_1_novele_2026_11_05.pdf": {
+    "mtime": 1794433593.1005895,
+    "seen": 1795810030.8786821,
+    "ast_hash": "b06e40f320fba61aeb0bc786bb478bb8",
+    "semantic_hash": ""
+  },
+  "Principy a pravidla \u00fazemn\u00edho pl\u00e1nov\u00e1n\u00ed UUR.pdf": {
+    "mtime": 1794439454.194165,
+    "seen": 1795810030.8786902,
+    "ast_hash": "6e223a83e8e7c76a5d6b7030304aac1e",
+    "semantic_hash": ""
+  },
+  "RTS Speci\u00e1ln\u00ed stavby.pdf": {
+    "mtime": 1793875392.0721066,
+    "seen": 1795810030.8786972,
+    "ast_hash": "f34489f7d021ba95d952757d7b9b4074",
+    "semantic_hash": ""
+  },
+  "TB050MMR01-Standardy-dostupnosti-verejne-infrastruktury-aktualizace-2020-03.pdf": {
+    "mtime": 1792759584.4284675,
+    "seen": 1795810030.8787043,
+    "ast_hash": "74110b4c5879eff62b533d9d36b34d6f",
+    "semantic_hash": ""
+  }
+}

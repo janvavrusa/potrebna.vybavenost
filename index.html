@@ -17,12 +17,22 @@
         <span>Vybavenost území</span>
       </a>
       <div class="topbar-meta">
-        <span class="local-badge"><span aria-hidden="true"></span> Data zpracována lokálně</span>
+        <span class="local-badge"><span aria-hidden="true"></span> lokálně</span>
         <span id="workbook-status" class="workbook-status">Čeká na načtení</span>
         <span id="workbook-name" class="workbook-name">Sešit nebyl načten</span>
-        <button id="open-user-guide" class="theme-toggle" type="button">Spustit návod</button>
-        <button id="open-feedback-report" class="theme-toggle" type="button">Nahlásit chybu</button>
-        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">
+        <button id="open-changes-guide" class="theme-toggle" type="button" aria-label="Poslední změny">
+          <svg class="theme-icon topbar-action-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 8V3m0 0h5M4 3l4 4a8 8 0 1 1-1 10"/></svg>
+          <span>Poslední změny</span>
+        </button>
+        <button id="open-user-guide" class="theme-toggle" type="button" aria-label="Spustit návod">
+          <svg class="theme-icon topbar-action-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.7 9a2.4 2.4 0 1 1 4.3 1.5c-1.1 1.2-2 1.5-2 3"/><path d="M12 17.2h.01"/></svg>
+          <span>Spustit návod</span>
+        </button>
+        <button id="open-feedback-report" class="theme-toggle" type="button" aria-label="Nahlásit chybu">
+          <svg class="theme-icon topbar-action-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6"/><path d="M12 17h.01"/></svg>
+          <span>Nahlásit chybu</span>
+        </button>
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false" aria-label="Přepnout noční režim">
           <svg class="theme-icon theme-icon-sun" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
           <svg class="theme-icon theme-icon-moon" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.2 15.1A8.6 8.6 0 0 1 8.9 3.8 8.7 8.7 0 1 0 20.2 15.1Z"/></svg>
           <span>Noční režim</span>
@@ -32,34 +42,75 @@
 
     <main>
       <section class="intro">
-        <div class="intro-copy">
-          <p class="eyebrow">OVĚŘITELNÝ DATOVÝ ZÁKLAD</p>
-          <h1>Vybavenost podle potřeb území.</h1>
-          <p>Procházejte modelové položky, pravidla a vstupy přímo z pracovního sešitu. Každý údaj zůstává svázaný se svým zdrojem a stavem ověření.</p>
+        <div class="intro-main">
+          <div class="intro-copy">
+            <p class="eyebrow">OVĚŘITELNÝ DATOVÝ ZÁKLAD</p>
+            <h1>Vybavenost podle potřeb území</h1>
+            <div class="source-lines">
+              <strong class="source-heading">Zdroje dat:</strong>
+              <span><strong>MMR</strong> — <a href="TB050MMR01-Standardy-dostupnosti-verejne-infrastruktury-aktualizace-2020-03.pdf" target="_blank" rel="noopener noreferrer">Standardy dostupnosti veřejné infrastruktury (TB050MMR01)</a></span>
+              <span><strong>UUR</strong> — <a href="Principy%20a%20pravidla%20územního%20plánování%20UUR.pdf" target="_blank" rel="noopener noreferrer">Principy a pravidla územního plánování</a></span>
+              <span><strong>RTS 2026</strong> — <a href="RTS%20Speciální%20stavby.pdf" target="_blank" rel="noopener noreferrer">Speciální stavby</a> · <a href="https://cenovasoustava.cz/dok/ceny/thu_2026.html" target="_blank" rel="noopener noreferrer">Cenové ukazatele</a></span>
+              <span><strong>Vyhl. 146/2024 Sb.</strong> — <a href="146_2024%20Sb.%20Vyhláška%20o%20požadavcích%20na%20výstavbu.pdf" target="_blank" rel="noopener noreferrer">Místní PDF</a> · <a href="https://www.zakonyprolidi.cz/cs/2024-146#Sum" target="_blank" rel="noopener noreferrer">Příloha č. 1 – parkování a vyhrazená stání</a></span>
+              <span><strong>Brněnské stavební předpisy</strong> — <a href="https://sbirkapp.gov.cz/detail/SPPFAUNEEHOB4WDO" target="_blank" rel="noopener noreferrer">Nařízení SMB č. 14/2024</a> · <a href="https://sbirkapp.gov.cz/detail/SPP6GID433BPO3LC" target="_blank" rel="noopener noreferrer">novela č. 23/2026</a> · <a href="https://www.brno.cz/w/narizeni-4375" target="_blank" rel="noopener noreferrer">oficiální stránka Brna a přílohy</a></span>
+              <span><strong>Plošné pokrytí</strong> — <a href="https://www.hasici-vzdelavani.cz/download/bravansky/pdf/plosne_pokryti.pdf" target="_blank" rel="noopener noreferrer">Prezentace kategorie a dislokace jednotek požární ochrany</a></span>
+              <span><strong>NV č. 307/2012 Sb.</strong> — <a href="https://www.zakonyprolidi.cz/cs/2012-307" target="_blank" rel="noopener noreferrer">Nařízení vlády o místní a časové dostupnosti zdravotních služeb</a></span>
+            </div>
+          </div>
+          <div class="intro-actions">
+            <button id="new-project" class="dropzone export-button" type="button">
+              <span class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+              </span>
+              <span class="upload-copy"><strong>Nový projekt</strong><small>Výchozí vstupy, bez realizací</small></span>
+            </button>
+            <label id="dropzone" class="dropzone" for="workbook-input">
+              <input id="workbook-input" type="file" accept=".xlsx,.xls,.xlsm">
+              <span class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M5 14v5h14v-5"/></svg>
+              </span>
+              <span class="upload-copy"><strong>Import</strong><small>Načíst Excel nebo jej přetáhnout</small></span>
+            </label>
+            <button id="excel-export" class="dropzone export-button" type="button" disabled>
+              <span class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M12 4v12m0 0 4-4m-4 4-4-4M5 14v5h14v-5"/></svg>
+              </span>
+              <span class="upload-copy"><strong>Export Excel</strong><small>Uložit přenositelný projekt včetně úprav</small></span>
+            </button>
+          </div>
         </div>
-        <div class="intro-actions">
-          <label id="dropzone" class="dropzone" for="workbook-input">
-            <input id="workbook-input" type="file" accept=".xlsx,.xls,.xlsm">
-            <span class="upload-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0L8 8m4-4 4 4M5 14v5h14v-5"/></svg>
-            </span>
-            <span class="upload-copy"><strong>Import</strong><small>Načíst Excel nebo jej přetáhnout</small></span>
-          </label>
-          <button id="excel-export" class="dropzone export-button" type="button" disabled>
-            <span class="upload-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><path d="M12 4v12m0 0 4-4m-4 4-4-4M5 14v5h14v-5"/></svg>
-            </span>
-            <span class="upload-copy"><strong>Export Excel</strong><small>Uložit přenositelný projekt včetně úprav</small></span>
-          </button>
-        </div>
+        <section id="nearby-analysis-window" class="nearby-analysis-window" aria-labelledby="nearby-analysis-title">
+          <div class="nearby-analysis-header">
+            <h2 id="nearby-analysis-title">Analýza vybavenosti v okolí</h2>
+            <button id="nearby-analysis-toggle" class="nearby-analysis-toggle" type="button"
+              aria-controls="nearby-analysis-frame" aria-expanded="false" aria-label="Zvětšit analýzu na celou obrazovku">
+              <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 3l5 5m8-5-5 5M3 16l5-5m13 5-5-5"/></svg>
+              <span>Zvětšit</span>
+            </button>
+          </div>
+          <iframe id="nearby-analysis-frame" title="Vyhledávání a analýza vybavenosti v okolí"
+            src="oblastni-kapacity-prototype/export-map.html" loading="lazy"></iframe>
+        </section>
       </section>
 
-      <div id="notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <div id="notice" class="notice" role="status" aria-live="polite" hidden>
+        <div id="notice-message"></div>
+        <details id="project-metadata" class="project-metadata" hidden>
+          <summary class="project-metadata-summary" aria-controls="project-metadata-fields">
+            <span id="project-metadata-summary-text" class="project-metadata-summary-text">
+              Načteno 77 položek, 84 pravidel a 65 definic vstupů. Změny scénáře se ukládají jen v tomto prohlížeči.
+            </span>
+            <span class="project-metadata-action project-metadata-open-label">otevřít metadata</span>
+            <span class="project-metadata-action project-metadata-close-label">zavřít metadata</span>
+          </summary>
+          <div id="project-metadata-fields" class="project-metadata-fields"></div>
+        </details>
+      </div>
 
       <section class="panel project-panel" aria-label="Hlavní vstupy projektu">
         <div class="panel-heading project-heading">
           <div>
-            <p class="eyebrow">PARAMETRY PROJEKTU</p>
+            <p class="eyebrow">HLAVNÍ PARAMETRY PROJEKTU</p>
             <h2>Vstupy a odvozené ukazatele</h2>
             <p class="panel-description">Zvolená hladina přepíná zákonné minimum nebo doporučený standard. Obyvatelé po záměru = současný stav + přírůstek projektu; obyvatelé spádu se započítávají samostatně.</p>
           </div>
@@ -105,12 +156,19 @@
             </div>
             <div class="requirements-heading-actions">
               <label class="realization-filter" for="hide-unrealized-items">
-                <input id="hide-unrealized-items" type="checkbox">
                 <span>Skrýt nerealizované</span>
+                <span class="realization-switch">
+                  <input id="hide-unrealized-items" type="checkbox">
+                  <span class="realization-switch-track" aria-hidden="true"></span>
+                </span>
               </label>
               <span id="visible-count" class="count-badge">0 položek</span>
+              <button id="inventory-import" class="text-button" type="button">
+                Import seznamu vybavenosti
+              </button>
+              <input id="inventory-import-file" type="file" accept=".json,application/json" hidden>
               <button id="realized-export" class="text-button" type="button" disabled>
-                Export realizací (Excel)
+                Doplnit automaticky položky
               </button>
             </div>
           </div>
@@ -118,7 +176,7 @@
           <div id="requirement-columns" class="requirement-columns">
             <section class="requirement-column legal-column">
               <div class="requirement-column-heading">
-                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="legal" aria-pressed="false" aria-label="Vybrat všechny položky: Zákonem / Povinné">§</button>
+                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="legal" aria-pressed="false" aria-label="Vybrat všechny položky: Zákonem / Povinné"><span aria-hidden="true">§</span></button>
                 <div><h3><button class="requirement-section-title-toggle" type="button" data-realization-section-toggle="legal" aria-pressed="false">Zákonem / Povinné</button></h3><p>Právní minimum a povinnosti vztahující se na konkrétní záměr</p></div>
                 <span id="legal-count" class="count-badge">0</span>
                 <button class="collapse-button requirement-collapse-button" type="button" data-collapse-list="legal" aria-controls="legal-list" aria-expanded="true" aria-label="Sbalit zákonné a podmíněné kontroly"></button>
@@ -129,7 +187,7 @@
             </section>
             <section class="requirement-column recommended-column">
               <div class="requirement-column-heading">
-                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="recommended" aria-pressed="false" aria-label="Vybrat všechny položky: Metodika MMR / Doporučené">✳</button>
+                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="recommended" aria-pressed="false" aria-label="Vybrat všechny položky: Metodika MMR / Doporučené"><span aria-hidden="true">✳</span></button>
                 <div><h3><button class="requirement-section-title-toggle" type="button" data-realization-section-toggle="recommended" aria-pressed="false">Metodika MMR / Doporučené</button></h3><p>Doporučené standardy a kapacity podle metodiky MMR</p></div>
                 <span id="recommended-count" class="count-badge">0</span>
                 <button class="collapse-button requirement-collapse-button" type="button" data-collapse-list="recommended" aria-controls="recommended-list" aria-expanded="true" aria-label="Sbalit doporučené položky"></button>
@@ -140,7 +198,7 @@
             </section>
             <section class="requirement-column review-column">
               <div class="requirement-column-heading">
-                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="review" aria-pressed="false" aria-label="Vybrat všechny položky: Nadstandard / Definované uživatelem">?</button>
+                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="review" aria-pressed="false" aria-label="Vybrat všechny položky: Nadstandard / Definované uživatelem"><span aria-hidden="true">?</span></button>
                 <div><h3><button class="requirement-section-title-toggle" type="button" data-realization-section-toggle="review" aria-pressed="false">Nadstandard / Definované uživatelem</button></h3><p>Uživatelsky vložené položky a samostatné scénáře nad rámec povinných a doporučených standardů</p></div>
                 <span id="review-count" class="count-badge">0</span>
                 <button class="collapse-button requirement-collapse-button" type="button" data-collapse-list="review" aria-controls="review-list" aria-expanded="true" aria-label="Sbalit alternativy doporučení"></button>
@@ -151,7 +209,7 @@
             </section>
             <section class="requirement-column reserve-column">
               <div class="requirement-column-heading">
-                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="reserve" aria-pressed="false" aria-label="Vybrat všechny položky: Rezervy">+</button>
+                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="reserve" aria-pressed="false" aria-label="Vybrat všechny položky: Rezervy"><span aria-hidden="true">+</span></button>
                 <div><h3><button class="requirement-section-title-toggle" type="button" data-realization-section-toggle="reserve" aria-pressed="false">Rezervy</button></h3><p>Samostatné volitelné položky navýšení kapacity</p></div>
                 <span id="reserve-count" class="count-badge">0</span>
                 <button class="collapse-button requirement-collapse-button" type="button" data-collapse-list="reserve" aria-controls="reserve-list" aria-expanded="true" aria-label="Sbalit rezervy"></button>
@@ -162,8 +220,8 @@
             </section>
             <section class="requirement-column infrastructure-column">
               <div class="requirement-column-heading">
-                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="infrastructure" aria-pressed="false" aria-label="Vybrat všechny položky: Infrastruktura">⌁</button>
-                <div><h3><button class="requirement-section-title-toggle" type="button" data-realization-section-toggle="infrastructure" aria-pressed="false">Infrastruktura</button></h3><p>Modelové kapacity a náklady; povinnost se posuzuje podle konkrétního záměru a podmínek správců sítí</p></div>
+                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="infrastructure" aria-pressed="false" aria-label="Vybrat všechny položky: Infrastruktura"><span aria-hidden="true">⌁</span></button>
+                <div><h3><button class="requirement-section-title-toggle" type="button" data-realization-section-toggle="infrastructure" aria-pressed="false">Infrastruktura</button></h3><p>Očekávané kapacity a náklady se dynamicky přepočítávají z vybraných realizací, upravitelných koeficientů a rezervy</p></div>
                 <span id="infrastructure-count" class="count-badge">0</span>
                 <button class="collapse-button requirement-collapse-button" type="button" data-collapse-list="infrastructure" aria-controls="infrastructure-list" aria-expanded="true" aria-label="Sbalit infrastrukturu"></button>
               </div>
@@ -173,7 +231,7 @@
             </section>
             <section class="requirement-column brno-column">
               <div class="requirement-column-heading">
-                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="brno" aria-pressed="false" aria-label="Vybrat všechny položky: Brněnská vyhláška">§</button>
+                <button class="requirement-icon requirement-section-toggle" type="button" data-realization-section-toggle="brno" aria-pressed="false" aria-label="Vybrat všechny položky: Brněnská vyhláška"><span aria-hidden="true">§</span></button>
                 <div><h3><button class="requirement-section-title-toggle" type="button" data-realization-section-toggle="brno" aria-pressed="false">Brněnská vyhláška</button></h3><p>Samostatné volitelné propočty podle konkrétních ustanovení BSP</p></div>
                 <span id="brno-count" class="count-badge">0</span>
                 <button class="collapse-button requirement-collapse-button" type="button" data-collapse-list="brno" aria-controls="brno-list" aria-expanded="true" aria-label="Sbalit brněnské stavební předpisy"></button>
@@ -186,24 +244,31 @@
         </section>
       </section>
 
-      <p class="scope-note"><strong>Kontrola dat:</strong> Právní povinnosti a metodická doporučení jsou odděleny podle oblasti a druhu pravidla v sešitu. Doporučená kapacita MŠ a obou stupňů ZŠ se počítá z poměrů obyvatel na dítě/žáka, populačních prahů a dostupnosti podle typu území v metodice MMR/TB050MMR01, nikoli procentní rezervou; školní položky zůstávají také v zákonné části. U ostatních objektů se doporučený přírůstek zadává v jednotce dané vybavenosti. Čtyři výpočty technické infrastruktury mají vlastní skupinu; konkrétní potřeba přípojek a zařízení se posuzuje podle projektu a podmínek správců sítí. Veřejná prostranství se počítají z kvalifikované zastavitelné plochy, nikoli z veškerého území. Kulturní sál je pouze scénář k prověření, nikoli povinnost nové výstavby. Dojezdové časy zdravotnických specialistů vyjadřují dostupnost hrazené služby, nikoli povinnost zřídit místní ordinaci. Zastávky veřejné dopravy jsou metodickým doporučením pěší dostupnosti. Kapacitu lze zadat ve stejné měrné jednotce jako návrh; její zdroj je nepovinný a datum se doplní automaticky. Kapacita bez zdroje se označí jako uživatelská a nezávisle nedoložená, prázdné pole znamená „neověřeno“, nikoli nulu. U každé položky je k dispozici internetové hledání její dostupnosti v okolí; nalezené výsledky je nutné samostatně ověřit. Školy a poliklinika mají navíc transparentní výměrový a investiční odhad s editovatelnými koeficienty a uvedenými zdroji. Modelové náklady jsou orientační přepočet, nikoli nová kalkulace RTS.</p>
       <details id="feedback-report" class="feedback-panel">
         <summary>Nahlásit chybu nebo navrhnout změnu</summary>
         <p class="feedback-note">Export zahrne uložené zdroje, poznámky a výsledky kontrol včetně jejich položky či pravidla a souvisejících zadaných hodnot, také z dříve uloženého scénáře. U chyby nebo návrhu popište i místo v aplikaci (sekci a položku); do souboru se přidá také právě otevřený sešit a vybraná položka/skupina.</p>
         <p class="feedback-note">Aplikace nic neposílá na server. Nejprve nabídne stažení souboru .txt; po zahájení stahování můžete samostatným tlačítkem otevřít e-mailový klient s adresou xavavrusa@vutbr.cz. Soubor přiložte ručně a zprávu odešlete sami ze svého účtu.</p>
         <form id="feedback-form" class="feedback-form">
-          <label class="feedback-field feedback-location-field" for="feedback-location">
-            <span>Místo v aplikaci</span>
-            <input id="feedback-location" type="text" placeholder="Předvyplní se z právě zobrazené položky; lze upravit">
-          </label>
-          <label class="feedback-field" for="feedback-errors">
-            <span>Pozorované chyby</span>
-            <textarea id="feedback-errors" rows="4" placeholder="Co nefunguje, jak chybu zopakovat a u které sekce/položky?"></textarea>
-          </label>
-          <label class="feedback-field" for="feedback-changes">
-            <span>Navrhované změny</span>
-            <textarea id="feedback-changes" rows="4" placeholder="Co změnit, kde v aplikaci a u které položky?"></textarea>
-          </label>
+          <div id="feedback-entry-list" class="feedback-entry-list">
+            <section class="feedback-entry" data-feedback-entry>
+              <label class="feedback-field feedback-location-field" for="feedback-location">
+                <span>Místo v aplikaci</span>
+                <input id="feedback-location" class="feedback-location" type="text" placeholder="Předvyplní se z právě zobrazené položky; lze upravit">
+              </label>
+              <label class="feedback-field" for="feedback-errors">
+                <span>Pozorované chyby</span>
+                <textarea id="feedback-errors" class="feedback-errors" rows="4" placeholder="Co nefunguje, jak chybu zopakovat a u které sekce/položky?"></textarea>
+              </label>
+              <label class="feedback-field" for="feedback-changes">
+                <span>Navrhované změny</span>
+                <textarea id="feedback-changes" class="feedback-changes" rows="4" placeholder="Co změnit, kde v aplikaci a u které položky?"></textarea>
+              </label>
+              <div class="feedback-entry-actions">
+                <button class="text-button feedback-add-entry" type="button" aria-label="Přidat další hlášení">+</button>
+                <button class="text-button feedback-remove-entry" type="button" aria-label="Odebrat toto hlášení">−</button>
+              </div>
+            </section>
+          </div>
           <div class="feedback-actions">
             <button class="text-button feedback-submit" type="submit">Připravit report .txt</button>
             <a id="feedback-download-link" class="text-button feedback-download-link" href="#" hidden>Stáhnout report .txt</a>
@@ -214,6 +279,70 @@
       </details>
     </main>
   </div>
+  <button id="continue-to-ranking" class="continue-to-ranking" type="button" disabled>
+    <span>Seřazení prioritní realizace</span>
+    <span class="continue-to-ranking-arrow" aria-hidden="true">→</span>
+  </button>
+  <div id="toast-notice" class="toast-notice" role="region" aria-label="Oznámení" hidden></div>
+  <dialog id="automatic-items-dialog" class="automatic-items-dialog"
+    aria-labelledby="automatic-items-title">
+    <form id="automatic-items-form">
+      <div class="automatic-items-heading">
+        <div>
+          <p class="eyebrow">AUTOMATICKÝ VÝBĚR</p>
+          <h2 id="automatic-items-title">Podle kterého standardu doplnit položky?</h2>
+        </div>
+        <button id="close-automatic-items" class="automatic-items-close" type="button"
+          aria-label="Zavřít výběr standardu">×</button>
+      </div>
+      <p class="automatic-items-description">Vyberte standard pro doplnění položek k realizaci.</p>
+      <fieldset class="automatic-standard-options">
+        <legend class="visually-hidden">Standard pro automatické doplnění</legend>
+        <label class="automatic-standard-option">
+          <input type="radio" name="automatic-standard" value="legal" checked>
+          <span><strong>Zákonný / povinný standard</strong></span>
+        </label>
+        <label class="automatic-standard-option">
+          <input type="radio" name="automatic-standard" value="recommended">
+          <span><strong>Doporučený standard MMR</strong></span>
+        </label>
+      </fieldset>
+      <div class="automatic-items-actions">
+        <button id="cancel-automatic-items" class="text-button" type="button">Zrušit</button>
+        <button class="automatic-items-submit" type="submit">Doplnit položky</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="ranking-app-dialog" class="ranking-app-dialog"
+    aria-labelledby="ranking-app-title">
+    <div class="ranking-app-heading">
+      <div>
+        <p class="eyebrow">VÁŽENÍ VYBAVENOSTÍ</p>
+        <h2 id="ranking-app-title">Buduj město!</h2>
+      </div>
+      <button id="close-ranking-app" class="automatic-items-close" type="button"
+        aria-label="Zavřít vážení vybaveností">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <iframe id="ranking-app-frame" class="ranking-app-frame"
+      title="Buduj město! – řazení vybaveností"
+      src="buduj-mesto/index.html" loading="lazy"></iframe>
+  </dialog>
+  <dialog id="discard-ranking-confirmation" class="automatic-items-dialog discard-ranking-confirmation"
+    aria-labelledby="discard-ranking-title">
+    <div class="discard-ranking-content">
+      <p class="eyebrow">VÁŽENÍ VYBAVENOSTÍ</p>
+      <h2 id="discard-ranking-title">Opustit vážení?</h2>
+      <p class="automatic-items-description">
+        Změny provedené ve vážení budou při zavření vymazány. Chcete vážení opustit?
+      </p>
+      <div class="automatic-items-actions">
+        <button id="cancel-discard-ranking" class="text-button" type="button">Pokračovat ve vážení</button>
+        <button id="confirm-discard-ranking" class="discard-ranking-submit" type="button">Opustit a zahodit změny</button>
+      </div>
+    </div>
+  </dialog>
   <div id="user-guide-tour" class="guide-tour" role="dialog" aria-modal="false"
     aria-labelledby="guide-step-title" aria-describedby="guide-step-text" hidden>
     <section class="guide-window" tabindex="-1">
@@ -230,6 +359,26 @@
         <div class="guide-step-controls">
           <button id="guide-back" class="text-button" type="button">Zpět</button>
           <button id="guide-next" class="guide-next" type="button">Další</button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div id="changes-guide-tour" class="guide-tour" role="dialog" aria-modal="false"
+    aria-labelledby="changes-guide-step-title" aria-describedby="changes-guide-step-text" hidden>
+    <section class="guide-window" tabindex="-1">
+      <div class="guide-window-heading">
+        <p class="eyebrow">POSLEDNÍ ZMĚNY</p>
+        <span id="changes-guide-step-count" class="guide-step-count"></span>
+      </div>
+      <h2 id="changes-guide-step-title"></h2>
+      <p id="changes-guide-step-text" class="guide-step-text"></p>
+      <p id="changes-guide-target-note" class="guide-target-note"></p>
+      <div class="guide-progress" aria-hidden="true"><span id="changes-guide-progress-bar"></span></div>
+      <div class="guide-controls">
+        <button id="changes-guide-exit" class="guide-exit" type="button">Ukončit průvodce</button>
+        <div class="guide-step-controls">
+          <button id="changes-guide-back" class="text-button" type="button">Zpět</button>
+          <button id="changes-guide-next" class="guide-next" type="button">Další</button>
         </div>
       </div>
     </section>

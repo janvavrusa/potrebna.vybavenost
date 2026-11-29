@@ -1,11 +1,12 @@
 NAVRH POLOZEK PODLE BRNENSKYCH STAVEBNICH PREDPISU
-Datum zpracovani: 11. 11. 2026
+Datum zpracovani: 29. 11. 2026
 
 ZAMER
 Navrhnout samostatne polozky BSP jako varianty nejblizsich existujicich polozek v katalogu. Tyto navrhy nemaji nahrazovat celostatni zakonny vypocet ani se maji bez dalsich vstupu povazovat za univerzalni pro kazdy projekt. U kazde karty musi byt videt konkretni paragraf, uzemi a datum ucinnosti. Pred implementaci overit konkretni pouziti a zdrojova data.
 
 DULEZITE UPOZORNENI KE ZDROJI
 Soubor BSP_uplne_zneni_po_1_novele_2026_11_05.pdf je na titulni strane oznacen jako pracovni text, nikoli oficialni zneni, bez legislativni a jazykove korektury. Rozhodujici je zneni vyhlasene ve Sbirce pravnich predpisu uzemnich samospravnych celku. Pred pouzitim cisel v aplikaci je proto nutne kontrolovat oficialni zneni.
+Oficialni zdroje: https://sbirkapp.gov.cz/detail/SPPFAUNEEHOB4WDO (narizeni c. 14/2024), https://sbirkapp.gov.cz/detail/SPP6GID433BPO3LC (novela c. 23/2026), https://www.brno.cz/w/narizeni-4375 (dokumenty a prilohy).
 
 Prehled ucinnosti uvedeny v pracovnim PDF:
 - Narizeni SMB c. 14/2024: ucinnost od 1. 7. 2024.
@@ -19,11 +20,11 @@ Nejblizsi existujici varianta: VYB_15A_1_LAW – zakonny vypocet parkovani; dopl
 Podklady: BSP § 25 a § 26, prilohy c. 2 a 3.
 - Pro stavby (mimo docasne stavby nejvyse na jeden rok) se stanovi minimalni pozadovany i maximalni pripustny pocet stani.
 - Zakladni pocet se sklada podle ucelu uzivani z HPP prislusne casti stavby a ukazatele v priloze c. 2. Garáze, sklepy, technicke a pomocne prostory a objekty technicke infrastruktury se do HPP ucelu nezahrnuji.
-- U bydleni se v priloze uvadi 120 m2 HPP na jedno zakladni stani, nejvyse vsak 2 stani na bytovou jednotku. Ostatni ucely maji samostatne ukazatele a podily vazanych/navstevnickych stani; specificke ucely bodu 12 se stanovuji individualne podle navstevniku a pracovnich mist.
+- U bydleni se v priloze uvadi 120 m2 HPP na jedno zakladni stani, nejvyse vsak 2 stani na bytovou jednotku; zaklad se deli na 90 % vazanych a 10 % navstevnickych stani jeste pred uplatnenim zonovych minim. Ostatni ucely maji samostatne ukazatele a podily vazanych/navstevnickych stani; specificke ucely bodu 12 se stanovuji individualne podle navstevniku a pracovnich mist.
 - Pokud prislusny plan nestanovi procento jinak, priloha c. 3 uvadi zony 00–03. Pro vazana stani ostatnich ucelu a navstevnicka stani vsech ucelu jsou minima 0/15/35/75 %; maximum 15 % je uvedeno pouze pro zonu 00, v zonach 01–03 tabulka maximum neuvadi. Pro vazana stani bydleni jsou minima 0/50/75/100 %; tabulka pro ne maximum neuvadi. Vyber zony nelze odhadnout z obecneho poctu obyvatel: je nutna poloha pozemku a prislusna mapa.
-- Vazena a navstevnicka stani se pocitaji oddelene. Zaokrouhlovani je rozdilne podle typu stani a je stanoveno v § 25 odst. 2.
+- U staveb zasahujicich do vice zon se minimum urci podle zony s nizsim procentem pozadovaneho minima. Vazena a navstevnicka stani se pocitaji oddelene; vazana se zaokrouhluji nahoru, navstevnicka matematicky na cele stani (0,5 nahoru). V odduvodnenych pripadech lze u kombinace ucelu snizit zaklad navstevnickych stani kvuli zastupitelnosti, aplikace vsak slevu automaticky neuplatnuje. (BSP § 25 odst. 2–3)
 - § 26 resi umisteni a formu: vazana stani jsou mimo ulicni prostranstvi (s uvedenou vyjimkou nizkopodlazniho bydleni do 3 podlazi); navstevnicka stani mohou byt v ulicnim prostranstvi za podminek predpisu. Vazena stani pro bydleni mimo nizkopodlazni zastavbu do 3 podlazi a stavby maximalne se 3 byty se resi uzavrenymi/polootevrenymi garazemi nebo parkovacimi zakladaci. Jednotliva pristupnost stani a moznost umisteni mimo pozemek maji dalsi podminky.
-- Priloha c. 2 stanovuje vyhrazena stani pro osoby s omezenou schopnosti pohybu podle poctu navstevnickych stani a jejich rozmery. Zmeny § 25 odst. 4 jsou v pracovnim PDF uvedeny s ucinnosti od 1. 1. 2027; do te doby je treba pouzit prislusne prechodne pravidlo.
+- Priloha c. 2, bod II, stanovuje vyhrazena navstevnicka stani podle poctu navstevnickych stani: 2–20: 1; 21–40: 2; 41–60: 3; 61–80: 4; 81–100: 5; 101–150: 6; 151–200: 7; 201–300: 8; 301–400: 9; 401–500: 10; nad 500: 2 % zaokrouhlene dolu. Jde o soucast navstevnickych stani, nikoli dalsi prictanou kapacitu. U obchodu s prodejni plochou nad 5 000 m2 a nemocnic se navic vyhrazuje 1 % navstevnickych stani pro doprovod ditete v kocarku, zaokrouhlene dolu. Zmena formulace § 25 odst. 4 v novele c. 23/2026 nabyva ucinnosti 1. 1. 2027; tabulku poctu v priloze c. 2 je treba cist spolu s aktualne ucinnym znenim.
 
 Vstupy pro skutecny vypocet: lokalita/zona, HPP po jednotlivych ucelech uzivani, pocet bytovych jednotek, podil vazanych a navstevnickych stani, pripadna konkretni procenta v platne uzemne-planovaci dokumentaci, typ zastavby a datum dokumentace. Bez techto udaju nema aplikace zobrazit jedine univerzalni cislo.
 Cena: predpis cenu neurcuje. Neprenaset cenu z obecne parkovaci polozky bez odpovidajiciho rozsahu a oceneneho typu stani; cenu parkovaciho domu a povrchoveho stani uvadet oddelene a jako editovatelny projektovy odhad.
@@ -41,7 +42,7 @@ Podklady: BSP § 27 a priloha c. 4; zmeny nabyvaji podle titulni strany pracovni
 - Vazany pocet se zaokrouhluje nahoru; navstevnicke a nadstandardni pocty se zaokrouhluji pravidly § 27.
 
 Vstupy: HPP podle ucelu uzivani, pocet bytovych jednotek, typ stavby/nove nebo zmena, rozsah obalky a zasah do parkoviste/elektroinstalace, predpokladany pocet mist a rezim vazane/navstevnicke.
-Cena: BSP stanovuje pocty a rozmery, ne cenu. Ponechat cenu jako samostatny ocenovaci vstup, ne jako pravni parametr.
+Cena: BSP stanovuje pocty a rozmery, ne cenu. V aplikaci je proto cena samostatna editovatelna polozka za misto pro stojan; vychozich 800 Kc/misto je zaokrouhleno z ceny stojanu CHRIS pro 6 kol (4 699 Kc bez DPH). Nezahrnuje pristres, montaz ani stavebni prace (AJ Produkty, https://www.ajprodukty.cz/venkovni-nabytek-a-vybaveni/stojany-na-kola-a-pristresky).
 
 3. PROSTORY PRO RUST STROMU U POVRCHOVEHO PARKOVANI
 Nejblizsi existujici varianty: VYB_04A – verejne prostranstvi; VYB_04B – parkova zelena; pripadne hristove/zelene polozky VYB_03A–VYB_03C pro vzhled a plosne bilance.
@@ -71,11 +72,13 @@ Vypocet: vychozi limit = max(0,5 l/s, 3 l/s/ha x odvodnovana plocha v ha). Jiny 
 
 IMPLEMENTACNI POZNAMKY
 - V aplikaci jsou tri volitelne karty: automobilova stani, stani pro kola a prostory pro rust stromu u venkovnich stani. Odstup stavby od sousedniho pozemku a nejvyssi odtok srazkovych vod byly z aplikace odebrany.
-- HPP se automaticky sklada z vypoctu vybranych realizovanych polozek podle ucelu uzivani. Bydleni prebira HPP a pocet bytu z hlavnich vstupu; pro kategorie, ktere nejsou pokryty polozkou katalogu, lze zadat samostatne doplneni HPP.
+- HPP se automaticky sklada z vypoctu vybranych realizovanych polozek podle ucelu uzivani. Bydleni prebira HPP a pocet bytu z odvozenych rezidentskych vstupu; pro kategorie mimo katalog lze zadat doplneni HPP a pro vsechny ucely lze odecist garaze, sklepy, technicke a pomocne prostory. Narodni rezidentsky vysledek se k brnenskemu minimu nepricita, aby se bydleni nezapocitalo dvakrat.
 - Pobytove socialni sluzby se prirazuji k socialni peci, nikoli k dlouhodobemu ubytovani; HZS a policie se nesmi automaticky povazovat za administrativu s vysokou navstevnosti. Pro ucel bez odpovidajici polozky katalogu se pouzije doplneni HPP mimo realizace.
-- Propocty zobrazuji mezikroky HPP / ukazatel, podil vazanych a navstevnickych mist, zaokrouhleni a odvozeni venkovnich stani. Stromove prostory se odvodi z venkovnich stani jako zaokrouhleni nahoru po deleni osmi.
-- Vymery a ceny jsou samostatne editovatelne projektove odhady. Parkovaci dům/kryty objekt a venkovni zpevnene plochy se pocitaji oddelene podle podilu, objemu, plochy a zadanych sazeb obdobne jako u modelu parkovani; ceny ani tyto odhadove koeficienty nestanovi predpis. Plocha a cena stromoveho prostoru jsou samostatny scenario-vstup.
+- Propocty zobrazuji mezikroky HPP / ukazatel, bytove rozdeleni 90/10, zonove podily, zaokrouhleni, vyhrazena navstevnicka stani a odvozeni venkovnich stani. U prodejen s prodejni plochou nad 5 000 m2 a nemocnic lze zadat navstevnicka stani pro kontrolu stani pro doprovod ditete v kocarku; prazdny vstup je oznacen jako neovereny. Stromove prostory se odvodi z venkovnich stani jako zaokrouhleni nahoru po deleni osmi.
+- Vymery a ceny jsou samostatne editovatelne projektove odhady. Parkovaci dum/kryty objekt a venkovni zpevnene plochy se pocitaji oddelene podle podilu, objemu, plochy a zadanych sazeb obdobne jako u modelu parkovani; ceny ani tyto odhadove koeficienty nestanovi predpis. Editovany navrhovy pocet meni rozpad realizace, cenu a navazujici pocet stromovych prostoru, nikoli vypocet zakonneho minima; navrh pod minimem je v aplikaci oznacen jako nesoulad. Plocha a cena stromoveho prostoru jsou samostatny scenarovy vstup.
+- Cena cyklistickeho parkovani se na rozdil od automobilu pocita po jednotlivych stojanovych mistech, nikoli jako automobilove stani s objemem 18 m3 a cenou parkovaciho domu. Vychozi cena je pouze cena zarizeni stojanu; nejde o cenu kryte stavby ani realizacni rozpocet.
 - Ucinnost, prechodna ustanoveni, vyjimky a konkretni pouziti se musi overit podle zdroju a projektu; dodane pracovni PDF neni samo o sobe pravnim overenim.
+- Veterinarni ordinace je uzivatelsky standard bez dolozeneho populacniho normativu. Plocha 130 m2 vychazi z konkretni kliniky VetPark Brno a je jen editovatelnou aproximaci uzitne plochy; objem 3 m3/m2 a podlazni faktor 1,0 jsou navrhove vstupy. Cena pouziva RTS 2026, JKSO 801.1 (budovy pro zdravotni peci) pouze jako cenovy analog. Pro automobilove parkovani je veterina v aplikaci podle pozadavku uzivatele zarazena pod ambulantni zdravotnicke zarizeni: 50 m2 HPP/stani, 30 % vazanych a 70 % navstevnickych mist (narizeni SMB c. 14/2024, priloha c. 2, bod I, radek 8a). Jde o zvolene modelove zarazeni; pravni klasifikaci konkretniho zameru overte.
 
 ZDROJOVY SOUBOR
 BSP_uplne_zneni_po_1_novele_2026_11_05.pdf (pracovni uplne zneni, titulni strana upozornuje, ze neni oficialni).

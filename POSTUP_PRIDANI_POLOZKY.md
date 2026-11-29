@@ -48,7 +48,7 @@ Upravujte existující listy a jejich záhlaví; nevytvářejte paralelní „po
 
 - Hned pod názvem po otevření položky uveďte krátké pravidlo: čím se tato varianta liší od zákonné/doporučené alternativy a jaký hlavní práh nebo způsob dostupnosti se na ni vztahuje. Náhled karty ponechte stručný.
 - V části **Hlavní výsledky návrhového výpočtu** zobrazte jen výsledky, které skutečně vyplývají z doložených dat nebo jasně označeného modelu: kapacitu/počet, relevantní plochu či výkon a vypočtenou cenu, má-li podklad.
-- V části **Výpočet / jak jsme k výsledku došli** zobrazte čitelně vzorec, mezikroky, jednotky, zaokrouhlení, původ každého vstupu a omezení. Hodnoty navržené jako scénář označte jako modelové a udělejte je editovatelné podle stávajících UI vzorů. Parametr, který není možné věrohodně určit, neschovávejte za automatický odhad.
+- V části **Výpočet / jak jsme k výsledku došli** zobrazte čitelně vzorec, mezikroky, jednotky, zaokrouhlení, původ každého vstupu a omezení. Hodnoty navržené jako scénář označte jako modelové a udělejte je editovatelné podle stávajících UI vzorů. Parametr, který není možné věrohodně určit, neschovávejte za automatický odhad. Názvy parametrů mají mít stejnou barvu ve výpočtu i v editaci, ale mezi sebou mají být parametry různě barevně odlišitelné.
 - Výstup jasně odlišuje návrhovou potřebu od uživatelem ověřené místní kapacity. Není-li dostupnost prokázána automaticky, ponechte kontrolu uživateli a nepředstírejte, že odhad počtu bodů potvrzuje skutečnou pěší trasu nebo provozní kapacitu.
 - Zachovejte jednotné zobrazení editovatelných vstupů, zdrojů, validačních chyb, šedých/neaktivních položek a stavů realizace v detailu, přehledu, datovém katalogu a exportu.
 
