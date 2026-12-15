@@ -64,8 +64,12 @@ const PRIMARY_INPUTS = [
   { row: 6, code: "O_spad", label: "Počet obyvatel ve spádujících okolních sídlech (mimo řešené území, ne správní obvod)", kind: "number", min: 0, step: 1 },
   { row: 7, code: "S_uzemi", kind: "number", min: 0, step: 0.1 },
   { row: 8, code: "S_zastav", kind: "number", min: 0, step: 0.1 },
+  { row: null, code: "S_ZASTAVENA_HA", label: "Zastavěná plocha současnými budovami", kind: "number", min: 0, step: 0.1, defaultValue: "", unit: "ha", informative: true },
+  { row: null, code: "ROAD_LENGTH_CURRENT_M", label: "Délka současných pozemních komunikací", kind: "number", min: 0, step: 1, defaultValue: "", unit: "m", informative: true },
+  { row: null, code: "ROAD_WIDTH_CURRENT_M", label: "Průměrná šířka současných pozemních komunikací", kind: "number", min: 0, step: 0.1, defaultValue: "", unit: "m", informative: true },
   { row: 11, code: "TYP_UZEMI", label: "Kategorie území dle intenzity využití", kind: "select",
     options: ["Typ A", "Typ B", "Typ C", "Typ D"],
+    labels: ["A · město od 10 000 obyvatel", "B · rozvojová obec do 10 000", "C · město od 1 000, obec od 2 000", "D · menší sídlo"],
     note: "Zvolte podle charakteru obce, rozvojového kontextu a oddělených částí sídla. Samotný počet obyvatel typ neurčuje; výchozí typ v sešitu je jen testovací klasifikace." },
   { row: 12, code: "KOMPAKT", kind: "select", options: ["1", "0"], labels: ["Ano", "Ne"] },
   { row: 13, code: "KOD_TVAR", label: "Geometrický tvar řešeného území (zjednodušený)", kind: "select",
@@ -95,6 +99,8 @@ const DERIVED_INPUTS = [
   { row: 19, code: "O_prah", label: "Současný počet obyvatel obce pro standardy sociálních služeb", unit: "obyvatel", formula: "O_sidlo (současní obyvatelé) + O_celk (přírůstek) + O_spad" },
   { row: null, code: "BJ_pocet", label: "Počet nových bytových jednotek", unit: "jednotek", formula: "Ruční počet; jinak celková HPP / vážená plocha jednotky; jinak O_celk / počet osob na byt" },
   { row: null, code: "HPP_byty", label: "Celková HPP navrženého bydlení", unit: "m² HPP", formula: "BJ_pocet × HPP na byt" },
+  { row: null, code: "ROAD_AREA_CURRENT_M2", label: "Plocha současných komunikací", unit: "m²", formula: "Délka × průměrná šířka současných komunikací" },
+  { row: null, code: "ROAD_AREA_M2", label: "Orientační plocha nových komunikací", unit: "m²", formula: "Délka nových komunikací × jejich průměrná šířka" },
   { row: 20, code: "rho_hruba", label: "Hrubá obytná hustota", unit: "obyv./ha", formula: "O_celk / S_uzemi" },
   { row: 21, code: "rho_cista", label: "Čistá obytná hustota", unit: "obyv./ha", formula: "O_celk / S_zastav" },
   { row: 22, code: "k_tvar", label: "Tvarový koeficient", unit: "", formula: "Konstanty_a_Ciselniky: tvarový koeficient" },
@@ -114,9 +120,15 @@ const SECONDARY_INPUTS = [
   { row: 16, code: "Průměrná podlažnost", label: "Průměrný počet nadzemních podlaží", kind: "number", min: 1, step: 1, max: 100, unit: "podlaží" },
   { row: 17, code: "Koeficient zastavění", label: "Koeficient zastavění parcely", kind: "number", min: 0.01, step: 0.01, max: 1, unit: "zastavěná plocha / parcela" },
   { row: null, code: "BYTY_ZPEVNENI_NA_STRECHU", label: "Zpevněné plochy bydlení vůči ploše střech", kind: "number", min: 0.3, step: 0.05, defaultValue: 0.7, unit: "m² zpevnění / m² střech", note: "Minimální poměr je 0,3; výchozích 0,7 je návrhový odhad zpevněných cest a stání na obytných pozemcích. Upravte podle projektu. (návrh)" },
-  { row: null, code: "Plocha pro odhad dostupnosti", label: "Plocha pro odhad rozmístění bydlení", kind: "select", options: ["S_zastav", "S_uzemi"], labels: ["Zastavitelné plochy bydlení a OV", "Celé řešené území"], defaultValue: "S_zastav", unit: "" },
+  { row: null, code: "ROAD_LENGTH_M", label: "Délka nových pozemních komunikací", kind: "number", min: 0, step: 1, unit: "m", note: "Zadejte součet délek nových úseků, které nejsou započtené v ploše jiné položky. (projektový vstup)" },
+  { row: null, code: "ROAD_AVERAGE_WIDTH_M", label: "Průměrná šířka nových pozemních komunikací", kind: "number", min: 0, step: 0.1, unit: "m", note: "Zadejte průměrnou zpevněnou šířku; plocha se počítá jako délka × šířka. (projektový vstup)" },
+  { row: null, code: "Plocha pro odhad dostupnosti", label: "Plocha pro odhad rozmístění bydlení", kind: "select", options: ["S_zastav", "S_uzemi", "ZASTAVBA"], labels: ["Zastavitelná plocha", "Celé území", "Skutečná zástavba z mapy"], defaultValue: "S_zastav", unit: "" },
   { row: null, code: "MAX_REZERVA", label: "Maximální % vyčerpání kapacity rezerv ve spádové oblasti", kind: "percent", min: 0, max: 1, step: 0.05, defaultValue: 0.5, unit: "%",
-    note: "Výchozích 50 % je editovatelný scénář, nikoli právní ani metodická norma. Omezuje, kolik zadané kapacity okolí se započte do potřeby." }
+    note: "Výchozích 50 % je editovatelný scénář, nikoli právní ani metodická norma. Omezuje, kolik zadané kapacity okolí se započte do potřeby. Platí pro všechny položky bez vlastního limitu, když se počítá přírůstek." },
+  { row: null, code: "MAX_REZERVA_ANALYZA", label: "Maximální % vyčerpání kapacity při analýze současného území", kind: "percent", min: 0, max: 1, step: 0.05, defaultValue: 1, unit: "%",
+    note: "Výchozích 100 % předpokládá, že místní zařízení slouží lidem, kteří v území už žijí. Platí pro všechny položky bez vlastního limitu, když se počítá z analýzy." },
+  { row: null, code: "BEDS_PER_FLAT", label: "Lůžka na jeden byt domova pro seniory", kind: "number", min: 1, step: 0.1, max: 4, defaultValue: 1.5, unit: "lůžka / byt",
+    note: "Převádí lůžka zjištěná v území na byty. Použije se jen tam, kde zdroj neuvádí, zda jsou pokoje jednolůžkové nebo dvoulůžkové." }
 ];
 const PROJECT_ESTIMATE_INPUTS = [
   {
@@ -138,10 +150,10 @@ const PROJECT_ESTIMATE_INPUTS = [
     note: "Výchozí poměr 750/280 vychází ze scénáře polikliniky v pracovním zdravotnickém clusteru. Upravte podle zadání; stejný koeficient lze použít i u škol."
   },
   {
-    row: null, code: "K_ZASTAVENI", label: "Podíl zastavěné plochy / celkové podlahové plochy",
+    row: null, code: "K_ZASTAVENI", label: "Podíl zastavěné plochy školního areálu",
     kind: "percent", min: 0.01, max: 1, step: 0.05, defaultValue: 0.125,
     unit: "%",
-    note: "Výchozích 12,5 % odpovídá rozpětí 10–15 % zastavěné části areálu základní školy. (UUR C.4, strana 56)"
+    note: "Výchozích 12,5 % odpovídá rozpětí 10–15 % zastavěné části areálu základní školy; použije se jen pro školní propočet. (UUR C.4, strana 56)"
   },
   {
     row: null, code: "K_ZPEVNENI", label: "Podíl zpevněné plochy ze zbytku areálu",
@@ -187,8 +199,11 @@ const ITEM_ESTIMATE_INPUTS = [
   { code: "PARKING_BR_USER_PERCENT", label: "Podíl obyvatel zvolených pro B+R parkoviště", kind: "percent", min: 0, max: 1, step: 0.001, defaultValue: 0.024, unit: "% obyvatel", color: "area", note: "Uživatelský procentní parametr B+R; výchozích 2,4 % je pracovní odhad, nikoli norma MMR ani cyklistický standard. (uživatelský odhad)" },
   { code: "ITEM_QUANTITY", label: "Počet jednotek v propočtu", kind: "number", min: 0, step: 1, unit: "jednotek", color: "area" },
   { code: "SOCIAL_DEMOGRAPHIC_COEFFICIENT", label: "Demografický koeficient kapacity", kind: "number", min: 0, max: 1, step: 0.00001, color: "area" },
+  { code: "WASTE_LITERS_PER_PERSON_DAY", label: "Odpad na obyvatele a den", kind: "number", min: 0, step: 0.5, defaultValue: 5, unit: "l / osobu a den", color: "area", note: "Praha doporučuje 4 l u rodinných domů, 4–6 l u činžovních domů a 5–7 l na sídlišti (vyhláška hl. m. Prahy č. 5/2007 Sb.). Pro vaši obec ověřte místní vyhlášku." },
+  { code: "WASTE_COLLECTIONS_PER_WEEK", label: "Počet svozů za týden", kind: "number", min: 0.5, step: 0.5, defaultValue: 1, unit: "svozů / týden", color: "area", note: "Častější svoz zmenší počet nádob i plochu stanoviště." },
   { code: "ITEM_USABLE_AREA_PER_UNIT", label: "Užitná plocha na jednotku", kind: "number", min: 0, step: 0.1, unit: "m² / jednotku", color: "area" },
   { code: "ITEM_TOTAL_FLOOR_FACTOR", label: "Koeficient celkové podlahové plochy", kind: "percent", min: 0.1, max: 10, step: 0.05, unit: "%", color: "floor" },
+  { code: "ITEM_BUILDING_FLOOR_COUNT", label: "Počet podlaží", kind: "number", min: 1, step: 1, defaultValue: 1, unit: "podlaží", color: "floor", note: "Výchozí 1 podlaží je pouze návrhový vstup; změňte podle konkrétní studie nebo projektu. (návrh)" },
   { code: "ITEM_VOLUME_PER_AREA", label: "Koeficient obestavěného prostoru", kind: "number", min: 0, step: 0.1, unit: "m³ / m² celkem", color: "volume" },
   { code: "ITEM_SITE_AREA_PER_UNIT", label: "Plocha pozemku na jednotku", kind: "number", min: 0, step: 0.1, unit: "m² / jednotku", color: "site" },
   { code: "ITEM_PAVED_AREA_PER_UNIT", label: "Zpevněná plocha na jednotku", kind: "number", min: 0, step: 0.1, unit: "m² / jednotku", color: "paved" },
@@ -204,7 +219,7 @@ const ITEM_ESTIMATE_INPUTS = [
 ];
 const GENERIC_ITEM_ESTIMATE_CODES = new Set([
   "ITEM_QUANTITY", "ITEM_USABLE_AREA_PER_UNIT", "ITEM_TOTAL_FLOOR_FACTOR",
-  "ITEM_VOLUME_PER_AREA", "ITEM_SITE_AREA_PER_UNIT", "ITEM_PAVED_AREA_PER_UNIT",
+  "ITEM_BUILDING_FLOOR_COUNT", "ITEM_VOLUME_PER_AREA", "ITEM_SITE_AREA_PER_UNIT", "ITEM_PAVED_AREA_PER_UNIT",
   "ITEM_RTS_RATE", "ITEM_RTS_RATE_BASIS", "ITEM_RTS_FIXED_COST", "ITEM_COST_SURCHARGE"
 ]);
 const SUPERMARKET_ESTIMATE_INPUTS = [
@@ -212,7 +227,7 @@ const SUPERMARKET_ESTIMATE_INPUTS = [
   { code: "SUPERMARKET_POPULATION_PER_STORE", label: "Přírůstek obyvatel na jednu modelovou prodejnu", kind: "number", min: 1, step: 100, unit: "obyvatel/prodejnu", color: "area" },
   ...ITEM_ESTIMATE_INPUTS.filter((field) => [
     "ITEM_USABLE_AREA_PER_UNIT", "ITEM_TOTAL_FLOOR_FACTOR", "ITEM_VOLUME_PER_AREA",
-    "ITEM_SITE_AREA_PER_UNIT", "ITEM_PAVED_AREA_PER_UNIT", "ITEM_RTS_RATE",
+    "ITEM_BUILDING_FLOOR_COUNT", "ITEM_SITE_AREA_PER_UNIT", "ITEM_PAVED_AREA_PER_UNIT", "ITEM_RTS_RATE",
     "ITEM_RTS_RATE_BASIS", "ITEM_RTS_FIXED_COST", "ITEM_COST_SURCHARGE"
   ].includes(field.code))
 ];
@@ -257,6 +272,10 @@ const ALTERNATIVE_ESTIMATE_INPUTS = [
   { code: "ALT_TRANSFORMER_RATE", label: "Odhad ceny jedné trafostanice včetně osazení", kind: "number", min: 0, step: 10000, unit: "Kč / stanici", color: "rts" },
   { code: "ALT_COST_SURCHARGE", label: "VRN a rezerva", kind: "percent", min: 0, max: 2, step: 0.01, unit: "%; z nákladů ZRN", color: "surcharge" }
 ];
+const DEFAULT_CUSTOM_ITEMS = [{
+  id: "USER_TRAM_TUNNEL", name: "Tunel pro tramvajovou linku MHD",
+  quantity: 1, unit: "tunel", unitPrice: 1_500_000_000
+}];
 const VETERINARY_CLINIC_ID = "USER_VETERINARY_CLINIC";
 const ITEM_ESTIMATE_SCENARIOS = {
   VYB_05B: { usableArea: 1800, floorFactor: 1.1, volumeFactor: 4.2, siteArea: 6000, pavedArea: 3000 },
@@ -267,6 +286,8 @@ const ITEM_ESTIMATE_SCENARIOS = {
     rateBasis: "volume", costSurcharge: 0.08
   },
   VYB_10B_1: { usableArea: 250, floorFactor: 1.1, volumeFactor: 3, siteArea: 900, pavedArea: 450 },
+  // Malá scéna asi pro 150 diváků i se zázemím; odhad aplikace, v podkladech velikost chybí.
+  VYB_10B_3: { usableArea: 700, floorFactor: 1.15, volumeFactor: 4.5, siteArea: 1800, pavedArea: 700 },
   VYB_11: { usableArea: 300, floorFactor: 1.1, volumeFactor: 3, siteArea: 900, pavedArea: 450 },
   VYB_13A: { usableArea: 250, floorFactor: 1.05, volumeFactor: 3, siteArea: 900, pavedArea: 450 },
   VYB_13B: { usableArea: 1500, floorFactor: 1.05, volumeFactor: 3, siteArea: 5000, pavedArea: 2500 }
@@ -410,12 +431,45 @@ const RESIDENT_PARKING_RECOMMENDED_ID = "VYB_15A_1_RECOMMENDED";
 const RESIDENT_PARKING_RESERVE_ID = "VYB_15A_1_RESERVE";
 const SPECIAL_BUILDING_PARKING_KEY = "SPECIAL_BUILDING_PARKING";
 const SPECIAL_BUILDING_PARKING_REALIZATION_KEY = "__SPECIAL_BUILDING_PARKING_REALIZATION__";
-const SPECIAL_BUILDING_PARKING_RATES = [
-  { code: "RETAIL", label: "Obchody a supermarket", m2PerStall: 50, salesAreaShare: 1, itemIds: ["VYB_13A", "VYB_13B"] },
-  { code: "EDUCATION", label: "Školy a školská zařízení", m2PerStall: 30, itemIds: ["VYB_01", "VYB_02A", "VYB_02B", "VYB_02C_1", "VYB_02C_2", "VYB_04"] },
-  { code: "HEALTH", label: "Zdravotnická zařízení", m2PerStall: 3, itemIds: ["VYB_09A_4", "VYB_09B_1", "VYB_09B_2", "VYB_09B_4", "VYB_09B_5", "VYB_16", "VYB_17", "VYB_18", "VYB_19"] },
-  { code: "SOCIAL", label: "Sociální služby", m2PerStall: 5, itemIds: ["VYB_06A", "VYB_06B", "VYB_07A_1", "VYB_07A_2"] },
-  { code: "CULTURE", label: "Kultura, krytý sport a veřejné služby", m2PerStall: 5, itemIds: ["VYB_04", "VYB_05B", "VYB_10A", "VYB_10B_1", "VYB_10B_2", "VYB_10B_3", "VYB_11", "VYB_12", "VYB_09D", "VYB_16A", VOLUNTEER_FIRE_STATION_ID, "VYB_17A"] }
+/**
+ * Účely staveb z tabulky č. 1 přílohy č. 1 vyhlášky č. 146/2024 Sb.: kolik účelových
+ * jednotek připadá na jedno stání a jaká část stání je krátkodobá.
+ */
+const PARKING_PURPOSES = {
+  "2a": { label: "ubytování – sociální služby", parts: [{ unit: "lůžek nebo míst", perStall: 5, short: 0.2 }] },
+  "3a": { label: "obchod a služby", parts: [{ unit: "m² prodejní plochy", perStall: 50, short: 0.9 }] },
+  "5a": { label: "administrativa s velkou návštěvností", parts: [{ unit: "m² kancelářské plochy", perStall: 30, short: 0.8 }] },
+  "5b": { label: "administrativa s malou návštěvností", parts: [{ unit: "m² kancelářské plochy", perStall: 40, short: 0.2 }] },
+  "6a": { label: "mateřská škola", parts: [{ unit: "dětí", perStall: 20, short: 0.2 }] },
+  "6b": { label: "základní a střední škola", parts: [{ unit: "žáků", perStall: 30, short: 0.2 }] },
+  "6c": { label: "jiné vzdělávací zařízení", parts: [{ unit: "posluchačů", perStall: 10, short: 0.2 }] },
+  "7a": { label: "divadlo a sál", parts: [{ unit: "sedadel", perStall: 5, short: 0.9 }] },
+  "7b": { label: "galerie a muzeum, použito i pro knihovnu", parts: [{ unit: "m² plochy pro veřejnost", perStall: 50, short: 0.5 }] },
+  "8b": { label: "poliklinika a ordinace", parts: [
+    { unit: "ordinací", perStall: 0.5, short: 1 }, { unit: "zaměstnanců", perStall: 3, short: 0 }] },
+  9: { label: "sport a rekreace", parts: [
+    { unit: "návštěvníků", perStall: 4, short: 0 }, { unit: "míst pro diváky", perStall: 15, short: 1 }] },
+  none: { label: "vyhláška pro tento účel nemá ukazatel", parts: [{ unit: "stání podle provozovatele", perStall: 1, short: 0 }] }
+};
+/* Tělocvična školy tu chybí záměrně: slouží žákům, jejichž stání už jsou u školy. */
+const PARKING_PURPOSE_BY_ITEM = {
+  VYB_01: "6a", VYB_02A: "6b", VYB_02B: "6b", VYB_02C_1: "6b", VYB_02C_2: "6c",
+  VYB_13A: "3a", VYB_13B: "3a", VYB_16: "3a", VYB_12: "3a",
+  VYB_06A: "2a", VYB_06B: "2a", VYB_07A_1: "2a", VYB_07A_2: "2a",
+  SOCIAL_LOW_THRESHOLD_DAY_CENTER: "2a", SOCIAL_AMBULATORY_SOCIAL_CARE: "2a", SOCIAL_NIGHT_SHELTER: "2a",
+  SOCIAL_CRISIS_SERVICES: "2a", SOCIAL_HALFWAY_HOUSE: "2a", SOCIAL_DISABILITY_SERVICES: "2a",
+  VYB_06C: "5b", VYB_11: "5a", VYB_10A: "9", VYB_05B: "9", VYB_10B_1: "7a", VYB_10B_3: "7a", VYB_10B_2: "7b",
+  VYB_17: "8b", VYB_18: "8b", VYB_19: "8b", VYB_20: "8b", VYB_09A_4: "8b",
+  VYB_09B_1: "8b", VYB_09B_2: "8b", VYB_09B_4: "8b", VYB_09B_5: "8b",
+  VYB_09D: "none", VYB_16A: "none", VYB_17A: "none", VYB_32: "none"
+};
+/* Kde karta nezná účelové jednotky přímo, převádějí se z plochy nebo z počtu zařízení. */
+const PARKING_PURPOSE_ASSUMPTIONS = [
+  { code: "OFFICE_STAFF_COUNT", label: "Zaměstnanci na jednu ordinaci", value: 2, unit: "osoby" },
+  { code: "SALES_AREA_SHARE", label: "Prodejní plocha z užitné plochy", value: 0.8, unit: "%" },
+  { code: "SEAT_AREA_M2", label: "Užitná plocha sálu na sedadlo", value: 0.9, unit: "m²" },
+  { code: "SPORT_VISITOR_AREA_M2", label: "Užitná plocha haly na návštěvníka", value: 20, unit: "m²" },
+  { code: "CLUB_VISITORS", label: "Návštěvníci jedné klubovny", value: 20, unit: "osob" }
 ];
 const RESIDENT_PARKING_IDS = new Set([
   RESIDENT_PARKING_ID, RESIDENT_PARKING_LAW_ID,
@@ -424,6 +478,8 @@ const RESIDENT_PARKING_IDS = new Set([
 const PARKING_SPLIT_ITEM_IDS = new Set([
   ...RESIDENT_PARKING_IDS, "VYB_15A_2", "VYB_15A_3", "VYB_15A_4"
 ]);
+// Krátkodobá a dlouhodobá stání sčítají rezidentní a specializovanou část.
+const DEDICATED_PARKING_IDS = new Set(["VYB_15A_3", "VYB_15A_4"]);
 const PARKING_ITEM_IDS = new Set([
   ...PARKING_SPLIT_ITEM_IDS, "VYB_15B_1", "VYB_15B_2"
 ]);
@@ -440,7 +496,7 @@ const REALIZATION_NETWORK_IDS = new Set(["VYB_20B_1", "VYB_20B_2", "VYB_20B_3"])
 const REALIZATION_PARKING_IDS = new Set([
   "VYB_15A_1", RESIDENT_PARKING_LAW_ID, RESIDENT_PARKING_RECOMMENDED_ID,
   RESIDENT_PARKING_RESERVE_ID,
-  "VYB_15A_2", "VYB_15A_3", "VYB_15B_1", "VYB_15B_2"
+  "VYB_15A_2", "VYB_15A_3", "VYB_15A_4", "VYB_15B_1", "VYB_15B_2"
 ]);
 const REALIZATION_NON_BUILDING_IDS = new Set(["VYB_14", "VYB_07B"]);
 const REALIZATION_OUTDOOR_IDS = new Set(["VYB_03A", "VYB_03B", "VYB_03C", "VYB_04B"]);
@@ -490,8 +546,33 @@ const PROJECT_LOCATION_INPUT = {
   kind: "text",
   defaultValue: "Brno-Bystrc"
 };
+const UUR_SETTLEMENT_SOURCE = {
+  title: "Centra osídlení České republiky – 2. vydání",
+  file: "uur-centra-osidleni-2024.pdf",
+  url: "https://www.uur.cz/media/clpoevu4/93-centra_osidleni_cr_aktualizace_2024.pdf",
+  role: "primární zdroj pro kategorizaci center osídlení a doporučenou úroveň občanského vybavení",
+  chapter: "Kapitola 5; tabulka 2 základních kritérií pro E–G"
+};
+const UUR_SETTLEMENTS = window.SETTLEMENT_DATA && window.UurSettlement
+  ? new window.UurSettlement.Settlements(window.SETTLEMENT_DATA) : null;
+/* Průměrná kapacita lékařů (Zpráva o síti VZP) a dojezdy k nejbližším zařízením. */
+const DOCTOR_NETWORK = window.DOCTOR_NETWORK && window.AreaChecks
+  ? new window.AreaChecks.DoctorNetwork(window.DOCTOR_NETWORK) : null;
+const ACCESS_NETWORK = window.ACCESS_DATA && window.AreaChecks
+  ? new window.AreaChecks.AccessNetwork(window.ACCESS_DATA) : null;
+const DOCTOR_LEVEL_CODE = "DOCTOR_AVERAGE_LEVEL";
+const DOCTOR_LEVEL_DEFAULT = "region";
+/* Od pokynu k výjezdu vyjede záchranka do 2 minut (zákon č. 374/2011 Sb.). */
+const AMBULANCE_DEPARTURE_MINUTES = 2;
+const UUR_CATEGORY_CODE = "UUR_CATEGORY";
+const UUR_RIGOR_CODE = "UUR_RIGOR";
+const UUR_TERRITORY_CODE = "UUR_TERRITORY";
+const UUR_RIGOR_LABELS = { list: "Podle seznamu", capacity: "Podle kapacit a s cenou" };
+const UUR_COMMERCIAL_PREFIX = "UUR_COMMERCIAL::";
+const UUR_COMMERCIAL_CATEGORY = "DOPORUČENÉ KOMERČNÍ VYBAVENÍ ÚÚR";
 const TERRITORY_TYPE_HELP_URL = "TB050MMR01-Standardy-dostupnosti-verejne-infrastruktury-aktualizace-2020-03.pdf";
 const TERRITORY_TYPE_HELP_TEXT = [
+  "Typ podle metodiky MMR řídí doporučené standardy a docházkové vzdálenosti. Není to kategorie centra podle ÚÚR: ta má písmena A až G, jiné hranice a nastavuje se zvlášť. Město s 12 000 obyvateli je podle MMR typ A, podle ÚÚR centrum E.",
   "Území, pro která se sleduje dostupnost veřejných infrastruktur, se rozlišují do těchto typů:",
   "A ve městech s počtem obyvatel od 10 000. Nezahrnuje části města nebo sídla, která nesouvisejí s jádrovým územím města a mají méně než 1 000 obyvatel.",
   "B v obcích do 10 000 obyvatel v rozvojových oblastech stanovených Politikou územního rozvoje a vymezených v zásadách územního rozvoje kraje. Vznikají zde významný populační růst nebo stavební rozvoj ve sledovaných 20 letech. Nezahrnuje části města nebo sídla, která nesouvisejí s jádrovým územím města a mají méně než 1 000 obyvatel.",
@@ -511,7 +592,7 @@ const PRIMARY_SOURCE_REGISTRY = Object.freeze({
   RTS: Object.freeze({
     title: "Cenové ukazatele ve stavebnictví pro rok 2026 – RTS speciální stavby",
     file: "RTS Speciální stavby.pdf",
-    url: "RTS%20Speciální%20stavby.pdf",
+    url: "https://cenovasoustava.cz/dok/ceny/thu_2026.html",
     role: "primární cenový zdroj pro orientační investiční a konstrukční propočty"
   }),
   UUR: Object.freeze({
@@ -519,17 +600,23 @@ const PRIMARY_SOURCE_REGISTRY = Object.freeze({
     file: "Principy a pravidla územního plánování UUR.pdf",
     url: "Principy%20a%20pravidla%20územního%20plánování%20UUR.pdf",
     role: "primární zdroj ÚR pro principy funkčního členění, občanské vybavenosti a prostorové organizace území"
+  }),
+  UUR_CENTERS: Object.freeze({
+    title: UUR_SETTLEMENT_SOURCE.title,
+    file: UUR_SETTLEMENT_SOURCE.file,
+    url: UUR_SETTLEMENT_SOURCE.url,
+    role: UUR_SETTLEMENT_SOURCE.role
   })
 });
 const COVERAGE_OVERLAP_INPUT = {
   code: "PREKRYTI",
-  label: "Bezpečnostní překrytí dosahových kružnic",
+  label: "Překrytí dosahů sousedních zařízení",
   kind: "percent",
   min: 0,
   max: 0.75,
   step: 0.05,
-  defaultValue: 0.25,
-  unit: "%; zkrácení kroku sítě"
+  defaultValue: 0,
+  unit: "%; zkrácení dosahu"
 };
 const HALL_COVERAGE_INPUT = {
   code: "ITEM_HALL_COVERAGE",
@@ -578,70 +665,296 @@ const RTS_811_5_CONSTRUCTION_RATES = {
 };
 const RTS_801_GROUP_BY_ITEM_ID = {
   VYB_01_J: "801.3", VYB_01: "801.3", VYB_02A: "801.3", VYB_02B: "801.3",
-  VYB_02C_1: "801.3", VYB_02C_2: "801.3",
-  VYB_05B: "801.5",
+  VYB_02C_1: "801.3", VYB_02C_2: "801.4",
+  VYB_04: "801.5", VYB_05B: "801.5",
   VYB_06A: "801.9", VYB_06B: "801.9", VYB_07A_1: "801.9", VYB_07A_2: "801.9",
   VYB_09B_1: "801.1", VYB_09B_2: "801.1", VYB_09A_4: "801.1", VYB_16: "801.1",
   VYB_09B_4: "801.1", VYB_09B_5: "801.1",
   VYB_17: "801.1", VYB_18: "801.1", VYB_19: "801.1", VYB_20: "801.1",
   VYB_09D: "801.6", VYB_16A: "801.6", [VOLUNTEER_FIRE_STATION_ID]: "801.6", VYB_17A: "801.6",
-  VYB_10A: "801.4", VYB_10B_1: "801.4", VYB_10B_2: "801.4",
+  VYB_10A: "801.4", VYB_10B_1: "801.4", VYB_10B_2: "801.4", VYB_10B_3: "801.4",
+  VYB_12: "801.6",
+  ...Object.fromEntries(VOLUNTEER_FIRE_STATION_VARIANTS.map(({ id }) => [id, "801.6"])),
   VYB_11: "801.6",
   VYB_13A: "801.8", VYB_13B: "801.8",
+  SOCIAL_LOW_THRESHOLD_DAY_CENTER: "801.9",
+  SOCIAL_AMBULATORY_SOCIAL_CARE: "801.9",
+  SOCIAL_NIGHT_SHELTER: "801.9",
+  SOCIAL_CRISIS_SERVICES: "801.9",
+  SOCIAL_HALFWAY_HOUSE: "801.9",
+  SOCIAL_DISABILITY_SERVICES: "801.9",
+  [VETERINARY_CLINIC_ID]: "801.1",
   VYB_15A_1: "811.5", VYB_15A_1_LAW: "811.5",
-  VYB_15A_1_RESERVE: "811.5", VYB_15A_2: "811.5", VYB_15A_3: "811.5"
+  VYB_15A_1_RESERVE: "811.5", VYB_15A_2: "811.5", VYB_15A_3: "811.5", VYB_15A_4: "811.5"
 };
+const RTS_801_GROUP_NAMES = {
+  "801.1": "Budovy pro zdravotní péči",
+  "801.2": "Budovy pro komunální služby a osobní hygienu",
+  "801.3": "Budovy pro výuku a výchovu",
+  "801.4": "Budovy pro vědu, kulturu a osvětu",
+  "801.5": "Budovy pro tělovýchovu",
+  "801.6": "Budovy pro řízení, správu a administrativu",
+  "801.7": "Budovy pro společné ubytování a rekreaci",
+  "801.8": "Budovy pro obchod a společné stravování",
+  "801.9": "Budovy pro sociální péči",
+  "811.5": "Haly pro garážování, opravy a údržbu vozidel, strojů a zařízení"
+};
+function getRtsBuildingGroupName(group) {
+  return RTS_801_GROUP_NAMES[group] || "občanské budovy";
+}
 const RTS_801_SOURCE = "RTS, Cenové ukazatele ve stavebnictví pro rok 2026, s. 1, skupina JKSO 801; ceny v Kč/m³ obestavěného prostoru (m³ OP).";
-const RTS_811_5_SOURCE = "RTS, Cenové ukazatele ve stavebnictví pro rok 2026, s. 1, JKSO 811.5 (haly pro garážování, opravy a údržbu vozidel, strojů a zařízení); ceny v Kč/m³ obestavěného prostoru (m³ OP).";
-const PROJECT_INPUT_GROUPS = [
+const RTS_811_5_SOURCE = "RTS, Cenové ukazatele ve stavebnictví pro rok 2026, s. 3, JKSO 811.5 (haly pro garážování, opravy a údržbu vozidel, strojů a zařízení); ceny v Kč/m³ obestavěného prostoru (m³ OP).";
+/* Obě části mají stejné skupiny ve stejném pořadí, aby ležely vedle sebe. */
+const DEMOGRAPHIC_FORECAST_GROUP = "Předpokládaná demografická křivka";
+const PROJECT_INPUT_GROUP_ORDER = ["Obyvatelé", DEMOGRAPHIC_FORECAST_GROUP, "Území a plochy", "Komunikace",
+  "Započtení okolní kapacity", "Byty a zástavba", "Odvozené ukazatele"];
+/* Téma skupiny, podle kterého ji může skrýt režim pro konkrétní profesi. */
+const INPUT_GROUP_TOPICS = { [DEMOGRAPHIC_FORECAST_GROUP]: "demography", "Komunikace": "roads",
+  "Započtení okolní kapacity": "capacity", "Byty a zástavba": "housing", "Odvozené ukazatele": "derived" };
+const PROJECT_INPUT_SECTIONS = [
   {
-    label: "Hlavní parametry projektu",
-    fields: [
-      { code: "REZIM_STD" },
-      { field: PROJECT_LOCATION_INPUT },
-      { code: "k_odkup_obec" },
-      { code: "m_marze_soc" },
-      { code: "MAX_REZERVA", secondary: true }
-    ]
+    key: "current",
+    label: "Současné území",
+    mode: "analysis",
+    groups: {
+      "Obyvatelé": ["O_sidlo", "O_spad"],
+      "Území a plochy": ["OBEC", "S_uzemi", "S_ZASTAVENA_HA", "TYP_UZEMI", "KOD_TVAR", "KOMPAKT", "PREKRYTI"],
+      "Komunikace": ["ROAD_LENGTH_CURRENT_M", "ROAD_WIDTH_CURRENT_M"]
+    },
+    derived: ["ROAD_AREA_CURRENT_M2", "k_tvar", "k_pesi", "c_tvar", "R_max", "L_max"]
   },
   {
-    label: "Plochy a tvar území",
-    fields: [
-      { code: "S_uzemi" }, { code: "S_zastav" }, { code: "TYP_UZEMI" },
-      { code: "KOD_TVAR" }, { field: COVERAGE_OVERLAP_INPUT, secondary: true },
-      { code: "Plocha pro odhad dostupnosti", secondary: true }
-    ]
-  },
-  {
-    label: "Počty obyvatel",
-    fields: [
-      { code: "O_sidlo" }, { code: "O_celk" }, { code: "O_spad" }
-    ]
-  },
-  {
-    label: "Parkování podle skladby bydlení",
-    fields: [
-      { code: "PARKING_APARTMENT_SHARE_A" }, { code: "PARKING_APARTMENT_SHARE_B" },
-      { code: "PARKING_APARTMENT_SHARE_C" }, { code: "PARKING_APARTMENT_SHARE_D" },
-      { code: "PARKING_APARTMENT_RATE" }, { code: "PARKING_FAMILY_HOME_RATE" },
-      { code: "PARKING_1B_QUALIFIED" }
-    ]
-  },
-  {
-    label: "Počet bytů, podlažnost, HPP a plošné předpoklady",
-    fields: [
-      { code: "PARKING_LARGE_APARTMENT_SHARE" },
-      { code: "PARKING_SMALL_APARTMENT_AREA_M2" },
-      { code: "PARKING_LARGE_APARTMENT_AREA_M2" },
-      { code: "PARKING_FAMILY_HOME_AREA_M2" },
-      { code: "KOMPAKT" },
-      { code: "Průměrná podlažnost", secondary: true },
-      { code: "HPP na byt", secondary: true },
-      { code: "Koeficient zastavění", secondary: true },
-      { code: "BYTY_ZPEVNENI_NA_STRECHU", secondary: true }
-    ]
+    key: "new",
+    label: "Nový development",
+    mode: "growth",
+    groups: {
+      "Obyvatelé": ["O_celk"],
+      [DEMOGRAPHIC_FORECAST_GROUP]: [],
+      "Území a plochy": ["S_zastav", "Koeficient zastavění", "BYTY_ZPEVNENI_NA_STRECHU", "Plocha pro odhad dostupnosti"],
+      "Komunikace": ["ROAD_LENGTH_M", "ROAD_AVERAGE_WIDTH_M"],
+      "Byty a zástavba": ["BJ_POCET_MANUAL", "PARKING_TOTAL_HPP", "HPP na byt", "Průměrná podlažnost",
+        "PARKING_LARGE_APARTMENT_SHARE", "PARKING_SMALL_APARTMENT_AREA_M2",
+        "PARKING_LARGE_APARTMENT_AREA_M2", "PARKING_FAMILY_HOME_AREA_M2", "k_odkup_obec", "m_marze_soc"]
+    },
+    derived: ["BJ_pocet", "HPP_byty", "ROAD_AREA_M2", "O_uzemi_cil", "O_prah", "rho_hruba", "rho_cista"]
   }
 ];
+/* Krátký název a vysvětlení pod otazníčkem: [název, popis]. */
+const PROJECT_INPUT_TEXTS = {
+  O_sidlo: ["Současní obyvatelé", "Lidé, kteří v řešeném území už žijí. Počet uvnitř nakreslené hranice umí dopočítat a přenést mapa."],
+  O_spad: ["Obyvatelé okolních sídel", "Lidé z okolních sídel, kteří spádují do sídla projektu. Prázdné pole se dopočítá podle obce: patří sem sídla nižší kategorie v dojezdu 15 až 30 minut, pro která je to nejbližší centrum (Centra osídlení ČR, kapitola 4). Na projekt připadne část podle podílu jeho obyvatel na sídle. Vlastní číslo má přednost. Používá se hlavně u sociálních služeb."],
+  O_celk: ["Noví obyvatelé", "Kolik lidí přibude novou výstavbou."],
+  OBEC: ["Obec / městská část", "Podle obce se ověřují zdroje a doplní se počet obyvatel, pokud je znám."],
+  S_uzemi: ["Rozloha území", "Celá plocha uvnitř hranice. Mapa ji spočítá z nakreslené hranice. Ovlivňuje docházkové vzdálenosti."],
+  S_ZASTAVENA_HA: ["Zastavěná plocha", "Půdorysy všech dnešních budov dohromady. Dopočítá ji mapa. Není to totéž co zastavitelná plocha v části Nový development, tedy pozemky, kde se teprve bude stavět. Slouží pro porovnání, potřebu vybavenosti nemění."],
+  TYP_UZEMI: ["Typ území (MMR)", ""],
+  KOD_TVAR: ["Tvar území", "Zjednodušený tvar, ze kterého se odhaduje, jak daleko to lidé mají k vybavenosti. Mapa navrhne nejbližší tvar."],
+  KOMPAKT: ["Kompaktní zástavba", "Ano u souvislé zástavby, ne u rozptýlené. Mění doporučenou docházkovou vzdálenost."],
+  PREKRYTI: ["Překrytí dosahů", "O kolik se mají překrývat dosahy sousedních zařízení. Při 25 % se s docházkou 500 m počítá jako s 375 m. Vyšší hodnota znamená více zařízení."],
+  ROAD_LENGTH_CURRENT_M: ["Délka komunikací", "Silnice a ulice pro auta uvnitř hranice, bez chodníků, polních cest, vjezdů a uliček na parkovištích. Dopočítá ji mapa. Potřebu vybavenosti nemění."],
+  ROAD_WIDTH_CURRENT_M: ["Průměrná šířka", "Šířka vozovky vážená délkou ulic. Kde je šířka v mapových datech změřená, použije se. Jinde platí obvyklá šířka stejného druhu ulice v okresech Brno-město a Brno-venkov."],
+  ROAD_LENGTH_M: ["Délka komunikací", "Součet délek nově navržených ulic, které nejsou započtené v ploše jiné položky."],
+  ROAD_AVERAGE_WIDTH_M: ["Průměrná šířka", "Průměrná zpevněná šířka nových ulic. Vodítkem může být šířka současných ulic ve vedlejší části."],
+  MAX_REZERVA_ANALYZA: ["Společný podíl", "Platí pro všechny položky, u kterých níže nezadáte vlastní číslo. Jaká část kapacity zjištěné v území se smí započítat, když se potřeba počítá pro současné obyvatele. Výchozích 100 % předpokládá, že místní zařízení slouží místním."],
+  MAX_REZERVA: ["Společný podíl", "Platí pro všechny položky, u kterých níže nezadáte vlastní číslo. Jaká část kapacity zjištěné v území se smí započítat pro nové obyvatele. Výchozích 50 % je opatrný předpoklad, protože zařízení už využívají lidé, kteří tu žijí."],
+  S_zastav: ["Zastavitelná plocha", "Pozemky určené pro nové bydlení a občanskou vybavenost. Počítá se z ní čistá hustota a potřeba veřejných prostranství. Dokud ji nezadáte, odhadne se: podlahová plocha bydlení ÷ počet podlaží ÷ zastavění pozemku. Z mapy se nepřenáší, protože mapa zná jen dnešní zástavbu."],
+  "Koeficient zastavění": ["Zastavění pozemku", "Jaká část pozemku bude pod domem. Hodnota 0,3 znamená 30 %."],
+  BYTY_ZPEVNENI_NA_STRECHU: ["Zpevněné plochy ke střechám", "Kolik m² cest a stání připadá na 1 m² střechy. Používá se při výpočtu dešťové vody. Nejméně 0,3."],
+  "Plocha pro odhad dostupnosti": ["Kde bude bydlení", "Odkud se měří docházka k vybavenosti. Skutečná zástavba vychází z obydlených míst a cest v mapě a nastaví se přenosem z mapy. Ostatní volby jsou hrubý odhad z velikosti a tvaru plochy."],
+  BJ_POCET_MANUAL: ["Počet nových bytů", "Byty i rodinné domy. Nechte prázdné, pokud se má počet odhadnout z podlahové plochy nebo z nových obyvatel."],
+  PARKING_TOTAL_HPP: ["Podlahová plocha bydlení", "Hrubá podlažní plocha (HPP) všech nových bytů. Nepovinné. Když počet bytů neznáte, odhadne se z této plochy."],
+  "HPP na byt": ["Plocha na jeden byt", "Hrubá podlažní plocha (HPP) jednoho bytu včetně zdí a společných prostor."],
+  "Průměrná podlažnost": ["Počet podlaží", "Průměr nadzemních podlaží nových domů."],
+  PARKING_LARGE_APARTMENT_SHARE: ["Podíl bytů nad 120 m²", "Kolik z nových bytů v bytových domech bude větších než 120 m²."],
+  PARKING_SMALL_APARTMENT_AREA_M2: ["Byt do 120 m²", "Průměrná plocha bytu, který má nejvýše 120 m²."],
+  PARKING_LARGE_APARTMENT_AREA_M2: ["Byt nad 120 m²", "Průměrná plocha bytu většího než 120 m²."],
+  PARKING_FAMILY_HOME_AREA_M2: ["Rodinný dům", "Průměrná plocha jednoho rodinného domu."],
+  k_odkup_obec: ["Byty odkoupené městem", "Jakou část nových bytů odkoupí město za nákladovou cenu."],
+  m_marze_soc: ["Ušlá marže developera", "Zisk, o který developer přijde prodejem bytů městu za náklady."],
+  BJ_pocet: ["Nové byty", "Zadaný počet. Když chybí: podlahová plocha bydlení ÷ průměrná plocha bytu, jinak noví obyvatelé ÷ počet osob na byt."],
+  HPP_byty: ["Podlahová plocha bydlení", "Zadaná plocha, jinak počet bytů × plocha na jeden byt."],
+  ROAD_AREA_CURRENT_M2: ["Plocha komunikací", "Délka × průměrná šířka současných komunikací."],
+  ROAD_AREA_M2: ["Plocha komunikací", "Délka × průměrná šířka nových komunikací."],
+  O_uzemi_cil: ["Obyvatelé po záměru", "Současní + noví obyvatelé."],
+  O_prah: ["Obyvatelé včetně okolí", "Současní + noví obyvatelé + obyvatelé okolních sídel. Používá se pro standardy sociálních služeb."],
+  rho_hruba: ["Hrubá hustota", "Noví obyvatelé ÷ rozloha území."],
+  rho_cista: ["Čistá hustota", "Noví obyvatelé ÷ zastavitelná plocha."],
+  k_tvar: ["Koeficient tvaru", "Jak protáhlý tvar prodlužuje vzdálenost od středu k okraji."],
+  k_pesi: ["Koeficient docházky", "O kolik je cesta ulicemi delší než vzdušnou čarou."],
+  c_tvar: ["Korekce sítě", "Úprava počtu zařízení podle tvaru území."],
+  R_max: ["Vzdálenost k okraji", "Vzdušnou čarou od středu: koeficient tvaru × odmocnina z rozlohy."],
+  L_max: ["Nejdelší docházka", "Pěšky od středu k okraji: koeficient docházky × odmocnina z rozlohy."],
+  PARKING_APARTMENT_RATE: ["Stání na byt", "Použije se, jen když nejde spočítat plocha bytů."],
+  PARKING_FAMILY_HOME_RATE: ["Stání na rodinný dům", "Použije se, jen když nejde spočítat plocha domů."],
+  PARKING_1B_QUALIFIED: ["Městské byty jako dostupné bydlení (1b)", "Ano znamená, že byty odkoupené městem potřebují poloviční počet stání. Podmínky stanoví § 13 písm. q) zákona č. 283/2021 Sb. Samotný odkup městem nemusí stačit, ověřte je."],
+  BEDS_PER_FLAT: ["Lůžka na jeden byt", "Převádí lůžka zjištěná v území na byty. Použije se tam, kde zdroj neuvádí velikost pokojů."]
+};
+/* Jednotky, které by jen opakovaly název nebo popis. */
+const PROJECT_INPUT_UNITS = {
+  TYP_UZEMI: "", KOD_TVAR: "", "Koeficient zastavění": "", PREKRYTI: "%",
+  BYTY_ZPEVNENI_NA_STRECHU: "m² / m²", BJ_POCET_MANUAL: "bytů",
+  PARKING_TOTAL_HPP: "m²", "HPP na byt": "m²"
+};
+for (const type of ["A", "B", "C", "D"]) {
+  PROJECT_INPUT_TEXTS[`PARKING_APARTMENT_SHARE_${type}`] = [`Podíl bytových domů · typ ${type}`,
+    "Kolik nových bytů bude v bytových domech, zbytek v rodinných. Platí pro zvolený typ území."];
+}
+const DEMOGRAPHIC_COHORTS = [
+  { key: "0-2", label: "0–2 roky" },
+  { key: "3-5", label: "3–5 let" },
+  { key: "6-10", label: "6–10 let" },
+  { key: "11-14", label: "11–14 let" },
+  { key: "15-18", label: "15–18 let" },
+  { key: "19-64", label: "19–64 let" },
+  { key: "65+", label: "65+ let" }
+];
+const DEMOGRAPHIC_EDITABLE_COHORTS = DEMOGRAPHIC_COHORTS;
+const DEMOGRAPHIC_REFERENCE_PROFILES = {
+  current: {
+    year: 2025,
+    shares: {
+      "0-2": 0.023458,
+      "3-5": 0.030607,
+      "6-10": 0.054198,
+      "11-14": 0.042589,
+      "15-18": 0.047119,
+      "19-64": 0.593822,
+      "65+": 0.208207
+    }
+  },
+  projected: {
+    year: 2050,
+    shares: {
+      "0-2": 0.02612,
+      "3-5": 0.026657,
+      "6-10": 0.044316,
+      "11-14": 0.034255,
+      "15-18": 0.03331,
+      "19-64": 0.54829,
+      "65+": 0.287052
+    }
+  }
+};
+const TARGETED_DEMOGRAPHIC_COHORTS = {
+  VYB_01_J: "0-3",
+  VYB_02C_1: "15-18",
+  VYB_02C_2: "6-18",
+  VYB_18: "0-18"
+};
+const SCHOOL_DEMOGRAPHIC_COHORTS = {
+  VYB_01: "3-5",
+  VYB_02A: "6-10",
+  VYB_02B: "11-14"
+};
+const DEMOGRAPHIC_PROFILE_SOURCE = {
+  current: "ČSÚ, věková struktura k 31. 12. 2025",
+  projected: "ČSÚ, projekce obyvatelstva ČR 2023–2101, rok 2050"
+};
+function normalizeDemographicForecastShares(value) {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Uložená demografická křivka nemá platný formát.");
+  }
+  const shares = { ...DEMOGRAPHIC_REFERENCE_PROFILES.projected.shares };
+  for (const { key } of DEMOGRAPHIC_EDITABLE_COHORTS) {
+    if (!Object.hasOwn(value, key)) continue;
+    const share = numericOrNull(value[key]);
+    if (share === null || share < 0 || share > 1) {
+      throw new Error(`Podíl věkové skupiny ${key} musí být mezi 0 a 100 %.`);
+    }
+    shares[key] = share;
+  }
+  if (!Object.hasOwn(value, "19-64")) {
+    const nonAdultTotal = DEMOGRAPHIC_EDITABLE_COHORTS
+      .filter(({ key }) => key !== "19-64")
+      .reduce((sum, { key }) => sum + shares[key], 0);
+    if (nonAdultTotal > 1) {
+      throw new Error("Součet upravených věkových skupin nesmí překročit 100 %.");
+    }
+    shares["19-64"] = 1 - nonAdultTotal;
+  } else {
+    const total = Object.values(shares).reduce((sum, share) => sum + share, 0);
+    if (Math.abs(total - 1) > 0.001) {
+      throw new Error("Součet bodů demografické křivky musí být 100 %.");
+    }
+    shares["19-64"] += 1 - total;
+  }
+  return shares;
+}
+
+function getDemographicForecastShares() {
+  const shares = { ...DEMOGRAPHIC_REFERENCE_PROFILES.projected.shares };
+  for (const { key } of DEMOGRAPHIC_EDITABLE_COHORTS) {
+    if (Object.hasOwn(state.demographicForecastShares, key)) {
+      shares[key] = state.demographicForecastShares[key];
+    }
+  }
+  if (!Object.hasOwn(state.demographicForecastShares, "19-64")) {
+    shares["19-64"] = Math.max(0,
+      1 - DEMOGRAPHIC_EDITABLE_COHORTS
+        .filter(({ key }) => key !== "19-64")
+        .reduce((total, { key }) => total + shares[key], 0));
+  }
+  return shares;
+}
+
+function setDemographicForecastShare(ageBand, requestedShare) {
+  const shares = getDemographicForecastShares();
+  const currentShare = shares[ageBand];
+  const otherTotal = 1 - currentShare;
+  const newShare = Math.max(0, Math.min(0.65, requestedShare));
+  const otherCohorts = DEMOGRAPHIC_COHORTS.filter(({ key }) => key !== ageBand);
+  for (const cohort of otherCohorts) {
+    shares[cohort.key] = otherTotal > 0
+      ? shares[cohort.key] * (1 - newShare) / otherTotal
+      : (1 - newShare) / otherCohorts.length;
+  }
+  shares[ageBand] = newShare;
+  const roundingCohort = otherCohorts.at(-1);
+  if (roundingCohort) {
+    const otherSum = otherCohorts.slice(0, -1)
+      .reduce((sum, { key }) => sum + shares[key], 0);
+    shares[roundingCohort.key] = Math.max(0, 1 - newShare - otherSum);
+  }
+  state.demographicForecastShares = shares;
+}
+
+function getDemographicBandShare(profile, ageBand) {
+  const shares = profile === "current"
+    ? DEMOGRAPHIC_REFERENCE_PROFILES.current.shares
+    : getDemographicForecastShares();
+  switch (ageBand) {
+    case "0-3": return shares["0-2"] + shares["3-5"] / 3;
+    case "0-18": return shares["0-2"] + shares["3-5"] + shares["6-10"]
+      + shares["11-14"] + shares["15-18"];
+    case "6-18": return shares["6-10"] + shares["11-14"] + shares["15-18"];
+    case "15-24": return shares["15-18"] + shares["19-64"] * 6 / 46;
+    case "all": return 1;
+    default: return shares[ageBand] ?? null;
+  }
+}
+
+function getDemographicAdjustedPopulation(population, ageBand) {
+  const amount = numericOrNull(population);
+  if (amount === null || !ageBand || ageBand === "all") return amount;
+  return amount * getDemographicAdjustmentFactor(ageBand);
+}
+
+function getDemographicAdjustmentFactor(ageBand) {
+  if (!ageBand || ageBand === "all") return 1;
+  const currentShare = getDemographicBandShare("current", ageBand);
+  const forecastShare = getDemographicBandShare("forecast", ageBand);
+  return currentShare > 0 && forecastShare !== null
+    ? forecastShare / currentShare : 1;
+}
+
+function getItemDemographicAgeBand(item) {
+  return item.socialDemographic?.ageBand
+    || TARGETED_DEMOGRAPHIC_COHORTS[item.id]
+    || SCHOOL_DEMOGRAPHIC_COHORTS[item.id]
+    || "all";
+}
+
 const GENERAL_OBLIGATION_RULE_IDS = new Set(["ZEL-LEG-002", "SAFE-LEG-001", "TECH-LEGAL-002"]);
 const HIDDEN_DUPLICATE_ITEM_IDS = new Set([
   "VYB_16B",
@@ -650,6 +963,10 @@ const HIDDEN_DUPLICATE_ITEM_IDS = new Set([
   VOLUNTEER_FIRE_STATION_ID,
   ...VOLUNTEER_FIRE_STATION_VARIANTS.map((variant) => variant.id)
 ]);
+/* Doporučené rezidentní parkování nemá vlastní kartu, ale vybrat k realizaci se dá. */
+function isHiddenDuplicate(item) {
+  return HIDDEN_DUPLICATE_ITEM_IDS.has(item.id) && item.id !== "VYB_15A_1_RECOMMENDED";
+}
 const REMOVED_SOCIAL_SERVICE_ITEM_IDS = new Set(["VYB_06C", "VYB_07A_1", "VYB_07A_2"]);
 const RULE_MODEL_LINKS = {
   "ZEL-LEG-001": ["VYB_04A"],
@@ -774,7 +1091,7 @@ function isSpecialistPresenceRecommended(item, territory, population) {
 const CAPACITY_QUANTITY_IDS = new Set([
   "VYB_06A", "VYB_06B", "VYB_06C", "VYB_07A_1", "VYB_07A_2",
   "VYB_16", "VYB_17", "VYB_18", "VYB_19",
-  "VYB_15A_1", "VYB_15A_2", "VYB_15A_3", "VYB_15B_1", "VYB_15B_2"
+  "VYB_15A_1", "VYB_15A_2", "VYB_15A_3", "VYB_15A_4", "VYB_15B_1", "VYB_15B_2"
 ]);
 const CAPACITY_DEMAND_UNITS = {
   VYB_01: "děti",
@@ -862,10 +1179,16 @@ const SPATIAL_ESTIMATE_CONFIG = {
   VYB_18A: { ruleId: "TECH-MET-001", distanceMeters: 50 },
   VYB_18C: { ruleId: "TECH-MET-004", distanceMeters: "sorted-waste" }
 };
+/* V typu D se neměří docházka, zařízení má být v každém sídle. */
+const SETTLEMENT_PRESENCE_ITEM_IDS = new Set(["VYB_04B", "VYB_18C"]);
 const SPATIAL_POINT_FLOOR_ITEM_IDS = new Set([
   "VYB_03A", "VYB_03B", "VYB_04B",
-  "VYB_10A", "VYB_14", "VYB_18A", "VYB_18C",
+  "VYB_10A", "VYB_14", "VYB_18A", "VYB_18C", "VYB_18D",
   "VYB_09A_4", "VYB_16", "VYB_17", "VYB_18", "VYB_19", "VYB_20"
+]);
+/* Zařízení, u kterých metodika stanoví jen vzdálenost: počet se rovná počtu míst. */
+const REACH_COUNT_ITEM_IDS = new Set([
+  "VYB_03A", "VYB_03B", "VYB_10A", "VYB_14", "VYB_18A", "VYB_18C"
 ]);
 const GEOMETRY_EXTENTS = {
   TVAR_1: { aspect: 1, areaFactor: 4 / Math.PI },
@@ -882,6 +1205,7 @@ const ITEM_DISPLAY_NAMES = {
   VYB_18A: "Stanoviště sběru odpadu",
   VYB_18B: "Podzemní/polopodzemní kontejnerová hnízda",
   VYB_18C: "Stanoviště tříděného odpadu",
+  VYB_18D: "Recyklační centrum, sběrný dvůr odpadů obce Ostopovice",
   VYB_06A: "Centrum denních služeb a denní stacionář",
   VYB_06B: "Domov pro seniory, dům s pečovatelskou službou",
   VYB_04A: "Veřejné prostranství",
@@ -918,6 +1242,7 @@ const SOCIAL_SERVICE_AVAILABILITY_STANDARDS = [
     thresholdText: "Typ A/B/C: skutečná pěší docházka do 600 m; typ D: dojezdová doba do 30 minut",
     itemId: "VYB_06A",
     demographic: {
+      ageBand: "65+",
       coefficient: 0.004,
       unitLabel: "míst",
       unitForms: ["místo", "místa", "míst"],
@@ -935,6 +1260,7 @@ const SOCIAL_SERVICE_AVAILABILITY_STANDARDS = [
     thresholdText: "Typ A/B/C, obce > 5 000 obyvatel: sídelně-strukturální přítomnost v obci",
     templateId: "VYB_06A",
     demographic: {
+      ageBand: "all",
       coefficient: 0.001,
       unitLabel: "míst",
       unitForms: ["místo", "místa", "míst"],
@@ -952,6 +1278,7 @@ const SOCIAL_SERVICE_AVAILABILITY_STANDARDS = [
     thresholdText: "Typ A/B/C, obce > 5 000 obyvatel: sídelně-strukturální přítomnost v obci",
     templateId: "VYB_06A",
     demographic: {
+      ageBand: "all",
       coefficient: 0.002,
       unitLabel: "míst",
       unitForms: ["místo", "místa", "míst"],
@@ -969,6 +1296,7 @@ const SOCIAL_SERVICE_AVAILABILITY_STANDARDS = [
     thresholdText: "Typ A/B, obce > 30 000 obyvatel: sídelně-strukturální přítomnost v obci",
     templateId: "VYB_07A_1",
     demographic: {
+      ageBand: "all",
       coefficient: 0.0005,
       unitLabel: "lůžek",
       unitForms: ["lůžko", "lůžka", "lůžek"],
@@ -986,6 +1314,7 @@ const SOCIAL_SERVICE_AVAILABILITY_STANDARDS = [
     thresholdText: "Typ A/B, obce > 30 000 obyvatel: sídelně-strukturální přítomnost v obci",
     templateId: "VYB_07A_1",
     demographic: {
+      ageBand: "all",
       coefficient: 0.0005,
       unitLabel: "lůžek",
       unitForms: ["lůžko", "lůžka", "lůžek"],
@@ -1003,6 +1332,7 @@ const SOCIAL_SERVICE_AVAILABILITY_STANDARDS = [
     thresholdText: "Typ A/B, obce > 50 000 obyvatel: sídelně-strukturální přítomnost v obci",
     templateId: "VYB_07A_1",
     demographic: {
+      ageBand: "15-24",
       coefficient: 0.0001,
       unitLabel: "lůžek",
       unitForms: ["lůžko", "lůžka", "lůžek"],
@@ -1019,6 +1349,7 @@ const SOCIAL_SERVICE_AVAILABILITY_STANDARDS = [
     thresholdText: "Domov pro seniory: Typ A, sídelně-strukturální přítomnost v obci; pro dům s pečovatelskou službou tabulka 1 samostatný práh neuvádí",
     itemId: "VYB_06B",
     demographic: {
+      ageBand: "65+",
       coefficient: 0.01,
       unitLabel: "bytů",
       unitForms: ["byt", "byty", "bytů"],
@@ -1036,6 +1367,7 @@ const SOCIAL_SERVICE_AVAILABILITY_STANDARDS = [
     thresholdText: "Typ A/B, obce > 30 000 obyvatel: sídelně-strukturální přítomnost v obci",
     templateId: "VYB_07A_1",
     demographic: {
+      ageBand: "all",
       coefficient: 0.002,
       unitLabel: "míst",
       unitForms: ["místo", "místa", "míst"],
@@ -1108,7 +1440,7 @@ function addSocialAvailabilityCatalogItems(items) {
 function addLongParkingVariant(items) {
   const shortParkingSource = items.find((item) => item.id === "VYB_15A_3");
   if (!shortParkingSource) return;
-  shortParkingSource.name = "KRÁTKODOBÉ PARKOVÁNÍ (do 2 h trvání)";
+  shortParkingSource.name = "Krátkodobé parkování (do 2 h trvání)";
   if (items.some((item) => item.id === "VYB_15A_4")) return;
   items.push({
     ...shortParkingSource,
@@ -1262,13 +1594,8 @@ const MMR_HEALTHCARE_GROUP_1_ITEM_IDS = new Set([
   "VYB_09A_4", "VYB_16", "VYB_17", "VYB_18", "VYB_19", "VYB_20"
 ]);
 const HEALTHCARE_ACCESS_INPUTS = [
-  { code: "HEALTHCARE_WALK_DISTANCE", label: "Ověřená pěší vzdálenost k ordinaci (A/B/C; limit 600 m)", kind: "number", min: 0, step: 1, unit: "m" },
-  { code: "HEALTHCARE_DRIVE_MINUTES", label: "Ověřený dojezd k ordinaci (D; limit 35 min)", kind: "number", min: 0, step: 0.1, unit: "min" },
+  { code: "HEALTHCARE_DRIVE_MINUTES", label: "Dojezd k nejbližší ordinaci (zákon: nejvýše 35 min)", kind: "number", min: 0, step: 0.1, unit: "min" },
   { code: "HEALTHCARE_ACCESS_SOURCE", label: "Zdroj / datum ověření dostupnosti", kind: "text", unit: "" }
-];
-const HEALTHCARE_SPECIALIST_LEGAL_ACCESS_INPUTS = [
-  { code: "HEALTHCARE_DRIVE_MINUTES", label: "Ověřený dojezd k nejbližší ambulanci dané skupiny", kind: "number", min: 0, step: 0.1, unit: "min" },
-  { code: "HEALTHCARE_ACCESS_SOURCE", label: "Zdroj / datum ověření zákonné dojezdové dostupnosti", kind: "text", unit: "" }
 ];
 const TARGETED_PLAN_INPUTS = {
   VYB_01_J: [
@@ -1283,16 +1610,11 @@ const TARGETED_PLAN_INPUTS = {
     { code: "MODEL_PAVED_SHARE", label: "Podíl zpevněné plochy areálu", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 0.25, unit: "%" },
     { code: "MODEL_COST_PER_M3", label: "RTS 2026 – JKSO 801.3 (výukové stavby)", kind: "number", min: 0, step: 1, defaultValue: 12385, unit: "Kč/m³" },
     { code: "MODEL_COST_SURCHARGE", label: "VRN a rozpočtová rezerva", kind: "percent", min: 0, max: 3, step: 0.01, defaultValue: 0.08, unit: "%" },
-    { code: "EARLY_CHILDCARE_EXISTING_CAPACITY", label: "Ověřená volná kapacita okolních zařízení", kind: "number", min: 0, step: 1, unit: "míst" },
+    { code: "EARLY_CHILDCARE_EXISTING_CAPACITY", label: "Zjištěná kapacita okolních zařízení", kind: "number", min: 0, step: 1, unit: "míst" },
     { code: "EARLY_CHILDCARE_ACCESS_DISTANCE", label: "Skutečná pěší vzdálenost k zařízení s volnou kapacitou", kind: "number", min: 0, step: 1, unit: "m" },
     { code: "EARLY_CHILDCARE_DATA_SOURCE", label: "Zdroj demografie a kapacit", kind: "text", unit: "" }
   ],
   VYB_09A_4: [
-    { code: "MODEL_DEMOGRAPHIC_COEFFICIENT", label: "Podíl přírůstku obyvatel započtený do poptávky", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 1, unit: "%", note: "Výchozí výpočet zohledňuje celý přírůstek obyvatel; podíl je editovatelný." },
-    { code: "MODEL_LEGAL_PATIENTS_PER_DOCTOR", label: "Registrovaní pacienti na 1 lékaře při plném úvazku (pracovní základ)", kind: "number", min: 1600, max: 1800, step: 50, defaultValue: 1700, unit: "pacientů / lékaře na plný úvazek", note: "Výchozí 1 700 pacientů je střed pracovního rozmezí 1 600–1 800; zákon jednotnou kvótu nestanoví. Parametr se použije ve fyzicky spádaném přírůstku O_celk: požadavek lékařských úvazků = započtený přírůstek ÷ tento počet. Nižší hodnota znamená více potřebných ordinací." },
-    { code: "MODEL_POPULATION_PER_FTE", label: "Optimální počet obyvatel na lékaře (MMR 2020)", kind: "number", min: 1, step: 100, defaultValue: 14000, unit: "obyvatel/lékaře", note: "MMR, s. 27: 14 000 obyvatel na lékaře dle optimálního zajištění VZP. Editovatelný metodický vstup." },
-    { code: "MODEL_MINIMUM_POPULATION_PER_FTE", label: "Minimální počet obyvatel pro ordinační dobu 2 dny týdně (MMR 2020)", kind: "number", min: 1, step: 100, defaultValue: 5600, unit: "obyvatel/lékaře", note: "MMR, s. 27: 5 600 obyvatel při ordinaci 2 dny týdně. Editovatelný metodický vstup." },
-    { code: "MODEL_MINIMUM_DENSITY_PER_HA", label: "Minimální hustota pro ordinaci 2 dny týdně (MMR 2020)", kind: "number", min: 0, step: 1, defaultValue: 84, unit: "obyvatel/ha", note: "MMR, s. 27: 84 obyvatel/ha pro gynekologii při ordinaci 2 dny týdně; metodika upozorňuje, že prah nelze mechanicky aplikovat bez spádovosti." },
     { code: "MODEL_CAPACITY_PER_FACILITY", label: "Kapacita jedné ordinace", kind: "number", min: 0.1, step: 0.1, defaultValue: 1, unit: "lékařského úvazku/ordinaci" },
     { code: "MODEL_AREA_PER_UNIT", label: "Užitná plocha na lékařský úvazek", kind: "number", min: 0, step: 1, defaultValue: 120, unit: "m²/úvazek" },
     { code: "MODEL_SITE_PER_UNIT", label: "Plocha areálu na lékařský úvazek", kind: "number", min: 0, step: 1, defaultValue: 360, unit: "m²/úvazek" },
@@ -1301,9 +1623,7 @@ const TARGETED_PLAN_INPUTS = {
     { code: "MODEL_PAVED_SHARE", label: "Podíl zpevněné plochy areálu", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 0.25, unit: "%" },
     { code: "MODEL_COST_PER_M3", label: "RTS 2026 – JKSO 801.1 (zdravotnické stavby)", kind: "number", min: 0, step: 1, defaultValue: 13645, unit: "Kč/m³" },
     { code: "MODEL_COST_SURCHARGE", label: "VRN a rozpočtová rezerva", kind: "percent", min: 0, max: 3, step: 0.01, defaultValue: 0.08, unit: "%" },
-    { code: "GYNECOLOGY_WALK_DISTANCE", label: "Skutečná pěší vzdálenost k ordinaci", kind: "number", min: 0, step: 1, unit: "m" },
-    { code: "GYNECOLOGY_DRIVE_MINUTES", label: "Ověřený dojezd (typ D)", kind: "number", min: 0, step: 0.1, unit: "min" },
-    { code: "GYNECOLOGY_ACCESS_SOURCE", label: "Zdroj / datum ověření kapacity a dostupnosti", kind: "text", unit: "" }
+    ...HEALTHCARE_ACCESS_INPUTS
   ],
   VYB_02C_1: [
     { code: "MODEL_DEMOGRAPHIC_SHARE", label: "Podíl nových obyvatel tvořící středoškolskou kohortu", kind: "percent", min: 0, max: 1, step: 0.001, defaultValue: 0.05, unit: "%", note: "Výchozích 5 % je náhradní odhad; MMR nestanoví jednotný podíl žáků středních škol pro celé území." },
@@ -1328,11 +1648,6 @@ const TARGETED_PLAN_INPUTS = {
     { code: "MODEL_COST_SURCHARGE", label: "VRN a rozpočtová rezerva", kind: "percent", min: 0, max: 3, step: 0.01, defaultValue: 0.08, unit: "%" },
   ],
   VYB_17: [
-    { code: "MODEL_DEMOGRAPHIC_COEFFICIENT", label: "Demografický koeficient započtené populace", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 1, unit: "%", note: "Podíl obyvatel, ze kterého se odvozuje populační spád ordinace." },
-    { code: "MODEL_LEGAL_PATIENTS_PER_DOCTOR", label: "Registrovaní pacienti na 1 lékaře při plném úvazku (pracovní základ)", kind: "number", min: 1600, max: 1800, step: 50, defaultValue: 1700, unit: "pacientů / lékaře na plný úvazek", note: "Výchozí 1 700 pacientů je střed pracovního rozmezí 1 600–1 800; zákon jednotnou kvótu nestanoví. Parametr se použije na přírůstek O_celk: potřeba lékařských úvazků = započtený přírůstek ÷ tento počet. Nižší hodnota znamená více potřebných ordinací." },
-    { code: "MODEL_POPULATION_PER_FTE", label: "Optimální počet obyvatel na lékaře (MMR 2020)", kind: "number", min: 1, step: 100, defaultValue: 1800, unit: "obyvatel/lékaře", note: "MMR, s. 27: 1 800 obyvatel na lékaře dle optimálního zajištění VZP. Editovatelný metodický vstup." },
-    { code: "MODEL_MINIMUM_POPULATION_PER_FTE", label: "Minimální počet obyvatel pro ordinaci 2 dny týdně (MMR 2020)", kind: "number", min: 1, step: 10, defaultValue: 720, unit: "obyvatel/lékaře", note: "MMR, s. 27: 720 obyvatel při ordinaci dva dny týdně. Editovatelný metodický vstup." },
-    { code: "MODEL_MINIMUM_DENSITY_PER_HA", label: "Minimální hustota pro ordinaci 2 dny týdně (MMR 2020)", kind: "number", min: 0, step: 1, defaultValue: 11, unit: "obyvatel/ha", note: "MMR, s. 27: 11 obyvatel/ha. Editovatelný metodický vstup." },
     { code: "MODEL_CAPACITY_PER_FACILITY", label: "Kapacita jedné ordinace", kind: "number", min: 0.1, step: 0.1, defaultValue: 1, unit: "lékařského úvazku/ordinaci" },
     { code: "MODEL_AREA_PER_UNIT", label: "Užitná plocha na lékařský úvazek", kind: "number", min: 0, step: 1, defaultValue: 45, unit: "m²/úvazek" },
     { code: "MODEL_SITE_PER_UNIT", label: "Plocha areálu na lékařský úvazek", kind: "number", min: 0, step: 1, defaultValue: 135, unit: "m²/úvazek" },
@@ -1344,11 +1659,6 @@ const TARGETED_PLAN_INPUTS = {
     ...HEALTHCARE_ACCESS_INPUTS
   ],
   VYB_18: [
-    { code: "MODEL_DEMOGRAPHIC_COEFFICIENT", label: "Podíl nové populace započtené do poptávky", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 1, unit: "%", note: "MMR uvádí počet obyvatel na lékaře, nikoli počet dětských pacientů; výpočet používá celou populaci." },
-    { code: "MODEL_LEGAL_PATIENTS_PER_DOCTOR", label: "Registrovaní pacienti na 1 lékaře při plném úvazku (pracovní základ)", kind: "number", min: 1600, max: 1800, step: 50, defaultValue: 1700, unit: "pacientů / lékaře na plný úvazek", note: "Výchozí 1 700 pacientů je střed pracovního rozmezí 1 600–1 800; zákon jednotnou kvótu nestanoví. Parametr se použije na přírůstek O_celk: potřeba lékařských úvazků = započtený přírůstek ÷ tento počet. Nižší hodnota znamená více potřebných ordinací." },
-    { code: "MODEL_POPULATION_PER_FTE", label: "Optimální počet obyvatel na lékaře (MMR 2020)", kind: "number", min: 1, step: 100, defaultValue: 4500, unit: "obyvatel/lékaře", note: "MMR, s. 27: 4 500 obyvatel na lékaře dle optimálního zajištění VZP. Editovatelný metodický vstup." },
-    { code: "MODEL_MINIMUM_POPULATION_PER_FTE", label: "Minimální počet obyvatel pro ordinaci 2 dny týdně (MMR 2020)", kind: "number", min: 1, step: 10, defaultValue: 1800, unit: "obyvatel/lékaře", note: "MMR, s. 27: 1 800 obyvatel při ordinaci dva dny týdně. Editovatelný metodický vstup." },
-    { code: "MODEL_MINIMUM_DENSITY_PER_HA", label: "Minimální hustota pro ordinaci 2 dny týdně (MMR 2020)", kind: "number", min: 0, step: 1, defaultValue: 27, unit: "obyvatel/ha", note: "MMR, s. 27: 27 obyvatel/ha. Editovatelný metodický vstup." },
     { code: "MODEL_CAPACITY_PER_FACILITY", label: "Kapacita jedné ordinace", kind: "number", min: 0.1, step: 0.1, defaultValue: 1, unit: "lékařského úvazku/ordinaci" },
     { code: "MODEL_AREA_PER_UNIT", label: "Užitná plocha na lékařský úvazek", kind: "number", min: 0, step: 1, defaultValue: 55, unit: "m²/úvazek" },
     { code: "MODEL_SITE_PER_UNIT", label: "Plocha areálu na lékařský úvazek", kind: "number", min: 0, step: 1, defaultValue: 165, unit: "m²/úvazek" },
@@ -1360,11 +1670,6 @@ const TARGETED_PLAN_INPUTS = {
     ...HEALTHCARE_ACCESS_INPUTS
   ],
   VYB_19: [
-    { code: "MODEL_DEMOGRAPHIC_COEFFICIENT", label: "Demografický koeficient započtené populace", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 1, unit: "%", note: "Podíl obyvatel, ze kterého se odvozuje populační spád ordinace." },
-    { code: "MODEL_LEGAL_PATIENTS_PER_DOCTOR", label: "Registrovaní pacienti na 1 lékaře při plném úvazku (pracovní základ)", kind: "number", min: 1600, max: 1800, step: 50, defaultValue: 1700, unit: "pacientů / lékaře na plný úvazek", note: "Výchozí 1 700 pacientů je střed pracovního rozmezí 1 600–1 800; zákon jednotnou kvótu nestanoví. Parametr se použije na přírůstek O_celk: potřeba lékařských úvazků = započtený přírůstek ÷ tento počet. Nižší hodnota znamená více potřebných ordinací." },
-    { code: "MODEL_POPULATION_PER_FTE", label: "Optimální počet obyvatel na lékaře (MMR 2020)", kind: "number", min: 1, step: 100, defaultValue: 2100, unit: "obyvatel/lékaře", note: "MMR, s. 27: 2 100 obyvatel na lékaře dle optimálního zajištění VZP. Editovatelný metodický vstup." },
-    { code: "MODEL_MINIMUM_POPULATION_PER_FTE", label: "Minimální počet obyvatel pro ordinaci 2 dny týdně (MMR 2020)", kind: "number", min: 1, step: 10, defaultValue: 840, unit: "obyvatel/lékaře", note: "MMR, s. 27: 840 obyvatel při ordinaci dva dny týdně. Editovatelný metodický vstup." },
-    { code: "MODEL_MINIMUM_DENSITY_PER_HA", label: "Minimální hustota pro ordinaci 2 dny týdně (MMR 2020)", kind: "number", min: 0, step: 1, defaultValue: 13, unit: "obyvatel/ha", note: "MMR, s. 27: 13 obyvatel/ha. Editovatelný metodický vstup." },
     { code: "MODEL_CAPACITY_PER_FACILITY", label: "Kapacita jedné ordinace", kind: "number", min: 0.1, step: 0.1, defaultValue: 1, unit: "lékařského úvazku/ordinaci" },
     { code: "MODEL_AREA_PER_UNIT", label: "Užitná plocha na lékařský úvazek", kind: "number", min: 0, step: 1, defaultValue: 45, unit: "m²/úvazek" },
     { code: "MODEL_SITE_PER_UNIT", label: "Plocha areálu na lékařský úvazek", kind: "number", min: 0, step: 1, defaultValue: 135, unit: "m²/úvazek" },
@@ -1376,10 +1681,7 @@ const TARGETED_PLAN_INPUTS = {
     ...HEALTHCARE_ACCESS_INPUTS
   ],
   VYB_09B_1: [
-    { code: "MODEL_DEMOGRAPHIC_COEFFICIENT", label: "Demografický koeficient spádové populace", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 1, unit: "%", note: "Podíl přírůstku obyvatel zahrnutý do výpočtu; výchozích 100 % znamená započítání celého přírůstku. (návrh)" },
-    { code: "MODEL_LEGAL_PATIENTS_PER_DOCTOR", label: "Registrovaní pacienti na 1 lékaře (uživatelský pracovní základ)", kind: "number", step: 1, defaultValue: 1700, unit: "pacientů / lékaře", note: "Vstup je zcela uživatelsky nastavitelný bez omezení rozmezím. Přírůstek započtených obyvatel se vydělí tímto počtem. Výchozí hodnota 1 700 je přednastavení modelu, nikoli zákonná kvóta. Zdroj: NV č. 307/2012 Sb." },
-    { code: "MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR", label: "Obyvatel na lékaře pro doporučený scénář MMR", kind: "number", min: 1, step: 1, defaultValue: 1700, unit: "obyvatel / lékaře", note: "MMR určuje sídelní přítomnost, nikoli populační kvótu specialistů. Výchozí hodnota 1 700 je přednastavení modelu, ne standard MMR." },
-    ...HEALTHCARE_SPECIALIST_LEGAL_ACCESS_INPUTS,
+    ...HEALTHCARE_ACCESS_INPUTS,
     { code: "MODEL_AREA_PER_UNIT", label: "Užitná plocha na jednu ambulanci", kind: "number", min: 0, step: 1, defaultValue: 70, unit: "m²/ambulanci" },
     { code: "MODEL_SITE_PER_UNIT", label: "Plocha areálu na jednu ambulanci", kind: "number", min: 0, step: 1, defaultValue: 210, unit: "m²/ambulanci" },
     { code: "MODEL_FLOOR_FACTOR", label: "Koeficient celkové podlahové plochy", kind: "number", min: 0.1, step: 0.05, defaultValue: 1.1, unit: "m²/m²" },
@@ -1389,10 +1691,7 @@ const TARGETED_PLAN_INPUTS = {
     { code: "MODEL_COST_SURCHARGE", label: "VRN a rozpočtová rezerva", kind: "percent", min: 0, max: 3, step: 0.01, defaultValue: 0.08, unit: "%" }
   ],
   VYB_09B_2: [
-    { code: "MODEL_DEMOGRAPHIC_COEFFICIENT", label: "Demografický koeficient spádové populace", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 1, unit: "%", note: "Podíl přírůstku obyvatel zahrnutý do výpočtu; výchozích 100 % znamená započítání celého přírůstku. (návrh)" },
-    { code: "MODEL_LEGAL_PATIENTS_PER_DOCTOR", label: "Registrovaní pacienti na 1 lékaře (uživatelský pracovní základ)", kind: "number", step: 1, defaultValue: 1700, unit: "pacientů / lékaře", note: "Vstup je zcela uživatelsky nastavitelný bez omezení rozmezím. Přírůstek započtených obyvatel se vydělí tímto počtem. Výchozí hodnota 1 700 je přednastavení modelu, nikoli zákonná kvóta. Zdroj: NV č. 307/2012 Sb." },
-    { code: "MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR", label: "Obyvatel na lékaře pro doporučený scénář MMR", kind: "number", min: 1, step: 1, defaultValue: 1700, unit: "obyvatel / lékaře", note: "MMR určuje sídelní přítomnost, nikoli populační kvótu specialistů. Výchozí hodnota 1 700 je přednastavení modelu, ne standard MMR." },
-    ...HEALTHCARE_SPECIALIST_LEGAL_ACCESS_INPUTS,
+    ...HEALTHCARE_ACCESS_INPUTS,
     { code: "MODEL_AREA_PER_UNIT", label: "Užitná plocha na jednu ambulanci", kind: "number", min: 0, step: 1, defaultValue: 70, unit: "m²/ambulanci" },
     { code: "MODEL_SITE_PER_UNIT", label: "Plocha areálu na jednu ambulanci", kind: "number", min: 0, step: 1, defaultValue: 210, unit: "m²/ambulanci" },
     { code: "MODEL_FLOOR_FACTOR", label: "Koeficient celkové podlahové plochy", kind: "number", min: 0.1, step: 0.05, defaultValue: 1.1, unit: "m²/m²" },
@@ -1402,10 +1701,7 @@ const TARGETED_PLAN_INPUTS = {
     { code: "MODEL_COST_SURCHARGE", label: "VRN a rozpočtová rezerva", kind: "percent", min: 0, max: 3, step: 0.01, defaultValue: 0.08, unit: "%" }
   ],
   VYB_09B_4: [
-    { code: "MODEL_DEMOGRAPHIC_COEFFICIENT", label: "Demografický koeficient spádové populace", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 1, unit: "%", note: "Podíl přírůstku obyvatel zahrnutý do výpočtu; výchozích 100 % znamená započítání celého přírůstku. (návrh)" },
-    { code: "MODEL_LEGAL_PATIENTS_PER_DOCTOR", label: "Registrovaní pacienti na 1 lékaře (uživatelský pracovní základ)", kind: "number", step: 1, defaultValue: 1700, unit: "pacientů / lékaře", note: "Přednastavení modelu lze libovolně změnit; nejde o právní limit." },
-    { code: "MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR", label: "Obyvatel na lékaře pro doporučený scénář MMR", kind: "number", min: 1, step: 1, defaultValue: 1700, unit: "obyvatel / lékaře", note: "MMR určuje sídelní přítomnost, nikoli populační kvótu specialistů. Výchozí hodnota 1 700 je přednastavení modelu, ne standard MMR." },
-    ...HEALTHCARE_SPECIALIST_LEGAL_ACCESS_INPUTS,
+    ...HEALTHCARE_ACCESS_INPUTS,
     { code: "MODEL_AREA_PER_UNIT", label: "Užitná plocha na jednu ambulanci", kind: "number", min: 0, step: 1, defaultValue: 70, unit: "m²/ambulanci" },
     { code: "MODEL_SITE_PER_UNIT", label: "Plocha areálu na jednu ambulanci", kind: "number", min: 0, step: 1, defaultValue: 210, unit: "m²/ambulanci" },
     { code: "MODEL_FLOOR_FACTOR", label: "Koeficient celkové podlahové plochy", kind: "number", min: 0.1, step: 0.05, defaultValue: 1.1, unit: "m²/m²" },
@@ -1415,10 +1711,7 @@ const TARGETED_PLAN_INPUTS = {
     { code: "MODEL_COST_SURCHARGE", label: "VRN a rozpočtová rezerva", kind: "percent", min: 0, max: 3, step: 0.01, defaultValue: 0.08, unit: "%" }
   ],
   VYB_09B_5: [
-    { code: "MODEL_DEMOGRAPHIC_COEFFICIENT", label: "Demografický koeficient spádové populace", kind: "percent", min: 0, max: 1, step: 0.01, defaultValue: 1, unit: "%", note: "Podíl přírůstku obyvatel zahrnutý do výpočtu; výchozích 100 % znamená započítání celého přírůstku. (návrh)" },
-    { code: "MODEL_LEGAL_PATIENTS_PER_DOCTOR", label: "Registrovaní pacienti na 1 lékaře (uživatelský pracovní základ)", kind: "number", step: 1, defaultValue: 1700, unit: "pacientů / lékaře", note: "Přednastavení modelu lze libovolně změnit; nejde o právní limit." },
-    { code: "MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR", label: "Obyvatel na lékaře pro doporučený scénář MMR", kind: "number", min: 1, step: 1, defaultValue: 1700, unit: "obyvatel / lékaře", note: "MMR určuje sídelní přítomnost, nikoli populační kvótu specialistů. Výchozí hodnota 1 700 je přednastavení modelu, ne standard MMR." },
-    ...HEALTHCARE_SPECIALIST_LEGAL_ACCESS_INPUTS,
+    ...HEALTHCARE_ACCESS_INPUTS,
     { code: "MODEL_AREA_PER_UNIT", label: "Užitná plocha na jednu ambulanci", kind: "number", min: 0, step: 1, defaultValue: 70, unit: "m²/ambulanci" },
     { code: "MODEL_SITE_PER_UNIT", label: "Plocha areálu na jednu ambulanci", kind: "number", min: 0, step: 1, defaultValue: 210, unit: "m²/ambulanci" },
     { code: "MODEL_FLOOR_FACTOR", label: "Koeficient celkové podlahové plochy", kind: "number", min: 0.1, step: 0.05, defaultValue: 1.1, unit: "m²/m²" },
@@ -1523,6 +1816,20 @@ TARGETED_PLAN_INPUTS[VOLUNTEER_FIRE_STATION_ID] = [
     })),
   { code: "JSDH_WALK_DISTANCE", label: "Ověřená skutečná pěší vzdálenost k existující zbrojnici (limit 1 000 m)", kind: "number", min: 0, step: 1, unit: "m" }
 ];
+for (const fields of Object.values(TARGETED_PLAN_INPUTS)) {
+  if (!fields.some((field) => field.code === "MODEL_BUILDING_FLOOR_COUNT")) {
+    fields.push({
+      code: "MODEL_BUILDING_FLOOR_COUNT",
+      label: "Počet podlaží",
+      kind: "number",
+      min: 1,
+      step: 1,
+      defaultValue: 1,
+      unit: "podlaží",
+      note: "Výchozí 1 podlaží je pouze návrhový vstup; změňte podle konkrétní studie nebo projektu. (návrh)"
+    });
+  }
+}
 const TARGETED_PLAN_INPUT_CODES = new Set(
   Object.values(TARGETED_PLAN_INPUTS).flat().map((field) => field.code)
 );
@@ -1545,19 +1852,19 @@ const TARGETED_FACILITY_ASSUMPTIONS = {
   VYB_17B: { unitLabel: "osob", rateSource: "Pracovní odhad podzemní betonové stavby jako dvojnásobek referenční RTS sazby běžné občanské stavby 13 740 Kč/m³ OP; nejde o specifickou cenu stálého úkrytu" }
 };
 const TARGETED_RESULT_METRIC_LABELS = {
-  VYB_01_J: ["Poptávka nepokrytá ověřenou kapacitou", "Navrhovaný počet dětských skupin", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_02C_1: ["Odhadovaná poptávka po místech", "Poptávka po odečtu ověřené volné kapacity", "Počet modelových zařízení", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_02C_2: ["Odhadovaná poptávka po místech", "Poptávka po odečtu ověřené volné kapacity", "Počet modelových zařízení", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_09A_4: ["Demograficky započtená populace z přírůstku záměru", "Indikativní počet lékařských úvazků", "Poptávka po gynekologii po odečtu ověřené kapacity", "Modelový počet ordinací", "Počet podle dostupové vzdálenosti", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_17: ["Demograficky započtená populace z přírůstku záměru", "Požadovaná modelová potřeba", "Poptávka nepokrytá ověřenou kapacitou", "Modelový počet ordinací", "Počet podle dostupové vzdálenosti", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_18: ["Demograficky započtená populace z přírůstku záměru", "Požadovaná modelová potřeba", "Poptávka nepokrytá ověřenou kapacitou", "Modelový počet ordinací", "Počet podle dostupové vzdálenosti", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_19: ["Demograficky započtená populace z přírůstku záměru", "Požadovaná modelová potřeba", "Poptávka nepokrytá ověřenou kapacitou", "Modelový počet ordinací", "Počet podle dostupové vzdálenosti", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_09B_1: ["Demograficky započtená populace z přírůstku záměru", "Požadovaná modelová potřeba", "Poptávka nepokrytá ověřenou kapacitou", "Modelový počet ambulancí", "Modelová potřeba –", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_09B_2: ["Demograficky započtená populace z přírůstku záměru", "Požadovaná modelová potřeba", "Poptávka nepokrytá ověřenou kapacitou", "Modelový počet ambulancí", "Modelová potřeba –", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_09B_4: ["Demograficky započtená populace specialistů", "Příslušnost MMR pro typ území a počet obyvatel", "Součet pracovní potřeby specialistických ambulancí", "Modelový počet specialistických ambulancí", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
-  VYB_09B_5: ["Demograficky započtená populace specialistů", "Příslušnost MMR pro typ území a počet obyvatel", "Součet pracovní potřeby specialistických ambulancí", "Modelový počet specialistických ambulancí", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_01_J: ["Poptávka nepokrytá kapacitou okolí", "Navrhovaný počet dětských skupin", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_02C_1: ["Odhadovaná poptávka po místech", "Poptávka po odečtu kapacity okolí", "Počet modelových zařízení", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_02C_2: ["Odhadovaná poptávka po místech", "Poptávka po odečtu kapacity okolí", "Počet modelových zařízení", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_09A_4: ["Modelový počet", "Místa, kde do 600 m chybí ordinace", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_17: ["Modelový počet", "Místa, kde do 600 m chybí ordinace", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_18: ["Modelový počet", "Místa, kde do 600 m chybí ordinace", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_19: ["Modelový počet", "Místa, kde do 600 m chybí ordinace", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_09B_1: ["Modelový počet", "Místa, kde do 600 m chybí ordinace", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_09B_2: ["Modelový počet", "Místa, kde do 600 m chybí ordinace", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_09B_4: ["Modelový počet", "Místa, kde do 600 m chybí ordinace", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
+  VYB_09B_5: ["Modelový počet", "Místa, kde do 600 m chybí ordinace", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"],
   VYB_16A: ["Doplňkový počet vozidel k zajištění", "Modelová potřeba nových stanic po kontrole dojezdu", "Modelový počet hasičských stanic", "Orientační užitná plocha", "Orientační celková podlahová plocha", "Orientační zastavěná plocha", "Orientační obestavěný prostor", "Orientační plocha areálu", "Orientační zpevněná plocha", "Orientační investice včetně VRN a rezervy"],
-  [VOLUNTEER_FIRE_STATION_ID]: ["Ověřená pěší vzdálenost k existující zbrojnici", "Pěší dostupnost existující zbrojnice", "Doplňkový počet vozidel k zajištění", "Modelová potřeba nových zbrojnic po kontrole pěší dostupnosti", "Modelový počet hasičských zbrojnic JSDH", "Orientační užitná plocha", "Orientační celková podlahová plocha", "Orientační zastavěná plocha", "Orientační obestavěný prostor", "Orientační plocha areálu", "Orientační zpevněná plocha", "Orientační investice včetně VRN a rezervy"],
+  [VOLUNTEER_FIRE_STATION_ID]: ["Ověřená pěší vzdálenost k existující zbrojnici", "Pěší dostupnost existující zbrojnice", "Doplňkový počet vozidel k zajištění", "Modelová potřeba nových zbrojnic po kontrole pěší dostupnosti", "Modelový počet hasičských zbrojnic JSDH", "Orientační užitná plocha", "Orientační celková podlahová plocha", "Orientační zastavěná plocha", "Orientační obestavěný prostor", "Orientační plocha areálu", "Orientační zpevněná plocha", "Orientační nezpevněná plocha areálu (potenciální zeleň)", "Orientační investice včetně VRN a rezervy"],
   VYB_09D: ["Modelová poptávka po výjezdových vozech", "Modelová potřeba nových základen po kontrole dojezdu", "Modelový počet výjezdových základen", "Orientační užitná plocha", "Orientační celková podlahová plocha", "Orientační zastavěná plocha", "Orientační obestavěný prostor", "Orientační plocha areálu", "Orientační zpevněná plocha", "Orientační investice včetně VRN a rezervy"],
   VYB_17A: ["Scénářový počet policistů k zajištění", "Modelová potřeba nových služeben", "Modelový počet policejních služeben", "Orientační užitná plocha", "Orientační celková podlahová plocha", "Orientační zastavěná plocha", "Orientační obestavěný prostor", "Orientační plocha areálu", "Orientační zpevněná plocha", "Orientační investice včetně VRN a rezervy"],
   VYB_17B: ["Nedostatečná kapacita podle ověřeného plánu", "Modelový počet stálých úkrytů", "Orientační užitná plocha", "Orientační obestavěný prostor", "Orientační investice včetně VRN a rezervy"]
@@ -1576,6 +1883,17 @@ for (const variant of VOLUNTEER_FIRE_STATION_VARIANTS) {
   };
   TARGETED_RESULT_METRIC_LABELS[variant.id] = TARGETED_RESULT_METRIC_LABELS[VOLUNTEER_FIRE_STATION_ID];
 }
+for (const labels of Object.values(TARGETED_RESULT_METRIC_LABELS)) {
+  for (const label of [
+    "Orientační zastavěná plocha",
+    "Orientační počet podlaží",
+    "Orientační plocha areálu",
+    "Orientační zpevněná plocha",
+    "Orientační nezpevněná plocha areálu (potenciální zeleň)"
+  ]) {
+    if (!labels.includes(label)) labels.push(label);
+  }
+}
 const isTargetedModelInput = (field) => field.code.startsWith("MODEL_")
   || field.code === "SHELTER_VENTILATION_MODE";
 
@@ -1586,10 +1904,7 @@ function getTargetedPlanControlField(item, field) {
 }
 const TARGETED_FIELD_COLORS = {
   MODEL_DEMOGRAPHIC_SHARE: "area",
-  MODEL_DEMOGRAPHIC_COEFFICIENT: "area",
   MODEL_ATTENDANCE_SHARE: "area",
-  MODEL_POPULATION_PER_FTE: "area",
-  MODEL_LEGAL_PATIENTS_PER_DOCTOR: "area",
   MODEL_CAPACITY_PER_FACILITY: "area",
   MODEL_POPULATION_PER_VEHICLE: "area",
   MODEL_POPULATION_PER_OFFICER: "area",
@@ -1611,14 +1926,15 @@ const TARGETED_FIELD_COLORS = {
 };
 const HEALTH_SPECIALTIES = {
   VYB_16: [{ profession: "Lékárna / výdej hrazených léčiv", group: "1", limitMinutes: 35 }],
-  VYB_17: [{ profession: "Praktický lékař pro dospělé", group: "Základní ambulantní péče", limitMinutes: 35 }],
-  VYB_18: [{ profession: "Praktický lékař pro děti a dorost", group: "Základní ambulantní péče", limitMinutes: 35 }],
-  VYB_19: [{ profession: "Zubní lékař", group: "Skupina 1", limitMinutes: 35 }],
+  VYB_17: [{ profession: "Praktický lékař pro dospělé", group: "1", limitMinutes: 35 }],
+  VYB_18: [{ profession: "Praktický lékař pro děti a dorost", group: "1", limitMinutes: 35 }],
+  VYB_19: [{ profession: "Zubní lékař", group: "1", limitMinutes: 35 }],
   VYB_20: [{ profession: "Gynekologie / sdružené ambulantní pracoviště", group: "Ověřit podle odbornosti", limitMinutes: null }],
-  VYB_09A_4: [{ profession: "Gynekologie a porodnictví", group: "Skupina 1", limitMinutes: 35 }],
+  VYB_09A_4: [{ profession: "Gynekologie a porodnictví", group: "1", limitMinutes: 35 }],
   VYB_09B_1: [
     { profession: "Diabetologie", group: "2", limitMinutes: 45 },
     { profession: "Chirurgie", group: "2", limitMinutes: 45 },
+    { profession: "Neurologie", group: "2", limitMinutes: 45 },
     { profession: "Urologie", group: "2", limitMinutes: 45 },
     { profession: "Oftalmologie", group: "2", limitMinutes: 45 },
     { profession: "Otorinolaryngologie", group: "2", limitMinutes: 45 },
@@ -1730,6 +2046,8 @@ const ESTIMATE_FIELD_COLORS = {
   "Průměrná podlažnost": "floor",
   "Koeficient zastavění": "site",
   MAX_REZERVA: "area",
+  MAX_REZERVA_ANALYZA: "area",
+  BEDS_PER_FLAT: "area",
   PREKRYTI: "area"
 };
 
@@ -1752,14 +2070,21 @@ const state = {
   fileName: "",
   fileKey: "",
   items: [],
+  builtInUserItems: [],
+  customItems: [],
+  removedUserItemIds: [],
   rules: [],
   unlinkedRules: { legal: [], recommended: [], review: [] },
   inputs: [],
   categories: [],
   collapsedCategories: new Set(),
   collapsedLists: {},
+  projectInputsCollapsed: false,
+  overviewStandard: "recommended",
+  overviewMeasure: "cost",
+  overviewGapScope: "all",
   projectInputGroupsOpen: {},
-  derivedDetailsOpen: false,
+  demographicForecastShares: {},
   selectedCategory: "",
   selectedItemKey: "",
   hideUnrealizedItems: false,
@@ -1782,9 +2107,17 @@ const state = {
   realizationSelections: {},
   realizationKindSelections: {},
   realizationStandardOverrides: {},
+  realizationFollows: {},
+  isBlankProject: false,
+  samplePlace: "",
   itemEstimateValues: {},
   inventoryImports: {},
-  inventoryImports: {},
+  settlement: null,
+  commercial: null,
+  inputOrigins: {},
+  demandMode: "growth",
+  capacityLimits: { growth: {}, analysis: {} },
+  capacityProfile: "own",
   brnoInputs: {},
   scenarioChanged: false,
   inputsChanged: false,
@@ -1804,16 +2137,16 @@ const elements = {
   dropzone: document.querySelector("#dropzone"),
   newProject: document.querySelector("#new-project"),
   excelExport: document.querySelector("#excel-export"),
-  realizedExport: document.querySelector("#realized-export"),
+  budgetExport: document.querySelector("#budget-export"),
+  realizationToggle: document.querySelector("#realization-toggle-all"),
   continueToRanking: document.querySelector("#continue-to-ranking"),
   toastNotice: document.querySelector("#toast-notice"),
-  automaticItemsDialog: document.querySelector("#automatic-items-dialog"),
-  automaticItemsForm: document.querySelector("#automatic-items-form"),
   rankingAppDialog: document.querySelector("#ranking-app-dialog"),
   rankingAppFrame: document.querySelector("#ranking-app-frame"),
   discardRankingConfirmation: document.querySelector("#discard-ranking-confirmation"),
   inventoryImport: document.querySelector("#inventory-import"),
   inventoryImportFile: document.querySelector("#inventory-import-file"),
+  demandModeBadge: document.querySelector("#demand-mode-badge"),
   workbookName: document.querySelector("#workbook-name"),
   notice: document.querySelector("#notice"),
   noticeMessage: document.querySelector("#notice-message"),
@@ -1826,16 +2159,20 @@ const elements = {
   scenarioStatus: document.querySelector("#scenario-status"),
   resetInputs: document.querySelector("#reset-inputs"),
   projectInputGrid: document.querySelector("#project-input-grid"),
-  derivedGrid: document.querySelector("#derived-grid"),
   search: document.querySelector("#search-input"),
   categoryList: document.querySelector("#category-list"),
   selectedCategoryTitle: document.querySelector("#selected-category-title"),
+  clearCategory: document.querySelector("#clear-category"),
   visibleCount: document.querySelector("#visible-count"),
   hideUnrealizedItems: document.querySelector("#hide-unrealized-items"),
   legalCount: document.querySelector("#legal-count"),
   recommendedCount: document.querySelector("#recommended-count"),
+  uurCount: document.querySelector("#uur-count"),
   legalList: document.querySelector("#legal-list"),
   recommendedList: document.querySelector("#recommended-list"),
+  uurList: document.querySelector("#uur-list"),
+  uurCommercialCount: document.querySelector("#uur-commercial-count"),
+  uurCommercialList: document.querySelector("#uur-commercial-list"),
   infrastructureCount: document.querySelector("#infrastructure-count"),
   infrastructureList: document.querySelector("#infrastructure-list"),
   reviewCount: document.querySelector("#review-count"),
@@ -2446,6 +2783,25 @@ function readWorkbook(file) {
         userAdded: false
       });
     }
+    if (sourceWasteCollection) {
+      items.push({
+        ...sourceWasteCollection,
+        key: "VYB_18D#1",
+        id: "VYB_18D",
+        name: "Recyklační centrum, sběrný dvůr odpadů obce Ostopovice",
+        category: "TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ",
+        unit: "sběrných dvorů",
+        demand: null,
+        proposed: 0,
+        modelProposed: 0,
+        coverage: "Uživatelský nadstandard",
+        legalRules: [],
+        recommendedRules: [],
+        otherRules: [],
+        manualCoverageCheck: false,
+        userAdded: false
+      });
+    }
     const undergroundWasteNests = items.find((item) => item.id === "VYB_18B");
     if (undergroundWasteNests) {
       undergroundWasteNests.name = "Podzemní/polopodzemní kontejnerová hnízda";
@@ -2566,11 +2922,18 @@ function readWorkbook(file) {
     const inputRows = worksheetRows(workbook.Sheets.Vstupy_a_KPI);
     const primaryDefaults = {};
     const primaryLabels = {};
+    let workbookHousingLand = null;
     primaryDefaults[PROJECT_LOCATION_INPUT.code] = PROJECT_LOCATION_INPUT.defaultValue;
     primaryLabels[PROJECT_LOCATION_INPUT.code] = PROJECT_LOCATION_INPUT.label;
     for (const field of PRIMARY_INPUTS) {
       const row = field.row ? inputRows[field.row - 1] : null;
       primaryDefaults[field.code] = field.defaultValue ?? cellValue(row, 3);
+      // Číslo v sešitu je jen ukázka, k území projektu nepatří.
+      if (field.code === "S_zastav") {
+        workbookHousingLand = numericOrNull(primaryDefaults.S_zastav);
+        primaryDefaults.S_zastav = null;
+      }
+      if (field.code === "O_spad") primaryDefaults.O_spad = null;
       primaryLabels[field.code] = field.label || cellValue(row, 2);
     }
     primaryDefaults.O_sidlo = PRIMARY_INPUTS.find((field) => field.code === "O_sidlo").defaultValue;
@@ -2628,6 +2991,7 @@ function readWorkbook(file) {
       inputs: inputs.filter((record) => record[INPUT_HEADERS.id]),
       categories: [...new Set(items.map((item) => item.category))],
       defaults: { primary: primaryDefaults, secondary: secondaryDefaults },
+      workbookHousingLand,
       primaryLabels,
       primaryValues: { ...primaryDefaults },
       secondaryValues: { ...secondaryDefaults },
@@ -2665,9 +3029,14 @@ function text(value, fallback = "Neuvedeno") {
   return String(value);
 }
 
+const numberFormats = new Map();
+
 function formatNumber(value, digits = 2) {
   if (typeof value !== "number" || !Number.isFinite(value)) return "—";
-  return new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: digits }).format(value);
+  if (!numberFormats.has(digits)) {
+    numberFormats.set(digits, new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: digits }));
+  }
+  return numberFormats.get(digits).format(value);
 }
 
 function normalizeIsoDate(value) {
@@ -2676,9 +3045,39 @@ function normalizeIsoDate(value) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
+/* Jednotky ze sešitu mají jeden pevný tvar; k číslu se skloňují. */
+const COUNT_UNIT_FORMS = {
+  "stanovišť": ["stanoviště", "stanoviště", "stanovišť"],
+  "hřiště": ["hřiště", "hřiště", "hřišť"],
+  "areál": ["areál", "areály", "areálů"],
+  "park": ["park", "parky", "parků"],
+  "sál": ["sál", "sály", "sálů"],
+  "hala": ["hala", "haly", "hal"],
+  "lékárna": ["lékárna", "lékárny", "lékáren"],
+  "knihovna": ["knihovna", "knihovny", "knihoven"],
+  "zastávka": ["zastávka", "zastávky", "zastávek"],
+  "prodejna": ["prodejna", "prodejny", "prodejen"],
+  "pobočka": ["pobočka", "pobočky", "poboček"],
+  "stanice": ["stanice", "stanice", "stanic"],
+  "středisko": ["středisko", "střediska", "středisek"],
+  "úřad": ["úřad", "úřady", "úřadů"],
+  "nádrž": ["nádrž", "nádrže", "nádrží"],
+  "trafostanice": ["trafostanice", "trafostanice", "trafostanic"],
+  "supermarket": ["supermarket", "supermarkety", "supermarketů"],
+  "hnízd": ["hnízdo", "hnízda", "hnízd"],
+  "sběrných dvorů": ["sběrný dvůr", "sběrné dvory", "sběrných dvorů"],
+  "ordinací": ["ordinace", "ordinace", "ordinací"],
+  "ambulancí": ["ambulance", "ambulance", "ambulancí"]
+};
+
+function declineUnit(value, unit) {
+  const forms = COUNT_UNIT_FORMS[unit];
+  return forms && Number.isInteger(value) ? czechCountUnit(value, ...forms) : unit;
+}
+
 function formatValue(value, unit = "") {
   if (value === null || value === undefined || value === "") return "—";
-  return `${typeof value === "number" ? numberFormat.format(value) : value}${unit ? ` ${unit}` : ""}`;
+  return `${typeof value === "number" ? numberFormat.format(value) : value}${unit ? ` ${declineUnit(value, unit)}` : ""}`;
 }
 
 function czechCountUnit(value, singular, few, plural) {
@@ -2687,31 +3086,101 @@ function czechCountUnit(value, singular, few, plural) {
   return plural;
 }
 
+function formatDataDate(value) {
+  return new Date(`${value}T12:00:00`).toLocaleDateString("cs-CZ");
+}
+
 function formatCost(value) {
   return typeof value === "number" && Number.isFinite(value) ? currencyFormat.format(value) : "Není stanoveno";
 }
 
-function getProjectViewState() {
-  const collapsedLists = {};
-  for (const [name, list] of [
-    ["legal", elements.legalList],
-    ["infrastructure", elements.infrastructureList],
-    ["recommended", elements.recommendedList],
-    ["review", elements.reviewList],
-    ["reserve", elements.reserveList],
-    ["brno", elements.brnoList]
-  ]) {
+const REQUIREMENT_LIST_NAMES = ["legal", "recommended", "uur", "uurCommercial", "review", "reserve",
+  "infrastructure", "brno"];
+
+/** Seznamy výstupu jsou sbalené, dokud je uživatel nebo výběr skupiny neotevře. */
+function isRequirementListCollapsed(name) {
+  return state.collapsedLists[name] ?? true;
+}
+
+function applyRequirementListCollapse() {
+  for (const name of REQUIREMENT_LIST_NAMES) {
+    const collapsed = isRequirementListCollapsed(name);
+    elements[`${name}List`].hidden = collapsed;
     const button = elements.requirementColumns.querySelector(`[data-collapse-list="${name}"]`);
-    collapsedLists[name] = button
-      ? button.getAttribute("aria-expanded") !== "true"
-      : Boolean(list.hidden);
+    if (!button) continue;
+    button.setAttribute("aria-expanded", String(!collapsed));
+    const sectionName = button.closest(".requirement-column").querySelector("h3").textContent;
+    button.setAttribute("aria-label", `${collapsed ? "Rozbalit" : "Sbalit"} ${sectionName}`);
   }
+}
+
+function requirementListMatchesFilter(name) {
+  const category = state.selectedCategory;
+  const query = state.search.toLocaleLowerCase("cs").trim();
+  const list = elements[`${name}List`];
+  if (name === "uurCommercial" && category) return category === UUR_COMMERCIAL_CATEGORY;
+  if (["uur", "uurCommercial", "brno"].includes(name)) {
+    if (state.selectedItemKey) return false;
+    if (!category) return list.textContent.toLocaleLowerCase("cs").includes(query);
+    return name === "brno"
+      ? BRNO_REQUIREMENTS.some((item) => getBrnoRequirementCategory(item) === category)
+      : getUurTargetItems().some((item) => item.category === category)
+        || getUurPlainCards().some(({ check }) => getUurEntryCategory(check.entry) === category);
+  }
+  return [...list.querySelectorAll(".requirement-card, .special-parking-card")]
+    .some((card) => !card.hidden);
+}
+
+/** Výběr skupiny otevře seznamy, kde skupina je, a ostatní zavře. Bez výběru jsou zavřené. */
+function openMatchingRequirementLists() {
+  const isFiltered = Boolean(state.selectedCategory || state.selectedItemKey || state.search.trim());
+  state.collapsedLists = Object.fromEntries(REQUIREMENT_LIST_NAMES.map((name) =>
+    [name, !isFiltered || !requirementListMatchesFilter(name)]));
+  applyRequirementListCollapse();
+}
+
+function setProjectInputsCollapsed(collapsed) {
+  state.projectInputsCollapsed = collapsed;
+  elements.projectInputGrid.hidden = collapsed;
+  const button = document.querySelector("#project-inputs-toggle");
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.setAttribute("aria-label", `${collapsed ? "Rozbalit" : "Sbalit"} vstupy a odvozené ukazatele`);
+}
+
+/** Průvodce ukazuje i na věci uvnitř sbalených částí, proto je nejdřív otevře. */
+function revealGuideTarget(target) {
+  const list = target?.closest(".requirement-list[hidden]");
+  if (list) {
+    state.collapsedLists[REQUIREMENT_LIST_NAMES.find((name) => elements[`${name}List`] === list)] = false;
+    applyRequirementListCollapse();
+  }
+  if (target?.closest("#project-input-grid[hidden]")) setProjectInputsCollapsed(false);
+  if (target?.matches(".overview-panel") || target?.closest("#project-overview")) setOverviewCollapsed(false);
+}
+
+function findGuideTarget(selector) {
+  const candidates = [...document.querySelectorAll(selector)];
+  const target = candidates.find((candidate) => candidate.getClientRects().length
+    || candidate.closest(".requirement-card")?.getClientRects().length)
+    || candidates.find((candidate) => !candidate.closest(".requirement-card[hidden]")
+      && candidate.closest(".requirement-list[hidden], #project-input-grid[hidden]"));
+  revealGuideTarget(target);
+  return target;
+}
+
+function getProjectViewState() {
+  const collapsedLists = Object.fromEntries(REQUIREMENT_LIST_NAMES.map((name) =>
+    [name, isRequirementListCollapsed(name)]));
   return {
     hideUnrealizedItems: elements.hideUnrealizedItems.checked,
     collapsedCategories: [...state.collapsedCategories],
     collapsedLists,
+    projectInputsCollapsed: state.projectInputsCollapsed === true,
+    overviewCollapsed: state.overviewCollapsed === true,
+    overviewStandard: state.overviewStandard,
+    overviewMeasure: state.overviewMeasure,
+    overviewGapScope: state.overviewGapScope,
     projectInputGroupsOpen: { ...state.projectInputGroupsOpen },
-    derivedDetailsOpen: document.querySelector(".derived-details")?.open ?? false,
     theme: document.documentElement.dataset.theme === "night" ? "night" : "day",
     selectedCategory: state.selectedCategory,
     selectedItemKey: state.selectedItemKey,
@@ -2719,11 +3188,203 @@ function getProjectViewState() {
   };
 }
 
+// ---- Položky uživatelského scénáře: vlastní i předpřipravené jdou přidat a odebrat. ----
+function createCustomItem({ id, name, quantity, unit, unitPrice }) {
+  return {
+    key: `${id}#1`, id, name, unit, unitPrice, category: USER_SCENARIO_CATEGORY,
+    demand: null, capacityCount: null, spatialCount: null,
+    proposed: quantity, modelProposed: quantity, cost: Math.round(quantity * unitPrice),
+    areaPerPoint: null, usableArea: null, energyReferenceArea: null, annualTotalEnergy: null,
+    annualElectricity: null, peakElectricalLoad: null, parcelArea: null, volume: null,
+    rtsPricing: null, sourceRow: null, sourceFormulas: {}, metricSources: {},
+    coverage: "Uživatelská položka", legalRules: [], recommendedRules: [], otherRules: [],
+    manualCoverageCheck: false, userAdded: true, custom: true
+  };
+}
+
+function normalizeCustomItems(items) {
+  if (!Array.isArray(items)) return structuredClone(DEFAULT_CUSTOM_ITEMS);
+  return items.filter((item) => item && /^USER_\w+$/.test(item.id) && String(item.name ?? "").trim()
+    && numericOrNull(item.quantity) >= 0 && numericOrNull(item.unitPrice) >= 0)
+    .map(({ id, name, quantity, unit, unitPrice }) => ({ id, name: String(name).trim(),
+      quantity: Number(quantity), unit: String(unit ?? "").trim() || "ks", unitPrice: Number(unitPrice) }));
+}
+
+function syncUserScenarioItems() {
+  const isBuiltIn = (item) => state.builtInUserItems.includes(item);
+  state.items = [
+    ...state.items.filter((item) => !item.custom && !isBuiltIn(item)),
+    ...state.builtInUserItems.filter((item) => !state.removedUserItemIds.includes(item.id)),
+    ...state.customItems.map(createCustomItem)
+  ];
+  elements.itemTotal.textContent = String(state.items.length);
+}
+
+function initializeUserScenarioItems() {
+  state.builtInUserItems = state.items.filter((item) =>
+    item.category === USER_SCENARIO_CATEGORY && !item.custom);
+  state.customItems = normalizeCustomItems(null);
+  state.removedUserItemIds = [];
+  syncUserScenarioItems();
+}
+
+let userItemsDraft = [];
+function openUserItemsDialog() {
+  if (!state.items.length) {
+    showNotice("Nejprve načtěte zdrojový Excel projektu.", true);
+    return;
+  }
+  userItemsDraft = [
+    ...state.customItems.map((item) => ({ ...item })),
+    ...state.builtInUserItems.map((item) => ({ id: item.id, builtIn: item,
+      removed: state.removedUserItemIds.includes(item.id) }))
+  ];
+  renderUserItemsDraft();
+  document.querySelector("#user-items-dialog").showModal();
+}
+
+function renderUserItemsDraft() {
+  const list = document.querySelector("#user-items-list");
+  list.replaceChildren(...userItemsDraft.map((entry, index) => {
+    const row = createElement("div", `user-item-row${entry.removed ? " is-removed" : ""}`);
+    row.dataset.userItemIndex = String(index);
+    if (entry.builtIn) {
+      const name = createElement("div", "user-item-built-in");
+      name.append(createElement("strong", "", displayItemName(entry.builtIn)),
+        createElement("small", "", entry.removed ? "odebráno ze seznamu"
+          : "množství a cenu upravíte v kartě položky"));
+      row.append(name);
+    } else {
+      for (const [field, label, type] of [["name", "Název", "text"], ["quantity", "Množství", "number"],
+        ["unit", "Jednotka", "text"], ["unitPrice", "Cena za jednotku (Kč)", "number"]]) {
+        const wrapper = createElement("label", `user-item-field is-${field}`);
+        const input = document.createElement("input");
+        input.type = type;
+        input.value = entry[field] ?? "";
+        input.dataset.userItemField = field;
+        input.required = true;
+        if (type === "number") {
+          input.min = "0";
+          input.step = "any";
+        } else input.maxLength = field === "name" ? 120 : 30;
+        wrapper.append(createElement("span", "", label), input);
+        row.append(wrapper);
+      }
+      const total = createElement("div", "user-item-total");
+      total.append(createElement("span", "", "Celkem"), createElement("strong", "", getUserItemTotal(entry)));
+      row.append(total);
+    }
+    const actions = createElement("div", "user-item-actions");
+    const addAction = (action, label) => {
+      const button = createElement("button", "text-button", label);
+      button.type = "button";
+      button.dataset.userItemAction = action;
+      button.setAttribute("aria-label", `${label}: ${entry.builtIn
+        ? displayItemName(entry.builtIn) : entry.name || "nová položka"}`);
+      actions.append(button);
+    };
+    if (entry.builtIn && !entry.removed) addAction("open", "Otevřít kartu");
+    addAction(entry.removed ? "restore" : "remove", entry.removed ? "Vrátit" : "Odebrat");
+    row.append(actions);
+    return row;
+  }));
+}
+
+function getUserItemTotal({ quantity, unitPrice }) {
+  const total = numericOrNull(quantity) * numericOrNull(unitPrice);
+  return quantity === "" || unitPrice === "" || !Number.isFinite(total) ? "—" : formatCompactCost(total);
+}
+
+function saveUserItems() {
+  state.customItems = normalizeCustomItems(userItemsDraft.filter((entry) => !entry.builtIn));
+  state.removedUserItemIds = userItemsDraft.filter((entry) => entry.removed).map(({ id }) => id);
+  const previousKeys = state.items.map(({ key }) => key);
+  syncUserScenarioItems();
+  const keys = new Set(state.items.map(({ key }) => key));
+  for (const key of previousKeys.filter((candidate) => !keys.has(candidate))) {
+    for (const values of [state.realizationSelections, state.realizationKindSelections,
+      state.realizationStandardOverrides, state.capacityEdits, state.overrides]) delete values[key];
+    if (state.selectedItemKey === key) state.selectedItemKey = "";
+  }
+  // Množství vlastní položky se mění tady, starší ruční úprava by ho přebila.
+  state.items.filter((item) => item.custom).forEach((item) => { delete state.overrides[item.key]; });
+  renderCategories();
+  renderRequirements();
+  saveScenario();
+  updateScenarioStatus();
+}
+
+document.querySelector("#edit-user-items").addEventListener("click", openUserItemsDialog);
+document.querySelector("#user-items-list").addEventListener("input", (event) => {
+  const field = event.target.dataset.userItemField;
+  if (!field) return;
+  const row = event.target.closest(".user-item-row");
+  const entry = userItemsDraft[Number(row.dataset.userItemIndex)];
+  entry[field] = event.target.value;
+  row.querySelector(".user-item-total strong").textContent = getUserItemTotal(entry);
+});
+document.querySelector("#user-items-list").addEventListener("click", (event) => {
+  const action = event.target.closest("[data-user-item-action]")?.dataset.userItemAction;
+  if (!action) return;
+  const index = Number(event.target.closest(".user-item-row").dataset.userItemIndex);
+  const entry = userItemsDraft[index];
+  if (action === "open") {
+    document.querySelector("#user-items-dialog").close();
+    openItemCard(entry.builtIn);
+    return;
+  }
+  if (entry.builtIn) entry.removed = action === "remove";
+  else userItemsDraft.splice(index, 1);
+  renderUserItemsDraft();
+});
+document.querySelector("#add-user-item").addEventListener("click", () => {
+  const customCount = userItemsDraft.filter((entry) => !entry.builtIn).length;
+  userItemsDraft.splice(customCount, 0, {
+    id: `USER_ITEM_${Date.now().toString(36)}_${customCount}`,
+    name: "", quantity: 1, unit: "ks", unitPrice: ""
+  });
+  renderUserItemsDraft();
+  document.querySelector(`[data-user-item-index="${customCount}"] input`).focus();
+});
+document.querySelector("#user-items-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveUserItems();
+  document.querySelector("#user-items-dialog").close();
+  showNotice("Položky uživatelského scénáře jsou uložené.");
+});
+for (const button of document.querySelectorAll("[data-close-user-items]")) {
+  button.addEventListener("click", () => document.querySelector("#user-items-dialog").close());
+}
+
+function openItemCard(item) {
+  state.selectedItemKey = item.key;
+  state.selectedCategory = item.category;
+  state.search = "";
+  elements.search.value = "";
+  renderCategories();
+  renderRequirements();
+  openMatchingRequirementLists();
+  saveScenario(false);
+  const card = [...document.querySelectorAll(
+    `.requirement-card[data-item-key="${CSS.escape(item.key)}"]`)]
+    .find((candidate) => candidate.getClientRects().length);
+  if (!card) return;
+  card.open = true;
+  card.scrollIntoView({ block: "center" });
+}
+
 function getProjectScenarioData() {
   return {
-    schemaVersion: 19,
+    schemaVersion: 27,
+    commercial: state.commercial,
+    customItems: state.customItems,
+    removedUserItemIds: state.removedUserItemIds,
+    demandMode: getDemandMode(),
+    capacityLimits: state.capacityLimits,
+    capacityProfile: state.capacityProfile,
     primaryValues: state.primaryValues,
     secondaryValues: state.secondaryValues,
+    demographicForecastShares: state.demographicForecastShares,
     capacityEdits: state.capacityEdits,
     overrides: state.overrides,
     reviewChecks: state.reviewChecks,
@@ -2734,8 +3395,13 @@ function getProjectScenarioData() {
     realizationSelections: state.realizationSelections,
     realizationKindSelections: state.realizationKindSelections,
     realizationStandardOverrides: state.realizationStandardOverrides,
+    realizationFollows: state.realizationFollows,
+    isBlankProject: state.isBlankProject,
+    samplePlace: state.samplePlace,
     itemEstimateValues: state.itemEstimateValues,
     inventoryImports: state.inventoryImports,
+    settlement: state.settlement,
+    inputOrigins: state.inputOrigins,
     brnoInputs: state.brnoInputs,
     projectMetadata: state.projectMetadata,
     scenarioChanged: state.scenarioChanged,
@@ -2744,20 +3410,48 @@ function getProjectScenarioData() {
   };
 }
 
+function normalizeRealizationFollows(saved) {
+  const isKeyList = (list) => Array.isArray(list) && list.every((key) => typeof key === "string");
+  return Object.fromEntries(Object.entries(saved && typeof saved === "object" ? saved : {})
+    .filter(([, follow]) => isKeyList(follow?.known) && isKeyList(follow.selected)));
+}
+
 function applyProjectScenarioData(data) {
   const savedSchemaVersion = data.schemaVersion || 1;
+  state.customItems = normalizeCustomItems(data.customItems);
+  state.removedUserItemIds = Array.isArray(data.removedUserItemIds) ? data.removedUserItemIds : [];
+  syncUserScenarioItems();
   const savedPrimaryValues = { ...data.primaryValues };
   if ((data.schemaVersion || 1) < 2) delete savedPrimaryValues.O_sidlo;
   if ((data.schemaVersion || 1) < 4 && savedPrimaryValues.O_sidlo == null) {
     savedPrimaryValues.O_sidlo = 1500;
   }
+  // Starší projekty mají uložené ukázkové číslo ze sešitu, které nikdo nezadal.
+  if (data.inputOrigins?.S_zastav !== "manual"
+    && numericOrNull(savedPrimaryValues.S_zastav) === state.workbookHousingLand) {
+    savedPrimaryValues.S_zastav = null;
+  }
+  // Spád se dopočítává podle polohy, platí jen číslo zadané ručně.
+  if (data.inputOrigins?.O_spad !== "manual") savedPrimaryValues.O_spad = null;
   state.primaryValues = { ...state.primaryValues, ...savedPrimaryValues };
+  state.demographicForecastShares = normalizeDemographicForecastShares(
+    data.demographicForecastShares
+  );
   delete state.primaryValues.SOCIAL_MUNICIPALITY_POPULATION;
   state.secondaryValues = { ...state.secondaryValues, ...data.secondaryValues };
   if (savedSchemaVersion < 10
     && numericOrNull(state.secondaryValues.POLY_DISCOUNT_COEFFICIENT) === 0.6) {
     state.secondaryValues.POLY_DISCOUNT_COEFFICIENT = 0.7;
   }
+  // Dříve bylo překrytí 25 % předvolené; nejmenší počet míst se počítá bez něj.
+  if (savedSchemaVersion < 25
+    && numericOrNull(state.secondaryValues[COVERAGE_OVERLAP_INPUT.code]) === 0.25) {
+    state.secondaryValues[COVERAGE_OVERLAP_INPUT.code] = COVERAGE_OVERLAP_INPUT.defaultValue;
+  }
+  // Starší scénáře druh analýzy neznají; otevřou se v režimu přírůstku se svým limitem.
+  state.demandMode = data.demandMode === "analysis" ? "analysis" : "growth";
+  state.capacityLimits = normalizeCapacityLimits(data.capacityLimits);
+  state.capacityProfile = normalizeCapacityProfile(data.capacityProfile);
   state.capacityEdits = data.capacityEdits || {};
   state.overrides = data.overrides || {};
   state.reviewChecks = data.reviewChecks || {};
@@ -2780,9 +3474,25 @@ function applyProjectScenarioData(data) {
   state.realizationStandardOverrides = data.realizationStandardOverrides
     && typeof data.realizationStandardOverrides === "object"
     ? data.realizationStandardOverrides : {};
+  state.realizationFollows = normalizeRealizationFollows(data.realizationFollows);
+  state.isBlankProject = data.isBlankProject === true;
+  state.samplePlace = typeof data.samplePlace === "string" ? data.samplePlace : "";
+  // Dřívější prázdný projekt přebíral příznak změny z projektu před ním.
+  if (savedSchemaVersion < 27 && state.isBlankProject && !Object.keys(data.inputOrigins || {}).length) {
+    data.inputsChanged = false;
+  }
   state.itemEstimateValues = data.itemEstimateValues || {};
   state.inventoryImports = data.inventoryImports && typeof data.inventoryImports === "object"
     ? data.inventoryImports : {};
+  state.settlement = isSettlementData(data.settlement) ? data.settlement : null;
+  state.commercial = normalizeCommercialSummary(data.commercial);
+  // Starší scénáře původ hodnot neznají: co se liší od výchozího stavu, bere se jako ruční.
+  state.inputOrigins = data.inputOrigins && typeof data.inputOrigins === "object"
+    ? { ...data.inputOrigins }
+    : Object.fromEntries(["O_sidlo", "S_uzemi", "TYP_UZEMI", "KOD_TVAR"]
+      .filter((code) => data.inputsChanged && savedPrimaryValues[code] !== undefined
+        && savedPrimaryValues[code] !== state.defaults?.primary?.[code])
+      .map((code) => [code, "manual"]));
   if (savedSchemaVersion < 16) {
     for (const item of state.items) {
       if (!item.socialDemographic) continue;
@@ -2894,11 +3604,21 @@ function applyProjectScenarioData(data) {
   state.collapsedCategories = new Set(Array.isArray(data.collapsedCategories) ? data.collapsedCategories : []);
   state.collapsedLists = data.collapsedLists && typeof data.collapsedLists === "object"
     ? data.collapsedLists : {};
+  setProjectInputsCollapsed(data.projectInputsCollapsed === true);
+  setOverviewCollapsed(data.overviewCollapsed === true);
+  state.overviewStandard = OVERVIEW_STANDARDS.some(({ key }) => key === data.overviewStandard)
+    ? data.overviewStandard : "recommended";
+  state.overviewMeasure = data.overviewMeasure === "share" ? "share" : "cost";
+  state.overviewGapScope = data.overviewGapScope === "open" ? "open" : "all";
   state.projectInputGroupsOpen = data.projectInputGroupsOpen && typeof data.projectInputGroupsOpen === "object"
-    ? data.projectInputGroupsOpen : {};
-  state.derivedDetailsOpen = Boolean(data.derivedDetailsOpen);
+    ? { ...data.projectInputGroupsOpen } : {};
+  // Schéma center je nově na začátku otevřené, staré sbalení z dřívějška se nepřebírá.
+  if (savedSchemaVersion < 27) {
+    delete state.projectInputGroupsOpen[UUR_INPUT_GROUP];
+    delete state.projectInputGroupsOpen[REACH_INPUT_GROUP];
+  }
   if (data.theme === "day" || data.theme === "night") applyTheme(data.theme);
-  state.selectedCategory = state.categories.includes(data.selectedCategory) ? data.selectedCategory : "";
+  state.selectedCategory = [...state.categories, UUR_COMMERCIAL_CATEGORY].includes(data.selectedCategory) ? data.selectedCategory : "";
   state.selectedItemKey = state.items.some((item) => item.key === data.selectedItemKey)
     && !REMOVED_SOCIAL_SERVICE_ITEM_IDS.has(
       state.items.find((item) => item.key === data.selectedItemKey)?.id)
@@ -2953,6 +3673,7 @@ function readScenario(embeddedScenario = null) {
 }
 
 function saveScenario(markScenarioChanged = true) {
+  if (markScenarioChanged) scheduleProjectOverview();
   if (!state.fileKey) return;
   try {
     if (markScenarioChanged && state.projectMetadata) {
@@ -2971,8 +3692,90 @@ function saveScenario(markScenarioChanged = true) {
   }
 }
 
-function getPrimary(code) {
+// Druh analýzy určuje jen to, za koho se potřeba počítá. Uložené vstupy nemění:
+// při počítání z analýzy zastoupí přírůstek současní obyvatelé uvnitř hranice
+// a údaje o navrhovaných bytech se nepoužijí.
+const ANALYSIS_IGNORED_INPUTS = new Set(["BJ_POCET_MANUAL", "PARKING_TOTAL_HPP"]);
+
+function getDemandMode() {
+  return state.demandMode === "analysis" ? "analysis" : "growth";
+}
+
+function isAnalysisMode() {
+  return getDemandMode() === "analysis";
+}
+
+function getPrimaryInput(code) {
   return state.primaryValues[code];
+}
+
+/** Výpočet, jako by v okolí nic nestálo. Rozdíl ceny ukazuje, co už okolí zajišťuje. */
+let ignoresNearby = false;
+function withoutNearbyCapacity(compute) {
+  const { capacityEdits } = state;
+  ignoresNearby = true;
+  state.capacityEdits = {};
+  calculationParameterCache = null;
+  try {
+    return compute();
+  } finally {
+    state.capacityEdits = capacityEdits;
+    ignoresNearby = false;
+    calculationParameterCache = null;
+  }
+}
+
+/** Dočasný počet obyvatel, když se potřeba počítá pro celé sídlo se spádem. */
+let populationOverride = null;
+function withPopulation(people, compute) {
+  populationOverride = { O_celk: people, O_sidlo: 0, O_spad: 0 };
+  calculationParameterCache = null;
+  try {
+    return compute();
+  } finally {
+    populationOverride = null;
+    calculationParameterCache = null;
+  }
+}
+
+function getPrimary(code) {
+  if (populationOverride && code in populationOverride) return populationOverride[code];
+  if (isAnalysisMode()) {
+    if (code === "O_celk") return state.primaryValues.O_sidlo;
+    if (code === "O_sidlo") return 0;
+    if (ANALYSIS_IGNORED_INPUTS.has(code)) return null;
+  }
+  if (code === "S_zastav" && numericOrNull(state.primaryValues.S_zastav) === null) {
+    return estimateHousingLand();
+  }
+  if (code === "O_spad" && numericOrNull(state.primaryValues.O_spad) === null) {
+    return getAutomaticCatchment()?.people ?? null;
+  }
+  return state.primaryValues[code];
+}
+
+function getNewHouseholds() {
+  const entered = numericOrNull(getPrimary("BJ_POCET_MANUAL"));
+  if (entered !== null) return entered;
+  const floorArea = numericOrNull(getPrimary("PARKING_TOTAL_HPP"));
+  const dwellingArea = floorArea > 0 ? getResidentialMixAssumptions().averageDwellingArea : 0;
+  if (dwellingArea > 0) return Math.floor(floorArea / dwellingArea + 0.5);
+  const population = numericOrNull(getPrimary("O_celk"));
+  return population !== null ? Math.trunc(population / state.peoplePerHome) : null;
+}
+
+/** Nezadaná zastavitelná plocha v ha: podlahová plocha ÷ podlaží ÷ zastavění pozemku. */
+function estimateHousingLand() {
+  const households = getNewHouseholds();
+  const floorPerHome = numericOrNull(getSecondary("HPP na byt"));
+  const floorArea = numericOrNull(getPrimary("PARKING_TOTAL_HPP"))
+    || (households !== null && floorPerHome !== null ? households * floorPerHome : null);
+  const floors = numericOrNull(getSecondary("Průměrná podlažnost"));
+  const coverage = numericOrNull(getSecondary("Koeficient zastavění"));
+  if (floorArea === null || !(floors > 0) || !(coverage > 0)) return null;
+  const territory = numericOrNull(getPrimary("S_uzemi"));
+  const land = Math.ceil(floorArea / floors / coverage / 1000) / 10;
+  return territory > 0 ? Math.min(territory, land) : land;
 }
 
 function getSelectedStandardMode() {
@@ -2990,6 +3793,473 @@ function isHighestStandardMode() {
 
 function getSecondary(code) {
   return state.secondaryValues[code];
+}
+
+/** Bez přenesené zástavby se domy rozloží rovnoměrně po zastavitelné ploše. */
+function getAccessAreaCode() {
+  if (isAnalysisMode()) return state.settlement ? "ZASTAVBA" : "S_uzemi";
+  const code = getSecondary("Plocha pro odhad dostupnosti") || "S_zastav";
+  return code === "ZASTAVBA" && !state.settlement ? "S_zastav" : code;
+}
+
+function getAccessAreaHa() {
+  const code = getAccessAreaCode();
+  if (code !== "ZASTAVBA") return numericOrNull(getPrimary(code));
+  // Noví obyvatelé bydlí na zastavitelné ploše, kterou mapa ještě nezná.
+  const newHousing = isAnalysisMode() ? 0 : numericOrNull(getPrimary("S_zastav")) ?? 0;
+  return getSettlementModel().areaHa + newHousing;
+}
+
+// ---- Pokrytí skutečné zástavby: chůze po síti cest od obydlených míst. ----
+const SETTLEMENT_GAP_M = 200;
+const SETTLEMENT_MINIMUM_RESIDENTS = 20;
+const settlementModels = new WeakMap();
+
+function isSettlementData(data) {
+  return Boolean(data) && data.cell > 0 && data.columns > 0 && data.rows > 0
+    && data.columns * data.rows <= 1e6
+    && Array.isArray(data.walk) && Array.isArray(data.homes) && data.homes.length >= 2;
+}
+
+function getSettlementModel(data = state.settlement) {
+  if (!data) return null;
+  if (settlementModels.has(data)) return settlementModels.get(data);
+  const { cell, columns, rows } = data;
+  const size = columns * rows;
+  const walkable = new Uint8Array(size);
+  let index = 0;
+  for (let run = 0; run < data.walk.length; run += 2) {
+    index += data.walk[run];
+    walkable.fill(1, index, index + data.walk[run + 1]);
+    index += data.walk[run + 1];
+  }
+  const residents = new Float64Array(size);
+  const homes = [];
+  index = 0;
+  for (let entry = 0; entry < data.homes.length; entry += 2) {
+    index += data.homes[entry];
+    if (!(index < size) || !(data.homes[entry + 1] > 0)) continue;
+    homes.push(index);
+    residents[index] = data.homes[entry + 1];
+    walkable[index] = 1;
+  }
+  const model = { cell, columns, rows, walkable, residents, homes,
+    total: homes.reduce((sum, home) => sum + residents[home], 0),
+    areaHa: 0, settlements: 0, coverage: new Map() };
+
+  // Obytná plocha jsou obydlená pole a jejich nejbližší okolí.
+  const built = new Uint8Array(size);
+  const reach = Math.max(1, Math.round(25 / cell));
+  const forEachNear = (home, radius, callback) => {
+    const column = home % columns;
+    const row = Math.floor(home / columns);
+    for (let y = Math.max(0, row - radius); y <= Math.min(rows - 1, row + radius); y++) {
+      for (let x = Math.max(0, column - radius); x <= Math.min(columns - 1, column + radius); x++) {
+        callback(y * columns + x);
+      }
+    }
+  };
+  homes.forEach((home) => forEachNear(home, reach, (near) => { built[near] = 1; }));
+  model.areaHa = built.reduce((sum, value) => sum + value, 0) * cell ** 2 / 10000;
+
+  const visited = new Uint8Array(size);
+  const gap = Math.max(1, Math.round(SETTLEMENT_GAP_M / cell));
+  for (const start of homes) {
+    if (visited[start]) continue;
+    visited[start] = 1;
+    const group = [start];
+    let population = 0;
+    for (let position = 0; position < group.length; position++) {
+      population += residents[group[position]];
+      forEachNear(group[position], gap, (near) => {
+        if (!residents[near] || visited[near]) return;
+        visited[near] = 1;
+        group.push(near);
+      });
+    }
+    if (population >= SETTLEMENT_MINIMUM_RESIDENTS) model.settlements += 1;
+  }
+  model.settlements = Math.max(1, model.settlements);
+  settlementModels.set(data, model);
+  return model;
+}
+
+/** Obydlená pole, kam se z daného pole dojde po cestách do zadané vzdálenosti. */
+function getReachableHomes(model, start, reachMeters, steps, stamp) {
+  const { cell, columns, rows, walkable, residents } = model;
+  // Krok rovně stojí 5, šikmo 7 dílků; pole se zpracují v pořadí vzdálenosti.
+  const limit = Math.floor(reachMeters / cell * 5);
+  const buckets = [[start]];
+  const reached = [];
+  steps[start] = stamp;
+  for (let cost = 0; cost <= limit; cost++) {
+    for (const index of buckets[cost] || []) {
+      if (steps[index] === -stamp) continue;
+      steps[index] = -stamp;
+      if (residents[index]) reached.push(index);
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const x = column + dx;
+        const y = row + dy;
+        if ((!dx && !dy) || x < 0 || y < 0 || x >= columns || y >= rows) continue;
+        const next = y * columns + x;
+        const total = cost + (dx && dy ? 7 : 5);
+        if (total > limit || !walkable[next] || steps[next] === -stamp) continue;
+        (buckets[total] ||= []).push(next);
+      }
+    }
+  }
+  return reached;
+}
+
+/** Nejbližší pole sítě cest; zařízení ve dvoře se připojí k ulici do 150 m. */
+function snapToWalkable(model, index) {
+  const { cell, columns, rows, walkable } = model;
+  if (walkable[index]) return index;
+  const reach = Math.ceil(150 / cell);
+  const column = index % columns;
+  const row = Math.floor(index / columns);
+  let best = -1;
+  let bestDistance = Infinity;
+  for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+    const x = column + dx;
+    const y = row + dy;
+    const distance = Math.hypot(dx, dy);
+    if (x < 0 || y < 0 || x >= columns || y >= rows || distance >= bestDistance
+      || !walkable[y * columns + x]) continue;
+    best = y * columns + x;
+    bestDistance = distance;
+  }
+  return best;
+}
+
+/**
+ * Nejmenší počet míst, ze kterých má každý obytný objekt zařízení v dosahu.
+ * Domy obsloužené stávajícím zařízením se vynechají. Místa se vybírají podle
+ * počtu dosud neobsloužených domů a výběr se pak opakovaně zkracuje.
+ */
+function solveCoverage(model, reach, existing = []) {
+  const cacheKey = `${Math.round(reach * 10)}:${existing.join(",")}`;
+  if (model.coverage.has(cacheKey)) return model.coverage.get(cacheKey);
+  const { cell, columns, rows, walkable, homes } = model;
+  const steps = new Int32Array(columns * rows);
+  let stamp = 0;
+  const reachable = (index) => {
+    if (model.planned) return getPlannedHomesNear(model, index % columns + .5,
+      Math.floor(index / columns) + .5, reach);
+    stamp += 1;
+    return getReachableHomes(model, index, reach, steps, stamp);
+  };
+  const servedBy = new Uint16Array(columns * rows);
+  existing.forEach((place) => {
+    const start = snapToWalkable(model, place);
+    if (start >= 0) reachable(start).forEach((home) => { servedBy[home] = 1; });
+  });
+  const open = homes.filter((home) => !servedBy[home]);
+  const position = new Int32Array(columns * rows).fill(-1);
+  open.forEach((home, index) => { position[home] = index; });
+
+  const candidates = [];
+  const reachedOpen = new Uint8Array(open.length);
+  const addCandidate = (index) => {
+    const list = reachable(index).map((home) => position[home]).filter((home) => home >= 0);
+    if (!list.length) return;
+    list.forEach((home) => { reachedOpen[home] = 1; });
+    candidates.push({ index, list });
+  };
+  const stride = Math.max(1, Math.floor(reach / cell / 5));
+  for (let top = 0; open.length && top < rows; top += stride) {
+    for (let left = 0; left < columns; left += stride) {
+      let best = -1;
+      let bestDistance = Infinity;
+      for (let y = top; y < Math.min(rows, top + stride); y++) {
+        for (let x = left; x < Math.min(columns, left + stride); x++) {
+          const distance = Math.hypot(x - left - (stride - 1) / 2, y - top - (stride - 1) / 2);
+          if (!walkable[y * columns + x] || distance >= bestDistance) continue;
+          best = y * columns + x;
+          bestDistance = distance;
+        }
+      }
+      if (best >= 0) addCandidate(best);
+    }
+  }
+  open.forEach((home, index) => { if (!reachedOpen[index]) addCandidate(home); });
+
+  const seeds = model.planned ? getPlannedLattice(model, reach) : null;
+  const firstSeed = candidates.length;
+  seeds?.forEach(([x, y]) => candidates.push({
+    index: Math.min(rows - 1, Math.max(0, Math.floor(y))) * columns
+      + Math.min(columns - 1, Math.max(0, Math.floor(x))),
+    list: getPlannedHomesNear(model, x, y, reach).map((home) => position[home])
+  }));
+  const candidatesOf = open.map(() => []);
+  let links = 0;
+  candidates.forEach(({ list }, index) => list.forEach((home) => {
+    candidatesOf[home].push(index);
+    links += 1;
+  }));
+  const count = new Uint16Array(open.length);
+  const gains = Int32Array.from(candidates, ({ list }) => list.length);
+  let uncovered = open.length;
+  const use = (index, change) => candidates[index].list.forEach((home) => {
+    count[home] += change;
+    const changed = change > 0 ? count[home] === 1 : count[home] === 0;
+    if (!changed) return;
+    uncovered -= change;
+    candidatesOf[home].forEach((other) => { gains[other] -= change; });
+  });
+  // Místa seřazená podle přínosu; přínos jen klesá, proto stačí sestupovat po hladinách.
+  const levels = [];
+  let chosen = [];
+  if (seeds) chosen = seeds.map((_, index) => firstSeed + index).filter((index) => {
+    if (gains[index] > 0) use(index, 1);
+    return count.length > 0 && candidates[index].list.length > 0;
+  });
+  else gains.forEach((gain, index) => { (levels[gain] ||= []).push(index); });
+  for (let level = levels.length - 1; level > 0 && uncovered > 0; level--) {
+    for (const index of levels[level] || []) {
+      const gain = gains[index];
+      if (gain === level) {
+        use(index, 1);
+        chosen.push(index);
+      } else if (gain > 0) (levels[gain] ||= []).push(index);
+    }
+  }
+  const dropSpare = () => {
+    chosen = chosen.filter((index) => {
+      if (candidates[index].list.some((home) => count[home] < 2)) return true;
+      use(index, -1);
+      return false;
+    });
+  };
+  dropSpare();
+
+  // Zkracování výběru: skupina sousedních míst se zkusí nahradit menší skupinou.
+  // Rozsah je daný počtem kroků, ne časem, aby výsledek vyšel na každém počítači stejně.
+  let seed = 7;
+  const random = (limit) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    return Math.floor(seed / 2147483648 * limit);
+  };
+  let budget = links > 4e6 || chosen.length < 2 ? 0 : model.planned ? 6e5 : 1.5e6;
+  while (budget > 0) {
+    const center = candidates[chosen[random(chosen.length)]].index;
+    const distanceTo = (index) => Math.hypot(
+      candidates[index].index % columns - center % columns,
+      Math.floor(candidates[index].index / columns) - Math.floor(center / columns));
+    const removed = chosen.map((index) => [distanceTo(index), index])
+      .sort(([first], [second]) => first - second)
+      .slice(0, 3 + random(5)).map(([, index]) => index);
+    removed.forEach((index) => use(index, -1));
+    const gone = new Set(removed);
+    const pool = new Set();
+    removed.forEach((index) => candidates[index].list.forEach((home) => {
+      if (!count[home]) candidatesOf[home].forEach((other) => pool.add(other));
+    }));
+    const added = [];
+    while (uncovered > 0 && added.length < removed.length) {
+      let best = -1;
+      let ties = 0;
+      pool.forEach((index) => {
+        if (best < 0 || gains[index] > gains[best]) { best = index; ties = 1; }
+        else if (gains[index] === gains[best] && random(++ties) === 0) best = index;
+      });
+      use(best, 1);
+      added.push(best);
+      budget -= pool.size;
+    }
+    if (uncovered > 0) {
+      added.forEach((index) => use(index, -1));
+      removed.forEach((index) => use(index, 1));
+    } else {
+      chosen = [...chosen.filter((index) => !gone.has(index)), ...added];
+      dropSpare();
+    }
+    budget -= chosen.length + 200 + removed.reduce((sum, index) =>
+      sum + candidates[index].list.length * 4, 0);
+  }
+  const result = { missing: chosen.length, objects: homes.length,
+    served: homes.length - open.length, existing: existing.length,
+    openResidents: open.reduce((sum, home) => sum + model.residents[home], 0),
+    points: chosen.map((index) => candidates[index].index), model, reach };
+  model.coverage.set(cacheKey, result);
+  return result;
+}
+
+/** Domy do vzdušné vzdálenosti od bodu; souřadnice jsou v polích mřížky. */
+function getPlannedHomesNear({ cell, columns, rows, residents }, x, y, reach) {
+  const radius = reach / cell;
+  const homes = [];
+  for (let row = Math.max(0, Math.floor(y - radius)); row <= Math.min(rows - 1, y + radius); row++) {
+    const span = Math.sqrt(Math.max(0, radius ** 2 - (row + .5 - y) ** 2));
+    const last = Math.min(columns - 1, Math.floor(x + span - .5));
+    for (let column = Math.max(0, Math.ceil(x - span - .5)); column <= last; column++) {
+      if (Math.abs(row + .5 - y) <= radius && residents[row * columns + column]) homes.push(row * columns + column);
+    }
+  }
+  return homes;
+}
+
+/** Nejúspornější pokrytí plochy kruhy je včelí plástev; zkusí se různá natočení a posuny. */
+function getPlannedLattice({ cell, columns, homes }, reach) {
+  const radius = reach / cell;
+  const stepX = Math.sqrt(3) * radius;
+  const stepY = 1.5 * radius;
+  let best = null;
+  for (const turned of [false, true]) for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) {
+    const points = new Map();
+    for (const home of homes) {
+      const x = home % columns + .5;
+      const y = Math.floor(home / columns) + .5;
+      const along = (turned ? y : x) / stepX + i / 6;
+      const across = (turned ? x : y) / stepY + j / 3;
+      let nearest = null;
+      for (const line of [Math.floor(across), Math.floor(across) + 1]) {
+        const shift = line % 2 ? .5 : 0;
+        const position = Math.round(along - shift) + shift;
+        const distance = ((along - position) * stepX) ** 2 + ((across - line) * stepY) ** 2;
+        if (!nearest || distance < nearest.distance) nearest = { distance, line, position };
+      }
+      const key = nearest.line * 100000 + nearest.position * 2;
+      if (!points.has(key)) {
+        const along2 = (nearest.position - i / 6) * stepX;
+        const across2 = (nearest.line - j / 3) * stepY;
+        points.set(key, turned ? [across2, along2] : [along2, across2]);
+      }
+      if (best && points.size >= best.length) break;
+    }
+    if (!best || points.size < best.length) best = [...points.values()];
+  }
+  return best;
+}
+
+/** Domy rozložené rovnoměrně po ploše daného tvaru; mapa nové bydlení ještě nezná. */
+const plannedHousingModels = new Map();
+function getPlannedHousingModel(areaHa, shapeCode, reach) {
+  const shape = GEOMETRY_EXTENTS[shapeCode];
+  const area = areaHa * 10000;
+  const cell = Math.max(reach / 8, Math.sqrt(area / 25000));
+  const key = `${area}:${shapeCode}:${cell}`;
+  if (plannedHousingModels.has(key)) return plannedHousingModels.get(key);
+  const width = Math.sqrt(area * shape.areaFactor * shape.aspect);
+  const height = Math.sqrt(area * shape.areaFactor / shape.aspect);
+  const columns = Math.max(1, Math.round(width / cell));
+  const rows = Math.max(1, Math.round(height / cell));
+  // Kruh a zaoblený tvar nevyplní celý opsaný obdélník.
+  const exponent = shape.areaFactor > 1.3 ? 1.65 : 2;
+  const homes = [];
+  const residents = new Float64Array(columns * rows);
+  for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
+    const x = Math.abs((column + .5) / columns * 2 - 1);
+    const y = Math.abs((row + .5) / rows * 2 - 1);
+    if (shape.areaFactor > 1 && x ** exponent + y ** exponent > 1) continue;
+    homes.push(row * columns + column);
+    residents[row * columns + column] = 1;
+  }
+  const model = { planned: true, cell, columns, rows, homes, residents,
+    walkable: new Uint8Array(columns * rows).fill(1), coverage: new Map() };
+  plannedHousingModels.set(key, model);
+  if (plannedHousingModels.size > 40) plannedHousingModels.delete(plannedHousingModels.keys().next().value);
+  return model;
+}
+
+/** Polohy zařízení z mapy. Platí, jen dokud je u položky zapsaný stávající počet. */
+function getExistingPlaces(item) {
+  const facilities = item && state.settlement?.facilities;
+  if (!facilities || ignoresNearby) return [];
+  const own = getFoundCapacity(item) > 0 ? facilities[item.id] || [] : [];
+  // Hřiště bez uvedeného věku slouží předškolákům i mladším školákům.
+  const shared = ["VYB_03A", "VYB_03B"].includes(item.id) ? facilities.PLAYGROUND_ANY_AGE || [] : [];
+  return [...new Set([...own, ...shared])];
+}
+
+/**
+ * Poloha nového bydlení v území není známá. Když ale jedno místo uprostřed s rezervou
+ * dosáhne až na okraj celého území, obslouží i nové domy a druhé se nenavrhuje.
+ */
+function servesWholeTerritory(reach, detour) {
+  const area = numericOrNull(getPrimary("S_uzemi"));
+  if (!(area > 0) || !(detour > 0)) return false;
+  return Math.sqrt(area * 10000 / 2) * detour <= reach * .7;
+}
+
+/**
+ * Nejmenší počet míst pro docházkovou vzdálenost. count = stávající místa, která
+ * už nějaký dům obsluhují, a místa, která ještě chybějí.
+ */
+function estimateCoverage(distanceMeters, item = null) {
+  const overlap = numericOrNull(getSecondary(COVERAGE_OVERLAP_INPUT.code)) ?? 0;
+  if (!(distanceMeters > 0) || overlap < 0 || overlap >= 1) return null;
+  const areaCode = getAccessAreaCode();
+  const areaHa = getAccessAreaHa();
+  const shapeCode = getPrimary("KOD_TVAR");
+  const detour = numericOrNull(state.pedestrianDetourFactor);
+  const reach = distanceMeters * (1 - overlap);
+  const planHousing = (hectares) => hectares > 0 && GEOMETRY_EXTENTS[shapeCode] && detour > 0
+    ? solveCoverage(getPlannedHousingModel(hectares, shapeCode, reach / detour), reach / detour)
+    : null;
+  if (areaCode === "ZASTAVBA") {
+    const today = solveCoverage(getSettlementModel(), reach, getExistingPlaces(item));
+    const planned = isAnalysisMode() ? null : planHousing(numericOrNull(getPrimary("S_zastav")));
+    const isShared = Boolean(planned) && today.missing + today.existing > 0 && servesWholeTerritory(reach, detour);
+    const missing = today.missing + (isShared ? 0 : planned?.missing ?? 0);
+    return { basis: "settlement", areaCode, areaHa, distanceMeters, overlap, detour, today, planned, isShared,
+      missing, existing: today.existing, count: Math.max(1, missing + today.existing) };
+  }
+  const planned = planHousing(areaHa);
+  return planned && { basis: "layout", areaCode, areaHa, distanceMeters, overlap, shapeCode, detour,
+    planned, missing: planned.missing, existing: 0, count: Math.max(1, planned.missing) };
+}
+
+function describeCoverage(coverage) {
+  const places = (count) => `${formatNumber(count)} ${czechCountUnit(count, "místo", "místa", "míst")}`;
+  const distance = `do ${formatNumber(coverage.distanceMeters)} m chůze od každého obytného domu`;
+  if (coverage.basis !== "settlement") {
+    return `nejmenší počet ${distance} je ${places(coverage.count)} při rovnoměrném rozložení domů na ${formatNumber(coverage.areaHa)} ha`;
+  }
+  return `nejmenší počet ${distance} podle skutečné zástavby a cest: chybí ${places(coverage.today.missing)} pro dnešní domy`
+    + (coverage.isShared ? ", nové bydlení ve stejném území obslouží také"
+      : coverage.planned ? ` a ${formatNumber(coverage.planned.missing)} pro nové bydlení` : "")
+    + (coverage.existing ? `, ${formatNumber(coverage.existing)} už stojí` : "");
+}
+
+/** Plánek obydlených míst a navržených poloh. */
+function renderCoverageMap(coverage, existing = []) {
+  const { columns, homes } = coverage.model;
+  const namespace = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(namespace, "svg");
+  const xs = homes.map((home) => home % columns);
+  const ys = homes.map((home) => Math.floor(home / columns));
+  const bounds = [xs, ys].map((values) => [
+    values.reduce((least, value) => Math.min(least, value), Infinity) - 3,
+    values.reduce((most, value) => Math.max(most, value), 0) + 4]);
+  const width = bounds[0][1] - bounds[0][0];
+  const height = bounds[1][1] - bounds[1][0];
+  svg.setAttribute("viewBox", `${bounds[0][0]} ${bounds[1][0]} ${width} ${height}`);
+  svg.setAttribute("class", "coverage-map");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label",
+    `Plánek obytných domů a ${formatNumber(coverage.missing)} navržených míst`);
+  const houses = document.createElementNS(namespace, "path");
+  houses.setAttribute("class", "coverage-map-homes");
+  houses.setAttribute("d", homes.map((_, index) => `M${xs[index]} ${ys[index]}h1v1h-1z`).join(""));
+  svg.append(houses);
+  const radius = Math.max(width, height) / 90;
+  const addPoint = (point, className) => {
+    const circle = document.createElementNS(namespace, "circle");
+    circle.setAttribute("cx", point % columns + 0.5);
+    circle.setAttribute("cy", Math.floor(point / columns) + 0.5);
+    circle.setAttribute("r", radius);
+    circle.setAttribute("class", className);
+    svg.append(circle);
+  };
+  existing.forEach((point) => addPoint(point, "is-existing"));
+  coverage.points.forEach((point) => addPoint(point, "is-proposed"));
+  const figure = createElement("figure", "coverage-map-figure");
+  figure.append(svg, createElement("figcaption", "",
+    `Šedě obytné domy, zeleně navržená místa${existing.length ? ", modře stávající zařízení" : ""}. Polohy jsou orientační, vybírá je výpočet.`));
+  return figure;
 }
 
 function getResidentialMixAssumptions() {
@@ -3014,6 +4284,98 @@ function getResidentialMixAssumptions() {
   };
 }
 
+function normalizePlaceName(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
+}
+
+function getProjectPlace() {
+  return String(state.primaryValues[PROJECT_LOCATION_INPUT.code]
+    || PROJECT_LOCATION_INPUT.defaultValue).trim();
+}
+
+/** Sídlo projektu z dat o centrech osídlení; mimo okresy Brno-město a Brno-venkov null. */
+function getProjectSettlement() {
+  const unit = UUR_SETTLEMENTS?.find(getProjectPlace());
+  return unit?.inside ? unit : null;
+}
+
+/** Nové místo má vlastní spád i kategorii, ruční hodnoty k němu nepatří. */
+function resetPlaceInputs() {
+  state.primaryValues.O_spad = null;
+  delete state.inputOrigins.O_spad;
+  delete state.secondaryValues[UUR_CATEGORY_CODE];
+}
+
+/**
+ * Typ území podle metodiky MMR (Standardy dostupnosti 2020, kapitola 6). Rozhoduje
+ * velikost celé obce, ne druh zástavby. Rozvojové oblasti a status města data neznají.
+ */
+function getMmrTerritoryType(unit) {
+  if (!unit) return null;
+  const people = unit.isPart ? UUR_SETTLEMENTS.brno.people : unit.people;
+  const size = `${unit.isPart ? "Brno" : unit.name} má ${formatNumber(people)} obyvatel.`;
+  if (unit.isPart && unit.people < 1000) {
+    return { type: "D", reason: `${unit.name} má jen ${formatNumber(unit.people)} obyvatel. Když na zbytek města stavebně navazuje, patří do typu A.` };
+  }
+  if (people >= 10000) return { type: "A", reason: size };
+  return people >= 2000
+    ? { type: "C", reason: `${size} Když leží v rozvojové oblasti a roste, patří do typu B.` }
+    : { type: "D", reason: `${size}${people >= 1000 ? " Když má status města, patří do typu C." : ""} Když leží v rozvojové oblasti a roste, patří do typu B.` };
+}
+
+function getSettlementCategory(unit) {
+  const chosen = state.secondaryValues[UUR_CATEGORY_CODE];
+  if (chosen === "NONE") return null;
+  return window.UurSettlement.LEVELS.includes(chosen) ? chosen : unit.category;
+}
+
+/**
+ * Obyvatelé spádu připadající na projekt. Spád patří celému sídlu, projekt ho
+ * obslouží v poměru svých obyvatel k obyvatelům sídla.
+ */
+function getAutomaticCatchment() {
+  const unit = getProjectSettlement();
+  if (!unit) return null;
+  const { people } = UUR_SETTLEMENTS.catchment(unit, getSettlementCategory(unit));
+  const added = isAnalysisMode() ? 0 : numericOrNull(getPrimary("O_celk")) ?? 0;
+  const local = (numericOrNull(state.primaryValues.O_sidlo) ?? 0) + added;
+  const share = Math.min(1, local / Math.max(1, unit.people + added));
+  return { total: people, share, people: Math.round(people * share), unit };
+}
+
+async function fetchOverpassPopulation(place) {
+  const normalized = String(place || "").trim();
+  if (!normalized) return null;
+  const query = `[out:json][timeout:12];relation["boundary"="administrative"]["name"="${normalized.replace(/["\\]/g, "\\$&")}"]["admin_level"~"8|7|6"];out tags center;`;
+  const response = await fetch("https://overpass-api.de/api/interpreter", {
+    method: "POST",
+    headers: {"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},
+    body: `data=${encodeURIComponent(query)}`
+  });
+  if (!response.ok) return null;
+  const data = await response.json();
+  for (const element of data.elements || []) {
+    const population = numericOrNull(element.tags?.population);
+    if (population !== null && population > 0) return population;
+  }
+  return null;
+}
+
+async function automaticLocationPopulation(place) {
+  const known = UUR_SETTLEMENTS?.find(place);
+  if (known) return known.people;
+  try {
+    return await fetchOverpassPopulation(place);
+  } catch (error) {
+    return null;
+  }
+}
+
 function derivedValues() {
   const population = numericOrNull(getPrimary("O_celk"));
   const currentAreaPopulation = numericOrNull(getPrimary("O_sidlo"));
@@ -3026,11 +4388,7 @@ function derivedValues() {
   const shape = state.shapeConstants[getPrimary("KOD_TVAR")];
   const totalHousingHpp = numericOrNull(getPrimary("PARKING_TOTAL_HPP"));
   const residentialMix = getResidentialMixAssumptions();
-  const enteredHouseholds = numericOrNull(getPrimary("BJ_POCET_MANUAL"));
-  const households = enteredHouseholds !== null ? enteredHouseholds
-    : totalHousingHpp > 0 && residentialMix.averageDwellingArea > 0
-      ? Math.floor(totalHousingHpp / residentialMix.averageDwellingArea + 0.5)
-    : population !== null ? Math.trunc(population / state.peoplePerHome) : null;
+  const households = getNewHouseholds();
   const projectedAreaPopulation = currentAreaPopulation !== null && population !== null
     ? currentAreaPopulation + population : null;
   const result = {
@@ -3038,6 +4396,16 @@ function derivedValues() {
     HPP_byty: totalHousingHpp > 0 ? totalHousingHpp
       : households !== null && floorPerHome !== null
         ? households * floorPerHome : null,
+    ROAD_AREA_M2: numericOrNull(getSecondary("ROAD_LENGTH_M")) !== null
+      && numericOrNull(getSecondary("ROAD_AVERAGE_WIDTH_M")) !== null
+      ? numericOrNull(getSecondary("ROAD_LENGTH_M"))
+        * numericOrNull(getSecondary("ROAD_AVERAGE_WIDTH_M"))
+      : null,
+    ROAD_AREA_CURRENT_M2: numericOrNull(getPrimary("ROAD_LENGTH_CURRENT_M")) !== null
+      && numericOrNull(getPrimary("ROAD_WIDTH_CURRENT_M")) !== null
+      ? numericOrNull(getPrimary("ROAD_LENGTH_CURRENT_M"))
+        * numericOrNull(getPrimary("ROAD_WIDTH_CURRENT_M"))
+      : null,
     O_uzemi_cil: projectedAreaPopulation,
     O_sidlo: projectedAreaPopulation,
     O_prah: projectedAreaPopulation !== null ? projectedAreaPopulation + (catchment ?? 0) : null,
@@ -3107,7 +4475,7 @@ function getParameterSourceNote(field, itemKey = "") {
   const primaryText = {
     O_celk: "Přírůstek obyvatel záměru; vstup projektu. (Zdroj: projektová demografie / ČSÚ https://csu.gov.cz/obyvatelstvo)",
     O_sidlo: "Současná populace řešeného území. (Zdroj: MOS – městské a obecní statistiky / ČSÚ https://csu.gov.cz/obyvatelstvo)",
-    O_spad: "Populace okolních sídel mimo řešené území. (Zdroj: MOS a základní sídelní jednotky / ČSÚ https://csu.gov.cz/obyvatelstvo)",
+    O_spad: "Obyvatelé sídel, která spádují do sídla projektu, v poměru velikosti projektu. (Zdroj: ČSÚ, IDS JMK, metodika Centra osídlení ČR)",
     S_uzemi: "Hrubá rozloha řešeného území. (Zdroj: projektová studie a katastr nemovitostí)",
     S_zastav: "Zastavitelná plocha bydlení a občanského vybavení. (Zdroj: územní plán / projektová studie)",
     TYP_UZEMI: "Rozlišení MMR A–D podle městské/obecní charakteristiky, populace a rozvoje. (Metodika MMR, str. 6)",
@@ -3117,8 +4485,10 @@ function getParameterSourceNote(field, itemKey = "") {
     "HPP na byt": "Průměrná hrubá podlažní plocha bytu. (Zdroj: projektový program / UUR C.4)",
     "Průměrná podlažnost": "Odhad projektové podlažnosti. (zdroj: projektová studie)",
     "Koeficient zastavění": "Zastavěná část parcely vůči její ploše. (Zdroj: projektový regulační plán)",
-    "Plocha pro odhad dostupnosti": "Volba plochy pro geografický screening: zastavitelná plocha nebo celé území. (Zdroj: projektová studie)",
+    "Plocha pro odhad dostupnosti": "Volba plochy pro geografický screening: skutečná zástavba z mapy, zastavitelná plocha nebo celé území. (Zdroj: mapa vybavenosti / projektová studie)",
     MAX_REZERVA: "Limit započtení okolní kapacity; 50 % je pracovní bezpečnostní předpoklad aplikace. (Zdroj: pracovní model aplikace)",
+    MAX_REZERVA_ANALYZA: "Limit započtení při analýze současného území; 100 % předpokládá, že místní kapacitu využívají místní obyvatelé. (Zdroj: pracovní model aplikace)",
+    BEDS_PER_FLAT: "Převod lůžek na byty při neznámé velikosti pokojů. (Zdroj: pracovní předpoklad aplikace)",
     BJ_POCET_MANUAL: "Přepis počtu nových bytových jednotek. (Zdroj: projektový počet bytů)",
     PARKING_TOTAL_HPP: "Volitelný vstup pro odhad počtu bytů z celkové HPP. (Zdroj: projektový program)",
     PARKING_APARTMENT_SHARE_A: "Podíl bytových domů u typu A. (Zdroj: pracovní skladba zástavby)",
@@ -3134,7 +4504,7 @@ function getParameterSourceNote(field, itemKey = "") {
     PARKING_1B_QUALIFIED: "Splnění podmínek dostupného nájemního bydlení 1b. (Zdroj: zákon č. 283/2021 Sb., § 13 písm. q)",
     k_odkup_obec: "Podíl městských bytů odkupovaných za nákladovou cenu. (Zdroj: projektový záměr)",
     m_marze_soc: "Podíl ušlé marže při městském odkupu. (Zdroj: projektový ekonomický odhad)",
-    PREKRYTI: "Geometrické překrytí dosahových kružnic pro screening. (zdroj: projektový model aplikace)"
+    PREKRYTI: "Překrytí dosahů sousedních zařízení při odhadu jejich počtu. (zdroj: projektový model aplikace)"
   };
   const codeText = {
     K_CELKOVA_PLOCHA: "Výchozí poměr celkové a užitné podlahové plochy. (návrh)",
@@ -3202,7 +4572,6 @@ function getParameterSourceNote(field, itemKey = "") {
     ALT_TRANSFORMER_RATE: "Cena trafostanice. (Zdroj: projekt a cenová nabídka)",
     ALT_COST_SURCHARGE: "Odhad rozpočtové rezervy technické infrastruktury. (zdroj: projektový rozpočet)",
     SOCIAL_DEMOGRAPHIC_COEFFICIENT: "Koeficient věkové či potřebné kohorty. (návrh)",
-    MODEL_DEMOGRAPHIC_COEFFICIENT: "Podíl projektu započtený do poptávky. (Zdroj: projektová demografie)",
     MODEL_DEMOGRAPHIC_SHARE: "Demografický podíl kohorty. (Zdroj: ČSÚ/MMR/UUR podle položky)",
     MODEL_ATTENDANCE_SHARE: "Podíl kohorty využívající službu. (Zdroj: poskytovatel / místní studie)",
     MODEL_GROUP_CAPACITY: "Kapacita jedné skupiny. (Zdroj: provozní standard poskytovatele)",
@@ -3221,10 +4590,6 @@ function getParameterSourceNote(field, itemKey = "") {
     MODEL_VEHICLES_PER_BASE: "Počet výjezdových vozidel na stanici. (návrh)",
     MODEL_POPULATION_PER_OFFICER: "Odhad obyvatel na policistu. (zdroj: vnitřní metodika Policie ČR; není MMR)",
     MODEL_CAPACITY_PER_FACILITY: "Kapacita jednoho zařízení. (Zdroj: příslušný provozní standard nebo projekt)",
-    MODEL_POPULATION_PER_FTE: "Populace na lékaře. (Metodika MMR, str. 27)",
-    MODEL_MINIMUM_POPULATION_PER_FTE: "Minimální populace pro ordinaci 2 dny/týden. (Metodika MMR, str. 27)",
-    MODEL_MINIMUM_DENSITY_PER_HA: "Minimální hustota pro ordinaci 2 dny/týden. (Metodika MMR, str. 27)",
-    MODEL_LEGAL_PATIENTS_PER_DOCTOR: "Pracovní základ 1 600–1 800 pacientů/lékaře. (Zdroj: pracovní základ aplikace; MMR/UUR jednotnou kvótu nestanoví)",
     HZS_COVERED_POPULATION: "Populace pokrytí HZS. (Zdroj: požární poplachový plán)",
     HZS_PROTECTION_DEGREE: "Stupeň požární ochrany určuje požadované JPO a limity dojezdu. (zákon č. 133/1985 Sb.; vyhláška č. 247/2001 Sb.)",
     HZS_NEAREST_DISTANCE_KM: "Doložená silniční vzdálenost k nejbližší jednotce požární ochrany. (požární poplachový plán HZS)",
@@ -3241,10 +4606,6 @@ function getParameterSourceNote(field, itemKey = "") {
     SHELTER_EXISTING_CAPACITY: "Součet kapacit úkrytů zahrnutých do ověřeného posouzení. (UUR C.4, strana 105)",
     SHELTER_ACCESS_DISTANCE: "Nejdelší skutečná pěší trasa k započteným úkrytům, limit 500 m. (MMR TB050MMR01, strana 12, vyhláška č. 380/2002 Sb., § 22 odst. 2)",
     SHELTER_VERIFICATION_SOURCE: "Doklad použitý k ověření poptávky, kapacity a trasy. (plán civilní ochrany / evidence úkrytů)",
-    GYNECOLOGY_WALK_DISTANCE: "Pěší vzdálenost k gynekologii. (Metodika MMR, str. 27)",
-    GYNECOLOGY_DRIVE_MINUTES: "Dojezd k gynekologii. (Metodika MMR, str. 27)",
-    GYNECOLOGY_ACCESS_SOURCE: "Podklad dostupnosti. (Zdroj: poskytovatel a mapa)",
-    HEALTHCARE_WALK_DISTANCE: "Pěší vzdálenost k ordinaci. (Metodika MMR, str. 27)",
     HEALTHCARE_DRIVE_MINUTES: "Dojezd k ordinaci. (Nařízení vlády č. 307/2012 Sb.)",
     HEALTHCARE_ACCESS_SOURCE: "Podklad dostupnosti zdravotnické služby. (Zdroj: poskytovatel)",
     EARLY_CHILDCARE_EXISTING_CAPACITY: "Volná kapacita okolních zařízení. (Zdroj: poskytovatel)",
@@ -3302,20 +4663,9 @@ function getParameterSourceNote(field, itemKey = "") {
       MODEL_DEMOGRAPHIC_SHARE: "Odhad věkové kohorty ZUŠ; MMR/UUR neudávají kvótu žáků ZUŠ. (zdroj: projektová demografická studie)",
       MODEL_CAPACITY_PER_FACILITY: "Odhad kapacity ZUŠ převzatý z projektového programu. (zdroj: projektový provozní odhad)"
     },
-    VYB_17: {
-      MODEL_POPULATION_PER_FTE: "Metodika MMR, str. 27 — 1 800 obyvatel na lékaře.",
-      MODEL_MINIMUM_POPULATION_PER_FTE: "Metodika MMR, str. 27 — 720 obyvatel při 2 dní/týden.",
-      MODEL_MINIMUM_DENSITY_PER_HA: "Metodika MMR, str. 27 — 11 obyvatel/ha."
-    },
     VYB_18: {
-      MODEL_POPULATION_PER_FTE: "Metodika MMR, str. 27 — 4 500 obyvatel na lékaře.",
-      MODEL_MINIMUM_POPULATION_PER_FTE: "Metodika MMR, str. 27 — 1 800 obyvatel při 2 dní/týden.",
-      MODEL_MINIMUM_DENSITY_PER_HA: "Metodika MMR, str. 27 — 27 obyvatel/ha."
     },
     VYB_19: {
-      MODEL_POPULATION_PER_FTE: "Metodika MMR, str. 27 — 2 100 obyvatel na lékaře.",
-      MODEL_MINIMUM_POPULATION_PER_FTE: "Metodika MMR, str. 27 — 840 obyvatel při 2 dní/týden.",
-      MODEL_MINIMUM_DENSITY_PER_HA: "Metodika MMR, str. 27 — 13 obyvatel/ha."
     },
     VYB_17B: {
       SHELTER_VENTILATION_MODE: "Stálé úkryty mají filtroventilační zařízení, volba bez něj mění jen srovnávací plochový scénář pro improvizovaný úkryt. (UUR C.4, strana 102, UUR C.4, strana 103)",
@@ -3329,14 +4679,8 @@ function getParameterSourceNote(field, itemKey = "") {
       MODEL_COST_SURCHARGE: "RTS cenové ukazatele nezahrnují VRN ani rezervu; výchozí přirážka 0 % je upravitelná. (RTS 2026, strana 1)"
     },
     VYB_09A_4: {
-      MODEL_POPULATION_PER_FTE: "Metodika MMR, str. 27 — 14 000 obyvatel na lékaře.",
-      MODEL_MINIMUM_POPULATION_PER_FTE: "Metodika MMR, str. 27 — 5 600 obyvatel při 2 dní/týden.",
-      MODEL_MINIMUM_DENSITY_PER_HA: "Metodika MMR, str. 27 — 84 obyvatel/ha."
     },
     VYB_09B_1: {
-      MODEL_DEMOGRAPHIC_COEFFICIENT: "Podíl přírůstku obyvatel započtený do výpočtu; výchozích 100 % znamená započítání celého přírůstku. (návrh)",
-      MODEL_LEGAL_PATIENTS_PER_DOCTOR: "NV stanoví časovou dostupnost skupiny 2, nikoli poměr pacientů na lékaře; 1 700 je přednastavený uživatelský odhad. (odhad; NV č. 307/2012 Sb.)",
-      MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR: "MMR stanoví sídelní přítomnost skupiny 2, nikoli populační kvótu ambulance; 1 700 je přednastavený uživatelský odhad. (návrh; MMR, tabulka 1, str. 10)",
       MODEL_PAVED_SHARE: "Upravitelný podíl areálu určený ke zpevnění; tabulka MMR pro ambulantní péči tento podíl nestanoví. (návrh; MMR, tabulka 1, str. 10)",
       MODEL_COST_PER_M3: "Jednotková sazba se načítá podle zvolené konstrukční charakteristiky JKSO 801.1. (RTS 2026, strana 1, JKSO 801.1)",
       MODEL_COST_SURCHARGE: "RTS uvádí cenu bez VRN a rozpočtové rezervy; výchozích 8 % je upravitelný návrh. (návrh; RTS 2026, strana 1)",
@@ -3351,25 +4695,16 @@ function getParameterSourceNote(field, itemKey = "") {
       SPECIALTY_9_POPULATION_PER_FACILITY: "Odhad rehabilitace. (Metodika MMR, tabulka 1, str. 10)"
     },
     VYB_09B_4: {
-      MODEL_DEMOGRAPHIC_COEFFICIENT: "Podíl přírůstku obyvatel započtený do výpočtu; výchozích 100 % znamená započítání celého přírůstku. (návrh)",
-      MODEL_LEGAL_PATIENTS_PER_DOCTOR: "Skupina 4 není zahrnuta do skupin NV č. 307/2012 Sb.; právní dostupnost se z tohoto poměru neodvozuje. (návrh)",
-      MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR: "MMR stanoví sídelní přítomnost skupiny 4 v typu A, nikoli populační kvótu ambulance; 1 700 je přednastavený uživatelský odhad. (návrh; MMR, tabulka 1, str. 11)",
       MODEL_PAVED_SHARE: "Upravitelný podíl areálu určený ke zpevnění; tabulka MMR pro ambulantní péči tento podíl nestanoví. (návrh; MMR, tabulka 1, str. 11)",
       MODEL_COST_PER_M3: "Jednotková sazba se načítá podle zvolené konstrukční charakteristiky JKSO 801.1. (RTS 2026, strana 1, JKSO 801.1)",
       MODEL_COST_SURCHARGE: "RTS uvádí cenu bez VRN a rozpočtové rezervy; výchozích 8 % je upravitelný návrh. (návrh; RTS 2026, strana 1)"
     },
     VYB_09B_5: {
-      MODEL_DEMOGRAPHIC_COEFFICIENT: "Podíl přírůstku obyvatel započtený do výpočtu; výchozích 100 % znamená započítání celého přírůstku. (návrh)",
-      MODEL_LEGAL_PATIENTS_PER_DOCTOR: "Skupina 5 není zahrnuta do skupin NV č. 307/2012 Sb.; právní dostupnost se z tohoto poměru neodvozuje. (návrh)",
-      MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR: "MMR stanoví sídelní přítomnost skupiny 5 v typu A, nikoli populační kvótu ambulance; 1 700 je přednastavený uživatelský odhad. (návrh; MMR, tabulka 1, str. 11)",
       MODEL_PAVED_SHARE: "Upravitelný podíl areálu určený ke zpevnění; tabulka MMR pro ambulantní péči tento podíl nestanoví. (návrh; MMR, tabulka 1, str. 11)",
       MODEL_COST_PER_M3: "Jednotková sazba se načítá podle zvolené konstrukční charakteristiky JKSO 801.1. (RTS 2026, strana 1, JKSO 801.1)",
       MODEL_COST_SURCHARGE: "RTS uvádí cenu bez VRN a rozpočtové rezervy; výchozích 8 % je upravitelný návrh. (návrh; RTS 2026, strana 1)"
     },
     VYB_09B_2: {
-      MODEL_DEMOGRAPHIC_COEFFICIENT: "Podíl přírůstku obyvatel započtený do výpočtu; výchozích 100 % znamená započítání celého přírůstku. (návrh)",
-      MODEL_LEGAL_PATIENTS_PER_DOCTOR: "NV stanoví časovou dostupnost skupiny 3, nikoli poměr pacientů na lékaře; 1 700 je přednastavený uživatelský odhad. (odhad; NV č. 307/2012 Sb.)",
-      MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR: "MMR stanoví sídelní přítomnost skupiny 3, nikoli populační kvótu ambulance; 1 700 je přednastavený uživatelský odhad. (návrh; MMR, tabulka 1, str. 10)",
       MODEL_PAVED_SHARE: "Upravitelný podíl areálu určený ke zpevnění; tabulka MMR pro ambulantní péči tento podíl nestanoví. (návrh; MMR, tabulka 1, str. 10)",
       MODEL_COST_PER_M3: "Jednotková sazba se načítá podle zvolené konstrukční charakteristiky JKSO 801.1. (RTS 2026, strana 1, JKSO 801.1)",
       MODEL_COST_SURCHARGE: "RTS uvádí cenu bez VRN a rozpočtové rezervy; výchozích 8 % je upravitelný návrh. (návrh; RTS 2026, strana 1)",
@@ -3409,6 +4744,80 @@ function getParameterSourceNote(field, itemKey = "") {
   return `Projektový vstup ${field.label || code}. (Zdroj: konkrétní projektová dokumentace)`;
 }
 
+function createHelpButton(label, content) {
+  const wrap = createElement("span", "territory-help-wrap");
+  const button = createElement("button", "input-help-link", "?");
+  button.type = "button";
+  button.setAttribute("aria-label", `Vysvětlení: ${label}`);
+  button.setAttribute("aria-expanded", "false");
+  const bubble = createElement("div", "territory-help-bubble");
+  bubble.hidden = true;
+  bubble.setAttribute("role", "tooltip");
+  bubble.append(...content);
+  button.addEventListener("click", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const open = bubble.hidden;
+    closeHelpBubbles();
+    if (!open) return;
+    bubble.hidden = false;
+    bubble.style.left = "0px";
+    const overflow = bubble.getBoundingClientRect().right
+      - (document.documentElement.clientWidth - 12);
+    if (overflow > 0) bubble.style.left = `${-overflow}px`;
+    button.setAttribute("aria-expanded", "true");
+  });
+  bubble.addEventListener("click", (event) => event.stopPropagation());
+  wrap.append(button, bubble);
+  return wrap;
+}
+
+function closeHelpBubbles() {
+  document.querySelectorAll(".territory-help-bubble").forEach((bubble) => {
+    bubble.hidden = true;
+    bubble.parentElement?.querySelector(".input-help-link")?.setAttribute("aria-expanded", "false");
+  });
+}
+
+function getTerritoryTypeHelp() {
+  return TERRITORY_TYPE_HELP_TEXT.split("\n\n").map((paragraph) => {
+    const item = createElement("p", "");
+    const territoryMatch = paragraph.match(/^([A-D])\s+(.+)$/);
+    if (!territoryMatch) {
+      item.textContent = paragraph;
+      return item;
+    }
+    item.append(createElement("strong", "territory-type-label", territoryMatch[1]),
+      document.createTextNode(` ${territoryMatch[2]}`));
+    return item;
+  });
+}
+
+/* Hlavní parametr projektu: krátký název, hodnota a vysvětlení pod otazníčkem. */
+function createProjectParameter(code, idSuffix = "") {
+  const primary = [...PRIMARY_INPUTS, ...DERIVED_PARAMETER_INPUTS, PROJECT_LOCATION_INPUT]
+    .find((field) => field.code === code);
+  const field = primary || [...SECONDARY_INPUTS, COVERAGE_OVERLAP_INPUT]
+    .find((candidate) => candidate.code === code);
+  const [label, help] = PROJECT_INPUT_TEXTS[code];
+  const value = primary ? getPrimaryInput(code) : state.secondaryValues[code];
+  const unit = PROJECT_INPUT_UNITS[code] ?? field.unit;
+  const wrapper = createInputControl({ ...field, label, unit }, value, !primary, idSuffix);
+  wrapper.querySelector(".project-field-note")?.remove();
+  if (code === "S_zastav") {
+    const estimate = estimateHousingLand();
+    if (estimate !== null) wrapper.querySelector("input").placeholder = `odhad ${formatNumber(estimate)}`;
+  }
+  const catchment = code === "O_spad" ? getAutomaticCatchment() : null;
+  if (catchment) wrapper.querySelector("input").placeholder = `automaticky ${formatNumber(catchment.people)}`;
+  const row = createElement("div", "project-field-label-row");
+  const labelElement = wrapper.querySelector(".project-field-label");
+  labelElement.replaceWith(row);
+  row.append(labelElement, createHelpButton(label, code === "TYP_UZEMI"
+    ? getTerritoryTypeHelp() : [createElement("p", "", help)]));
+  return wrapper;
+}
+
 function createInputControl(field, value, secondary = false, idSuffix = "", inputScope = "", itemKey = "") {
   const wrapper = createElement("div", "project-field");
   const color = field.color || ESTIMATE_FIELD_COLORS[field.code]
@@ -3419,43 +4828,7 @@ function createInputControl(field, value, secondary = false, idSuffix = "", inpu
     : state.primaryLabels[field.code] || inputDescriptor(field.code)[INPUT_HEADERS.name]);
   const titleLabel = createElement("label", "project-field-label", text(title, field.code));
   titleLabel.htmlFor = controlId;
-  if (!secondary && field.code === "TYP_UZEMI") {
-    const labelRow = createElement("div", "project-field-label-row");
-    labelRow.append(titleLabel);
-    const helpWrap = createElement("span", "territory-help-wrap");
-    const help = createElement("button", "input-help-link", "?");
-    help.type = "button";
-    help.title = "Kritéria rozlišení typu území A-D";
-    const bubble = createElement("div", "territory-help-bubble");
-    bubble.hidden = true;
-    bubble.setAttribute("role", "tooltip");
-    for (const paragraph of TERRITORY_TYPE_HELP_TEXT.split("\n\n")) {
-      const item = createElement("p", "");
-      const territoryMatch = paragraph.match(/^([A-D])\s+(.+)$/);
-      if (territoryMatch) {
-        item.append(createElement("strong", "territory-type-label", territoryMatch[1]));
-        item.append(document.createTextNode(` ${territoryMatch[2]}`));
-      } else {
-        item.textContent = paragraph;
-      }
-      bubble.append(item);
-    }
-    help.addEventListener("click", (event) => {
-      event.stopPropagation();
-      bubble.hidden = !bubble.hidden;
-      help.setAttribute("aria-expanded", String(!bubble.hidden));
-    });
-    bubble.addEventListener("click", (event) => event.stopPropagation());
-    help.setAttribute("aria-controls", "territory-help-bubble");
-    help.setAttribute("aria-expanded", "false");
-    bubble.id = "territory-help-bubble";
-    help.setAttribute("aria-label", help.title);
-    helpWrap.append(help, bubble);
-    labelRow.append(helpWrap);
-    wrapper.append(labelRow);
-  } else {
-    wrapper.append(titleLabel);
-  }
+  wrapper.append(titleLabel);
   let control;
   if (field.kind === "select") {
     control = document.createElement("select");
@@ -3518,65 +4891,275 @@ function renderProjectInputs() {
   for (const group of elements.projectInputGrid.querySelectorAll("details[data-input-group]")) {
     state.projectInputGroupsOpen[group.dataset.inputGroup] = group.open;
   }
-  elements.projectInputGrid.replaceChildren();
-  const allFields = [...PRIMARY_INPUTS, ...SECONDARY_INPUTS];
-  for (const groupDefinition of PROJECT_INPUT_GROUPS) {
-    const isAlwaysOpen = false;
-    const group = isAlwaysOpen
-      ? createElement("section", "project-input-group project-input-group-pinned")
-      : createElement("details", "project-input-group");
-    group.dataset.inputGroup = groupDefinition.label;
-    if (!isAlwaysOpen) group.open = Boolean(state.projectInputGroupsOpen[groupDefinition.label]);
-    if (!isAlwaysOpen) {
-      group.addEventListener("toggle", () => {
-        state.projectInputGroupsOpen[groupDefinition.label] = group.open;
-        saveScenario(false);
-      });
+  elements.projectInputGrid.replaceChildren(renderCapacitySettings(), createInputGroup({
+    key: AREA_INPUT_GROUP, className: "project-input-group is-wide is-area", isOpen: true,
+    createContent: () => {
+      const sections = createElement("div", "project-input-sections");
+      sections.append(...PROJECT_INPUT_SECTIONS.map(renderProjectInputSection));
+      return sections;
     }
-    const heading = document.createElement(isAlwaysOpen ? "h3" : "summary");
-    heading.className = "project-input-group-heading";
-    heading.append(createElement("span", "", groupDefinition.label));
-    group.append(heading);
-    const fields = createElement("div", "project-input-group-fields");
-    for (const definition of groupDefinition.fields) {
-      const field = definition.field || allFields.find((candidate) => candidate.code === definition.code);
-      if (!field) continue;
-      const value = field.kind === "derived" ? derivedValues()[field.code]
-        : definition.secondary ? getSecondary(field.code) : getPrimary(field.code);
-      fields.append(createInputControl(field, value, Boolean(definition.secondary)));
-    }
-    group.append(fields);
-    elements.projectInputGrid.append(group);
-  }
-  renderDerivedInputs();
-  const derivedDetails = document.querySelector(".derived-details");
-  if (derivedDetails) derivedDetails.open = state.derivedDetailsOpen;
+  }), renderUurInputGroup());
   elements.resetInputs.disabled = false;
   updateScenarioStatus();
 }
 
-function renderDerivedInputs() {
-  const values = derivedValues();
-  elements.derivedGrid.replaceChildren();
-  const editableInputs = createElement("div", "derived-editable-inputs");
-  editableInputs.append(createElement("h3", "secondary-heading", "Vstupy pro odhad nových bytů"));
-  const editableFields = createElement("div", "derived-editable-fields");
-  for (const field of DERIVED_PARAMETER_INPUTS) {
-    editableFields.append(createInputControl(field, getPrimary(field.code)));
+/** Část současného území, nebo nového developmentu. */
+function renderProjectInputSection(definition) {
+  const derived = derivedValues();
+  const section = createElement("section", `project-input-section is-${definition.key}`);
+  const heading = createElement("h3", "project-input-section-heading", definition.label);
+  section.append(heading);
+  for (const [index, label] of PROJECT_INPUT_GROUP_ORDER.entries()) {
+    const codes = definition.groups[label];
+    const isDerived = label === "Odvozené ukazatele";
+    const isCapacity = label === CAPACITY_INPUT_GROUP;
+    if (!codes && !isDerived && !isCapacity) continue;
+    const key = `${definition.label} – ${label}`;
+    const group = createInputGroup({
+      key, title: label, isOpen: label === "Obyvatelé", isLazy: isCapacity,
+      note: isCapacity ? getCapacityGroupNote(definition.mode) : "",
+      createContent: () => {
+        if (isCapacity) return createCapacityPanel(definition.mode, key);
+        if (label === DEMOGRAPHIC_FORECAST_GROUP) return renderDemographicForecast();
+        const fields = createElement("div", "project-input-group-fields");
+        fields.append(...(isDerived
+          ? definition.derived.map((code) => renderDerivedCard(code, derived[code]))
+          : codes.map((code) => {
+            const parameter = createProjectParameter(code);
+            parameter.classList.toggle("is-mode-hidden", UserModes.isFieldHidden(code));
+            return parameter;
+          })));
+        return fields;
+      }
+    });
+    group.style.setProperty("--group-row", index + 2);
+    group.dataset.inputTopic = INPUT_GROUP_TOPICS[label] || "";
+    group.classList.toggle("is-mode-hidden", Boolean(codes?.length) && codes.every((code) => UserModes.isFieldHidden(code)));
+    section.append(group);
   }
-  editableInputs.append(editableFields);
-  elements.derivedGrid.append(editableInputs);
-  for (const field of DERIVED_INPUTS) {
-    const descriptor = inputDescriptor(field.code);
-    const card = createElement("div", "derived-card");
-    card.append(createElement("span", "derived-name", text(field.label || descriptor[INPUT_HEADERS.name], field.code)));
-    const unit = field.unit ?? "";
-    const value = values[field.code];
-    const displayedUnit = isDimensionlessUnit(unit) ? "" : unit;
-    card.append(createElement("strong", "derived-value", formatValue(value, displayedUnit)));
-    card.append(createElement("code", "derived-formula", field.formula));
-    elements.derivedGrid.append(card);
+  return section;
+}
+
+function renderDerivedCard(code, value) {
+  const field = DERIVED_INPUTS.find((candidate) => candidate.code === code);
+  const [label, help] = PROJECT_INPUT_TEXTS[code];
+  const card = createElement("div", "derived-card");
+  const row = createElement("div", "project-field-label-row");
+  row.append(createElement("span", "derived-name", label),
+    createHelpButton(label, [createElement("p", "", help)]));
+  card.append(row, createElement("strong", "derived-value", formatValue(value, field.unit)));
+  return card;
+}
+
+function renderDemographicForecast() {
+  const section = createElement("section", "demographic-forecast");
+  const heading = createElement("div", "demographic-forecast-heading");
+  const title = createElement("div", "project-field-label-row");
+  title.append(createElement("h4", "", "Věkové složení nových obyvatel"),
+    createHelpButton("Věkové složení nových obyvatel", [
+      createElement("p", "", "Věkové složení, se kterým se počítá u škol, školek a dalších služeb závislých na věku. Přetáhněte body křivky nebo zadejte přesné hodnoty pod grafem. Součet zůstává 100 % a poměr ostatních skupin se zachová."),
+      createElement("p", "", "Křivky ČSÚ jsou celostátní, ne místní prognóza. Celkový počet obyvatel se nemění.")
+    ]));
+  heading.append(title);
+  const resetButton = createElement("button", "demographic-forecast-reset");
+  resetButton.type = "button";
+  resetButton.setAttribute("aria-label", "Obnovit výchozí demografickou křivku");
+  resetButton.title = "Obnovit výchozí demografickou křivku";
+  resetButton.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0 2 5"/></svg>';
+  resetButton.addEventListener("click", () => {
+    state.demographicForecastShares = {};
+    commitDemographicCurveChange();
+  });
+  heading.append(resetButton);
+  section.append(heading);
+  const legend = createElement("div", "demographic-curve-legend");
+  for (const [className, label] of [
+    ["is-current", `Současná struktura ČR (${DEMOGRAPHIC_REFERENCE_PROFILES.current.year})`],
+    ["is-government-projection", `Projekce ČR (${DEMOGRAPHIC_REFERENCE_PROFILES.projected.year})`],
+    ["is-user-curve", "Upravitelný výhled"]
+  ]) {
+    const item = createElement("span", "demographic-curve-legend-item");
+    item.append(createElement("i", `demographic-curve-swatch ${className}`),
+      document.createTextNode(label));
+    legend.append(item);
   }
+  section.append(legend);
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.classList.add("demographic-curve-chart");
+  svg.setAttribute("viewBox", "0 0 760 270");
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  svg.setAttribute("role", "group");
+  svg.setAttribute("aria-label", "Demografická křivka podle věkových skupin. Body vlastní křivky lze přetahovat.");
+  svg.addEventListener("pointerdown", (event) => {
+    const point = event.target.closest("[data-demographic-cohort]");
+    if (!point) return;
+    event.preventDefault();
+    svg.dataset.draggingCohort = point.dataset.demographicCohort;
+    svg.setPointerCapture(event.pointerId);
+  });
+  svg.addEventListener("pointermove", (event) => {
+    const ageBand = svg.dataset.draggingCohort;
+    if (!ageBand) return;
+    const bounds = svg.getBoundingClientRect();
+    const y = (event.clientY - bounds.top) / bounds.height * 270;
+    const plotTop = 22;
+    const plotBottom = 220;
+    const share = Math.max(0, Math.min(0.65,
+      (plotBottom - y) / (plotBottom - plotTop) * 0.65));
+    setDemographicForecastShare(ageBand, share);
+    updateDemographicCurveDisplay(section);
+  });
+  const finishDrag = () => {
+    if (!svg.dataset.draggingCohort) return;
+    delete svg.dataset.draggingCohort;
+    commitDemographicCurveChange();
+  };
+  svg.addEventListener("pointerup", finishDrag);
+  svg.addEventListener("pointercancel", finishDrag);
+  svg.addEventListener("keydown", (event) => {
+    const point = event.target.closest("[data-demographic-cohort]");
+    if (!point || !["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"].includes(event.key)) return;
+    event.preventDefault();
+    const shares = getDemographicForecastShares();
+    const step = event.key.startsWith("Page") ? 0.01 : 0.001;
+    const newShare = event.key === "Home" ? 0
+      : event.key === "End" ? 0.65
+        : shares[point.dataset.demographicCohort]
+          + (event.key === "ArrowUp" || event.key === "PageUp" ? step : -step);
+    setDemographicForecastShare(point.dataset.demographicCohort, newShare);
+    updateDemographicCurveDisplay(section);
+    commitDemographicCurveChange();
+  });
+  const chartViewport = createElement("div", "demographic-curve-viewport");
+  chartViewport.append(svg);
+  section.append(chartViewport);
+  const exactValues = createElement("div", "demographic-edit-grid");
+  for (const cohort of DEMOGRAPHIC_COHORTS) {
+    const field = createElement("label", "demographic-edit-field");
+    field.append(createElement("span", "", cohort.label));
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.max = "65";
+    input.step = "0.1";
+    input.setAttribute("aria-label", `Podíl věkové skupiny ${cohort.label} ve výhledu, v procentech`);
+    input.dataset.demographicCohort = cohort.key;
+    field.append(input, createElement("span", "", "%"));
+    exactValues.append(field);
+  }
+  section.append(exactValues);
+  updateDemographicCurveDisplay(section);
+  return section;
+}
+
+function createDemographicSvgElement(name, attributes = {}, textContent = "") {
+  const element = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value);
+  if (textContent) element.textContent = textContent;
+  return element;
+}
+
+function demographicCurvePath(shares, xPositions, plotTop, plotBottom, maximumShare) {
+  const points = DEMOGRAPHIC_COHORTS.map((cohort, index) => ({
+    x: xPositions[index],
+    y: plotBottom - shares[cohort.key] / maximumShare * (plotBottom - plotTop)
+  }));
+  return points.reduce((path, point, index) => {
+    if (index === 0) return `M ${point.x} ${point.y}`;
+    const previous = points[index - 1];
+    const beforePrevious = points[index - 2] || previous;
+    const next = points[index + 1] || point;
+    const control1X = previous.x + (point.x - beforePrevious.x) / 6;
+    const segmentMinimumY = Math.min(previous.y, point.y);
+    const segmentMaximumY = Math.max(previous.y, point.y);
+    const control1Y = Math.max(segmentMinimumY, Math.min(segmentMaximumY,
+      previous.y + (point.y - beforePrevious.y) / 6));
+    const control2X = point.x - (next.x - previous.x) / 6;
+    const control2Y = Math.max(segmentMinimumY, Math.min(segmentMaximumY,
+      point.y - (next.y - previous.y) / 6));
+    return `${path} C ${control1X} ${control1Y}, ${control2X} ${control2Y}, ${point.x} ${point.y}`;
+  }, "");
+}
+
+function renderDemographicCurve(svg) {
+  const plotLeft = 64;
+  const plotRight = 710;
+  const plotTop = 22;
+  const plotBottom = 220;
+  const maximumShare = 0.65;
+  const xPositions = DEMOGRAPHIC_COHORTS.map((_, index) =>
+    plotLeft + (plotRight - plotLeft) * index / (DEMOGRAPHIC_COHORTS.length - 1));
+  svg.replaceChildren();
+  for (const percentage of [0, 20, 40, 60]) {
+    const y = plotBottom - percentage / (maximumShare * 100) * (plotBottom - plotTop);
+    svg.append(createDemographicSvgElement("line", {
+      x1: plotLeft, x2: plotRight, y1: y, y2: y, class: "demographic-chart-gridline"
+    }));
+    svg.append(createDemographicSvgElement("text", {
+      x: plotLeft - 8, y: y + 3, class: "demographic-chart-axis-label", "text-anchor": "end"
+    }, `${percentage}%`));
+  }
+  const profiles = [
+    ["current", DEMOGRAPHIC_REFERENCE_PROFILES.current.shares],
+    ["government-projection", DEMOGRAPHIC_REFERENCE_PROFILES.projected.shares],
+    ["user-curve", getDemographicForecastShares()]
+  ];
+  for (const [profileName, shares] of profiles) {
+    svg.append(createDemographicSvgElement("path", {
+      d: demographicCurvePath(shares, xPositions, plotTop, plotBottom, maximumShare),
+      class: `demographic-chart-line ${profileName}`
+    }));
+    DEMOGRAPHIC_COHORTS.forEach((cohort, index) => {
+      const y = plotBottom - shares[cohort.key] / maximumShare * (plotBottom - plotTop);
+      if (profileName === "user-curve") {
+        const point = createDemographicSvgElement("circle", {
+          cx: xPositions[index], cy: y, r: 6,
+          class: "demographic-chart-point",
+          "data-demographic-cohort": cohort.key,
+          tabindex: 0,
+          role: "slider",
+          "aria-label": `Věková skupina ${cohort.label}`,
+          "aria-valuemin": "0",
+          "aria-valuemax": "65",
+          "aria-valuenow": formatPercent(shares[cohort.key])
+        });
+        point.append(createDemographicSvgElement("title", {},
+          `${cohort.label}: ${formatPercent(shares[cohort.key])} %. Přetáhněte nebo použijte šipky.`));
+        svg.append(point);
+      } else {
+        svg.append(createDemographicSvgElement("circle", {
+          cx: xPositions[index], cy: y, r: 3,
+          class: `demographic-chart-reference-point ${profileName}`
+        }));
+      }
+    });
+  }
+  DEMOGRAPHIC_COHORTS.forEach((cohort, index) => {
+    svg.append(createDemographicSvgElement("text", {
+      x: xPositions[index], y: 244, class: "demographic-chart-age-label", "text-anchor": "middle"
+    }, cohort.label));
+  });
+}
+
+function updateDemographicCurveDisplay(section) {
+  const svg = section.querySelector(".demographic-curve-chart");
+  if (svg) renderDemographicCurve(svg);
+  const forecast = getDemographicForecastShares();
+  section.querySelectorAll("[data-demographic-cohort]").forEach((input) => {
+    if (input.tagName === "INPUT") {
+      input.value = (forecast[input.dataset.demographicCohort] * 100).toFixed(4);
+    }
+  });
+}
+
+function commitDemographicCurveChange() {
+  state.inputsChanged = true;
+  const disclosureState = captureRequirementDisclosureState();
+  saveScenario();
+  renderCategories();
+  renderRequirements();
+  renderIntegrityWarning();
+  restoreRequirementDisclosureState(disclosureState);
 }
 
 function isDimensionlessUnit(unit) {
@@ -3594,6 +5177,20 @@ function updateScenarioStatus() {
 }
 
 function handleInputChange(event) {
+  const demographicControl = event.target.closest("[data-demographic-cohort]");
+  if (demographicControl) {
+    const share = numericOrNull(demographicControl.value);
+    if (share === null || share < 0 || share > 65) {
+      demographicControl.setCustomValidity("Zadejte podíl od 0 do 65 %.");
+      demographicControl.reportValidity();
+      return;
+    }
+    demographicControl.setCustomValidity("");
+    setDemographicForecastShare(demographicControl.dataset.demographicCohort, share / 100);
+    updateDemographicCurveDisplay(demographicControl.closest(".demographic-forecast"));
+    commitDemographicCurveChange();
+    return;
+  }
   const control = event.target.closest("[data-input-code]");
   if (!control) return;
   const disclosureState = captureRequirementDisclosureState();
@@ -3644,6 +5241,8 @@ function handleInputChange(event) {
     const target = secondary ? state.secondaryValues : state.primaryValues;
     target[control.dataset.inputCode] = value;
     state.inputsChanged = true;
+    if (!secondary) state.inputOrigins[control.dataset.inputCode] = "manual";
+    if (control.dataset.inputCode === "BEDS_PER_FLAT") recalculateImportedFlats();
   }
   saveScenario();
   renderProjectInputs();
@@ -3651,6 +5250,25 @@ function handleInputChange(event) {
   renderRequirements();
   renderIntegrityWarning();
   restoreRequirementDisclosureState(disclosureState);
+  if (control.dataset.inputCode === PROJECT_LOCATION_INPUT.code) {
+    resetPlaceInputs();
+    if (state.inputOrigins.TYP_UZEMI !== "manual") {
+      const territory = getMmrTerritoryType(getProjectSettlement());
+      if (territory) state.primaryValues.TYP_UZEMI = `Typ ${territory.type}`;
+      saveScenario();
+      renderProjectInputs();
+      renderRequirements();
+    }
+    automaticLocationPopulation(value).then(population => {
+      if (population === null) return;
+      state.primaryValues.O_sidlo = population;
+      state.inputOrigins.O_sidlo = "location";
+      state.inputsChanged = true;
+      saveScenario();
+      renderProjectInputs();
+      renderRequirements();
+    });
+  }
 }
 
 function updateTargetedPlanInput(event) {
@@ -3752,12 +5370,8 @@ function updateTargetedPlanInput(event) {
       getTargetedPlanInvestmentSummaryText(item, estimate, cost);
     const result = card.querySelector(".capacity-result");
     if (result) updateCapacityResultText(result, item, adjustedResult(item, kind), kind);
-    if (isHealthcareDemandItem(item)) {
-      const demandLabel = item.id === "VYB_09A_4"
-        ? "Poptávka po gynekologii po odečtu ověřené kapacity"
-        : "Poptávka nepokrytá ověřenou kapacitou";
-      card.classList.toggle("is-zero", estimate.metrics.find((metric) =>
-        metric.label.startsWith(demandLabel))?.value === 0);
+    if (isHealthcareDemandItem(item) || ACCESS_SOURCE_ITEMS.has(item.id)) {
+      card.classList.toggle("is-zero", estimate.balance.remaining === 0);
     }
   }
   updateScenarioStatus();
@@ -3780,7 +5394,9 @@ function updateSpecialBuildingParkingInput(event) {
   control.setCustomValidity("");
   const scale = numericOrNull(control.dataset.specialParkingScale) ?? 1;
   const values = state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY] || {};
-  values[control.dataset.specialParkingInput] = displayedValue / scale;
+  // Prázdné pole vrací vypočtenou hodnotu.
+  if (control.value === "") delete values[control.dataset.specialParkingInput];
+  else values[control.dataset.specialParkingInput] = displayedValue / scale;
   state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY] = values;
   const disclosureState = captureRequirementDisclosureState();
   saveScenario(false);
@@ -3792,7 +5408,7 @@ function updateSpecialBuildingParkingInput(event) {
 function captureRequirementDisclosureState() {
   return [...document.querySelectorAll(".requirement-card")].map((card) => ({
     kind: card.dataset.kind,
-    itemKey: card.dataset.itemKey,
+    itemKey: card.dataset.itemKey || card.dataset.uurCard,
     open: card.open,
     sections: [...card.querySelectorAll("details")].map((details) => details.open)
   }));
@@ -3851,7 +5467,7 @@ function restoreRequirementDisclosureState(disclosureState) {
   for (const saved of disclosureState) {
     const card = [...document.querySelectorAll(".requirement-card")]
       .find((candidate) => candidate.dataset.kind === saved.kind
-        && candidate.dataset.itemKey === saved.itemKey);
+        && (candidate.dataset.itemKey || candidate.dataset.uurCard) === saved.itemKey);
     if (!card) continue;
     card.open = saved.open;
     card.querySelectorAll("details").forEach((details, index) => {
@@ -3924,41 +5540,15 @@ function renderCategories() {
   ensureAmbulatorySpecialistItems(state.items);
   elements.categoryList.replaceChildren();
   const baseCatalogItems = state.items.filter((item) => !HIDDEN_DUPLICATE_ITEM_IDS.has(item.id)
-    && !REMOVED_SOCIAL_SERVICE_ITEM_IDS.has(item.id));
+    && !REMOVED_SOCIAL_SERVICE_ITEM_IDS.has(item.id)
+    && (!UserModes.mode.hide.length || getVisibleRequirementKinds(item).length > 0));
   const searchQuery = state.search.toLocaleLowerCase("cs").trim();
   const catalogItems = baseCatalogItems.filter((item) => itemMatchesSearch(item, searchQuery));
   const realizationPlan = getRealizationPlan();
   const visibleCatalogItems = state.hideUnrealizedItems
     ? catalogItems.filter((item) => realizationPlan.selectedKeys.has(item.key))
     : catalogItems;
-  const realizationSummary = createElement("div", "realization-summary");
-  realizationSummary.append(createElement("strong", "",
-    `Přímo vybráno: ${realizationPlan.directKeys.size}`));
-  realizationSummary.append(createElement("span", "",
-    "Žádná položka ani infrastruktura se nezařazuje automaticky."));
-  realizationSummary.append(createElement("span", "realization-legend",
-    "Barevný tvar označuje skupinu; plné zvýraznění znamená výběr k realizaci."));
-  const selectableItems = catalogItems.filter((item) =>
-    item.id !== RESIDENT_PARKING_LAW_ID
-      && item.id !== RESIDENT_PARKING_RECOMMENDED_ID
-      && item.id !== RESIDENT_PARKING_RESERVE_ID
-      && !isInfrastructureReserveItem(item));
-  const allSelected = selectableItems.length > 0
-    && selectableItems.every(hasAnyRealizationSelection)
-    && Number(state.realizationSelections[SPECIAL_BUILDING_PARKING_REALIZATION_KEY]) === 1;
-  const realizationToggle = createElement("button", "realization-toggle-all",
-    allSelected ? "Zrušit výběr všech položek k realizaci" : "Označit všechny položky k realizaci");
-  realizationToggle.type = "button";
-  realizationToggle.dataset.realizationToggleAll = "";
-  realizationSummary.append(realizationToggle);
-  elements.categoryList.append(realizationSummary);
-  const allButton = createElement("button", `category-button${!state.selectedCategory && !state.selectedItemKey ? " is-active" : ""}`);
-  allButton.type = "button";
-  allButton.dataset.category = "";
-  allButton.append(createElement("span", "category-swatch all-swatch"));
-  allButton.append(createElement("span", "category-name", "Všechny skupiny"));
-  allButton.append(createElement("span", "category-count", visibleCatalogItems.length));
-  elements.categoryList.append(allButton);
+  syncRealizationToggle();
   state.categories.forEach((category, index) => {
     const categoryItems = visibleCatalogItems.filter((item) =>
       item.category === category && itemMatchesSearch(item, searchQuery));
@@ -3981,7 +5571,7 @@ function renderCategories() {
       swatch.style.color = "#57817a";
     }
     button.append(swatch);
-    button.append(createElement("span", "category-name", category));
+    button.append(createElement("span", "category-name", formatCategoryLabel(category)));
     button.append(createElement("span", "category-count", categoryItems.length));
     const collapsed = state.collapsedCategories.has(category);
     const listId = `category-items-${index}`;
@@ -3992,7 +5582,7 @@ function renderCategories() {
     toggle.dataset.collapseCategory = category;
     toggle.setAttribute("aria-expanded", String(!collapsed));
     toggle.setAttribute("aria-controls", listId);
-    toggle.setAttribute("aria-label", `${collapsed ? "Rozbalit" : "Sbalit"} skupinu ${category}`);
+    toggle.setAttribute("aria-label", `${collapsed ? "Rozbalit" : "Sbalit"} skupinu ${formatCategoryLabel(category)}`);
     header.append(toggle);
     group.append(header);
     const items = createElement("div", "category-equipment-list");
@@ -4046,12 +5636,73 @@ function renderCategories() {
     group.append(items);
     elements.categoryList.append(group);
   });
+  const commercialGroup = renderCommercialCategory(searchQuery);
+  if (commercialGroup) elements.categoryList.append(commercialGroup);
+}
+
+/** Komerční vybavení ÚÚR nemá kartu ani cenu, proto v seznamu skupin stojí samostatně. */
+function renderCommercialCategory(searchQuery) {
+  const entries = (getUurContext()?.levels || []).flatMap((level) => level.checks)
+    .map(({ entry }) => ({ key: UUR_COMMERCIAL_PREFIX + entry.key, name: entry.name, kind: entry.commercial }))
+    .filter(({ key, name, kind }) => kind && name.toLocaleLowerCase("cs").includes(searchQuery)
+      && (!state.hideUnrealizedItems || Number(state.realizationSelections[key]) === 1));
+  if (!entries.length) return null;
+  const collapsed = state.collapsedCategories.has(UUR_COMMERCIAL_CATEGORY);
+  const listId = "category-items-commercial";
+  const group = createElement("section", "category-group category-group-commercial");
+  const button = createElement("button",
+    `category-button category-commercial${state.selectedCategory === UUR_COMMERCIAL_CATEGORY ? " is-active" : ""}`);
+  button.type = "button";
+  button.dataset.category = UUR_COMMERCIAL_CATEGORY;
+  button.append(createElement("span", "category-swatch", "K"),
+    createElement("span", "category-name", formatCategoryLabel(UUR_COMMERCIAL_CATEGORY)),
+    createElement("span", "category-count", entries.length));
+  const toggle = createElement("button", "collapse-button category-collapse-button");
+  toggle.type = "button";
+  toggle.dataset.collapseCategory = UUR_COMMERCIAL_CATEGORY;
+  toggle.setAttribute("aria-expanded", String(!collapsed));
+  toggle.setAttribute("aria-controls", listId);
+  toggle.setAttribute("aria-label", `${collapsed ? "Rozbalit" : "Sbalit"} skupinu ${formatCategoryLabel(UUR_COMMERCIAL_CATEGORY)}`);
+  const header = createElement("div", "category-group-header");
+  header.append(button, toggle);
+  const list = createElement("div", "category-equipment-list");
+  list.id = listId;
+  list.hidden = collapsed;
+  for (const { key, name } of entries) {
+    const selected = Number(state.realizationSelections[key]) === 1;
+    const label = createElement("label", "realization-select-label shape-letter-commercial");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = selected;
+    input.dataset.realizationItemKey = key;
+    input.setAttribute("aria-label", `${selected ? "Zrušit výběr" : "Vybrat"}: ${name}`);
+    label.append(input, createElement("span", "category-letter category-letter-commercial", "K"));
+    const open = createElement("button",
+      `category-equipment-button${selected ? " is-realization-selected" : ""}`, name);
+    open.type = "button";
+    open.dataset.category = UUR_COMMERCIAL_CATEGORY;
+    const row = createElement("div", "category-equipment-row");
+    row.append(label, open);
+    list.append(row);
+  }
+  group.append(header, list);
+  return group;
+}
+
+/** Vybrané komerční vybavení a zařízení bez ceny, která metodika pro toto místo skutečně uvádí. */
+function getSelectedCommercialEntries() {
+  if (!Object.keys(state.realizationSelections).some((key) => key.startsWith(UUR_COMMERCIAL_PREFIX)
+    && Number(state.realizationSelections[key]) === 1)) return [];
+  return (getUurContext()?.levels || []).flatMap((level) => level.checks.map((check) => ({ check, level })))
+    .filter(({ check: { entry } }) => (entry.commercial || !entry.items)
+      && Number(state.realizationSelections[UUR_COMMERCIAL_PREFIX + entry.key]) === 1)
+    .map(({ check, level }) => ({ key: UUR_COMMERCIAL_PREFIX + check.entry.key, entry: check.entry, check, level }));
 }
 
 function getRealizationPlan() {
   const isKindSelectionItem = (item) => hasRealizationKindSelections(item);
   const directItems = state.items.filter((item) =>
-    !HIDDEN_DUPLICATE_ITEM_IDS.has(item.id)
+    !isHiddenDuplicate(item)
     && !REMOVED_SOCIAL_SERVICE_ITEM_IDS.has(item.id)
     && !isKindSelectionItem(item)
       &&
@@ -4060,7 +5711,7 @@ function getRealizationPlan() {
       && (!isResidentParkingBaseItem(item)
         || item.key === getSelectedResidentParkingBaseItem()?.key));
   const selectedVariants = state.items.flatMap((item) => {
-    if (!isKindSelectionItem(item) || HIDDEN_DUPLICATE_ITEM_IDS.has(item.id)
+    if (!isKindSelectionItem(item) || isHiddenDuplicate(item)
       || REMOVED_SOCIAL_SERVICE_ITEM_IDS.has(item.id)
       || state.capacityEdits[item.key]?.satisfiesNearbyCapacity === true) return [];
     return getRealizationSelectionKinds(item)
@@ -4082,6 +5733,10 @@ function getRealizationPlan() {
       selectedKeys.add(key);
     }
   }
+  for (const { key } of getSelectedCommercialEntries()) {
+    directKeys.add(key);
+    selectedKeys.add(key);
+  }
   if (Number(state.realizationSelections[SPECIAL_BUILDING_PARKING_REALIZATION_KEY]) === 1
     && state.capacityEdits[SPECIAL_BUILDING_PARKING_REALIZATION_KEY]?.satisfiesNearbyCapacity !== true) {
     directKeys.add(SPECIAL_BUILDING_PARKING_REALIZATION_KEY);
@@ -4101,6 +5756,7 @@ function getRealizationSelectionKinds(item) {
     getRequirementItems([item], kind).length > 0);
 }
 
+const FOLLOW_GROUP_HINT = "Vybere celou skupinu. Když se po změně parametrů její obsah změní, výběr se upraví sám.";
 const REALIZATION_KIND_PRIORITY = ["review", "recommended", "legal"];
 
 function hasRealizationKindSelections(item) {
@@ -4108,6 +5764,23 @@ function hasRealizationKindSelections(item) {
   const selections = state.realizationKindSelections[item.key];
   return kinds.length > 1 && selections && typeof selections === "object"
     && kinds.some((kind) => Object.prototype.hasOwnProperty.call(selections, kind));
+}
+
+/** Hlavní zaškrtávátko výběru: prázdné vybere všechno, plné výběr zruší. */
+function syncRealizationToggle() {
+  const toggle = elements.realizationToggle;
+  const isSelected = isAnythingSelectedForRealization();
+  toggle.disabled = !state.items.length;
+  toggle.classList.toggle("is-selected", isSelected);
+  toggle.lastElementChild.textContent = isSelected ? "Zrušit výběr" : "Vybrat vše";
+  toggle.title = isSelected ? "Zruší výběr všech položek k realizaci ve všech metodách" : "Vybere k realizaci všechny položky ze všech metod";
+}
+
+function isAnythingSelectedForRealization() {
+  return Number(state.realizationSelections[SPECIAL_BUILDING_PARKING_REALIZATION_KEY]) === 1
+    || getSelectedCommercialEntries().length > 0
+    || state.items.some((item) => !HIDDEN_DUPLICATE_ITEM_IDS.has(item.id)
+      && hasAnyRealizationSelection(item));
 }
 
 function hasAnyRealizationSelection(item) {
@@ -4129,11 +5802,18 @@ function normalizeRealizationKindSelection(item) {
   }
 }
 
+/** Druhy požadavků položky, jejichž seznam je ve zvoleném režimu vidět. */
+function getVisibleRequirementKinds(item) {
+  return ["review", "recommended", "legal", "reserve", "infrastructure"].filter((kind) =>
+    !UserModes.isHidden(kind) && getRequirementItems([item], kind).length > 0);
+}
+
 function selectHighestAvailableRealizationKind(item) {
   const kinds = getRealizationSelectionKinds(item);
   if (kinds.length < 2) return false;
+  const visible = getVisibleRequirementKinds(item);
   const highestAvailable = REALIZATION_KIND_PRIORITY.find((kind) =>
-    kinds.includes(kind));
+    kinds.includes(kind) && (!visible.length || visible.includes(kind)));
   if (!highestAvailable) return false;
   state.realizationSelections[item.key] = 0;
   state.realizationKindSelections[item.key] = Object.fromEntries(
@@ -4223,10 +5903,13 @@ function syncRealizationSelectionControls(item) {
   const capacitySatisfied = isItemCapacitySatisfied(item);
   const standardInactive = isMmrRequirementInactive(item);
   const reserveUnavailable = false;
-  const selectionUnavailable = capacitySatisfied || reserveUnavailable;
   for (const control of document.querySelectorAll(
     `[data-realization-item-key="${CSS.escape(item.key)}"]`
   )) {
+    const { realizationKind } = control.dataset;
+    const controlSatisfied = control.closest(".uur-card") ? "uurDone" in control.dataset
+      : realizationKind ? isItemCapacitySatisfied(item, realizationKind) : capacitySatisfied;
+    const selectionUnavailable = controlSatisfied || reserveUnavailable;
     const controlSelected = control instanceof HTMLInputElement
       || !control.dataset.realizationKind
       ? selected
@@ -4248,7 +5931,7 @@ function syncRealizationSelectionControls(item) {
       ? item.socialAvailabilityStandard
         ? "Doporučený standard se na tento typ území nebo populační práh nevztahuje; položku lze přesto zvolit jako volitelnou realizaci."
         : getInactiveRecommendationText(item)
-      : capacitySatisfied
+      : controlSatisfied
         ? "Kapacita okolí je označena jako dostatečná."
         : reserveUnavailable
           ? "Rezerva je samostatně volitelná."
@@ -4288,16 +5971,14 @@ function toggleAllRealizations() {
     && item.id !== RESIDENT_PARKING_RECOMMENDED_ID
     && item.id !== RESIDENT_PARKING_RESERVE_ID
     && !isInfrastructureReserveItem(item));
-  const allSelected = selectableItems.length > 0
-    && selectableItems.every(hasAnyRealizationSelection)
-    && Number(state.realizationSelections[SPECIAL_BUILDING_PARKING_REALIZATION_KEY]) === 1;
-  const selectAll = !allSelected;
+  const selectAll = !isAnythingSelectedForRealization();
   const disclosureState = captureRequirementDisclosureState();
   const scrollTop = elements.categoryList.scrollTop;
   state.realizationKindSelections = {};
-  for (const item of selectableItems) state.realizationSelections[item.key] = selectAll ? 1 : 0;
+  const isOffered = (item) => getVisibleRequirementKinds(item).length > 0;
+  for (const item of selectableItems) state.realizationSelections[item.key] = selectAll && isOffered(item) ? 1 : 0;
   if (selectAll) {
-    for (const item of selectableItems) selectHighestAvailableRealizationKind(item);
+    for (const item of selectableItems.filter(isOffered)) selectHighestAvailableRealizationKind(item);
   }
   state.items.filter(isInfrastructureReserveItem)
     .forEach((item) => { state.realizationSelections[item.key] = 0; });
@@ -4307,13 +5988,33 @@ function toggleAllRealizations() {
       || candidate.id === RESIDENT_PARKING_RESERVE_ID)) {
     state.realizationSelections[item.key] = 0;
   }
+  if (selectAll) {
+    const parking = state.items.find(({ id }) =>
+      id === (UserModes.isHidden("recommended") ? RESIDENT_PARKING_ID : RESIDENT_PARKING_RECOMMENDED_ID));
+    if (parking) applyRealizationSelectionState(parking, true);
+    getRequirementItems(state.items, "reserve").filter((item) => isOffered(item) && getOverviewEntry(item, "reserve")?.cost > 0)
+      .forEach((item) => { state.realizationSelections[item.key] = 1; });
+  }
   state.realizationSelections[SPECIAL_BUILDING_PARKING_REALIZATION_KEY] = selectAll ? 1 : 0;
-  if (!selectAll) state.realizationStandardOverrides = {};
+  if (!selectAll) {
+    state.realizationStandardOverrides = {};
+    Object.keys(state.realizationSelections).filter((key) => key.startsWith(UUR_COMMERCIAL_PREFIX))
+      .forEach((key) => { delete state.realizationSelections[key]; });
+  } else {
+    getUurPlainCards().filter(({ status }) => status !== "done" && !UserModes.isHidden("uur"))
+      .forEach(({ key }) => { state.realizationSelections[key] = 1; });
+  }
   renderCategories();
+  state.realizationFollows = {};
   renderRequirements();
+  if (selectAll && !hasRequirementFilter()) {
+    for (const toggle of elements.requirementColumns.querySelectorAll(".requirement-section-title-toggle")) {
+      if (UserModes.isHidden(toggle.dataset.realizationSectionToggle.replace("uurCommercial", "uur"))) continue;
+      followRealizationScope(toggle.dataset.realizationSectionToggle);
+    }
+  }
   restoreRequirementDisclosureState(disclosureState);
   elements.categoryList.scrollTop = scrollTop;
-  elements.categoryList.querySelector("[data-realization-toggle-all]")?.focus({ preventScroll: true });
   saveScenario(false);
   updateScenarioStatus();
 }
@@ -4321,7 +6022,12 @@ function toggleAllRealizations() {
 function updateRealizationSelection(event) {
   const input = event.target.closest("[data-realization-item-key]");
   if (!input) return;
-  const item = state.items.find((candidate) => candidate.key === input.dataset.realizationItemKey);
+  const key = input.dataset.realizationItemKey;
+  if (key.startsWith(UUR_COMMERCIAL_PREFIX)) {
+    setBrnoRequirementSelection(key, input.checked);
+    return;
+  }
+  const item = state.items.find((candidate) => candidate.key === key);
   if (!item || input.disabled) return;
   setRealizationSelection(item, input.checked);
 }
@@ -4329,8 +6035,7 @@ function updateRealizationSelection(event) {
 function setSpecialParkingRealizationSelection(selected) {
   state.realizationSelections[SPECIAL_BUILDING_PARKING_REALIZATION_KEY] = selected ? 1 : 0;
   if (!selected) delete state.realizationStandardOverrides[SPECIAL_BUILDING_PARKING_REALIZATION_KEY];
-  const count = elements.categoryList.querySelector(".realization-summary strong");
-  if (count) count.textContent = `Přímo vybráno: ${getRealizationPlan().directKeys.size}`;
+  syncRealizationToggle();
   const disclosureState = captureRequirementDisclosureState();
   renderRequirements();
   restoreRequirementDisclosureState(disclosureState);
@@ -4339,14 +6044,17 @@ function setSpecialParkingRealizationSelection(selected) {
 }
 
 function setBrnoRequirementSelection(key, selected) {
-  if (!BRNO_REQUIREMENT_KEYS.has(key)) return;
+  if (!BRNO_REQUIREMENT_KEYS.has(key) && !key.startsWith(UUR_COMMERCIAL_PREFIX)) return;
   state.realizationSelections[key] = selected ? 1 : 0;
   if (!selected) delete state.realizationStandardOverrides[key];
   const disclosureState = captureRequirementDisclosureState();
   renderRequirements();
   restoreRequirementDisclosureState(disclosureState);
-  const count = elements.categoryList.querySelector(".realization-summary strong");
-  if (count) count.textContent = `Přímo vybráno: ${getRealizationPlan().directKeys.size}`;
+  if (key.startsWith(UUR_COMMERCIAL_PREFIX)) {
+    const { scrollTop } = elements.categoryList;
+    renderCategories();
+    elements.categoryList.scrollTop = scrollTop;
+  } else syncRealizationToggle();
   saveScenario();
   updateScenarioStatus();
 }
@@ -4359,12 +6067,11 @@ function setRealizationSelection(item, selected, kind = null) {
   if (!selected) delete state.realizationStandardOverrides[item.key];
   const changedItems = kindScoped
     ? [item] : applyRealizationSelectionState(item, selected);
+  // Výběr v seznamu skupin variantu neurčuje, proto platí nejvyšší jako u výběru všeho.
+  if (selected && !kind) selectHighestAvailableRealizationKind(item);
   changedItems.forEach((changedItem) => syncRealizationSelectionControls(changedItem));
   syncParkingReserveControls();
-  const count = elements.categoryList.querySelector(".realization-summary strong");
-  if (count) {
-    count.textContent = `Přímo vybráno: ${getRealizationPlan().directKeys.size}`;
-  }
+  syncRealizationToggle();
   if (state.hideUnrealizedItems) updateRequirementVisibility();
   const disclosureState = captureRequirementDisclosureState();
   renderRequirements();
@@ -4389,6 +6096,184 @@ function applyRealizationSelectionState(item, selected) {
   return changedItems;
 }
 
+/**
+ * Vyšší standard přebírá nižší, proto se s ním vyberou i položky, které vyšší
+ * variantu nemají. Vrací počet přidaných.
+ */
+function selectLowerStandardItems(kinds, matches = () => true) {
+  let count = 0;
+  for (const kind of kinds) {
+    for (const item of getRequirementItems(state.items, kind)) {
+      if (isHiddenDuplicate(item) || isItemCapacitySatisfied(item, kind) || !matches(item.category)
+        || kind === "recommended" && isMmrRequirementInactive(item)
+        || OVERVIEW_SKIPPED_ITEM_IDS.has(item.id) || hasAnyRealizationSelection(item)
+        || isResidentParkingBaseItem(item) && getSelectedResidentParkingBaseItem()) continue;
+      if (!applyRequirementRealizationSelectionState(item, kind, true)) {
+        applyRealizationSelectionState(item, true);
+      }
+      count += 1;
+    }
+  }
+  const parkingKey = SPECIAL_BUILDING_PARKING_REALIZATION_KEY;
+  if (matches(PARKING_CATEGORY) && Number(state.realizationSelections[parkingKey]) !== 1
+    && getSpecialBuildingParkingEstimate()?.stalls > 0
+    && state.capacityEdits[parkingKey]?.satisfiesNearbyCapacity !== true) {
+    state.realizationSelections[parkingKey] = 1;
+    count += 1;
+  }
+  return count;
+}
+
+/** Vybere nebo zruší to, co představuje jedno tlačítko v seznamu. Nic nepřekresluje. */
+function applyRealizationControl({ dataset: { realizationItemKey: key, realizationKind: kind } }, selected) {
+  if (!selected) delete state.realizationStandardOverrides[key];
+  const item = state.items.find((candidate) => candidate.key === key);
+  if (!item) {
+    if (key === SPECIAL_BUILDING_PARKING_REALIZATION_KEY || BRNO_REQUIREMENT_KEYS.has(key)
+      || key.startsWith(UUR_COMMERCIAL_PREFIX)) state.realizationSelections[key] = selected ? 1 : 0;
+    return [];
+  }
+  if (kind && applyRequirementRealizationSelectionState(item, kind, selected)) return [item];
+  delete state.realizationKindSelections[item.key];
+  return applyRealizationSelectionState(item, selected);
+}
+
+/* ---- Celá vybraná skupina drží krok s parametry: nové položky přidá, zmizelé odebere. ---- */
+let isFollowingGroups = false;
+let followedParameters = "";
+
+function getFollowedScope(id) {
+  const [list, group] = id.split("|");
+  const column = elements.requirementColumns.querySelector(`[data-realization-section-toggle="${list}"]`)
+    ?.closest(".requirement-column");
+  return group === undefined ? column?.querySelector(".requirement-list")
+    : [...column?.querySelectorAll("[data-realization-group-toggle]") || []]
+      .find((toggle) => toggle.dataset.realizationGroupToggle === group)?.closest(".requirement-topic-group");
+}
+
+function getScopeId(scope) {
+  const list = scope.closest(".requirement-column").querySelector("[data-realization-section-toggle]")
+    .dataset.realizationSectionToggle;
+  const group = scope.matches(".requirement-topic-group")
+    ? scope.querySelector("[data-realization-group-toggle]").dataset.realizationGroupToggle : null;
+  return group === null ? list : `${list}|${group}`;
+}
+
+/** Co ve skupině zbývá zajistit. Splněná položka má tlačítko vypnuté a do skupiny se nepočítá. */
+function getScopeControls(id) {
+  const controls = new Map();
+  for (const control of getFollowedScope(id)?.querySelectorAll("button[data-realization-item-key]:not(:disabled)") || []) {
+    const key = control.dataset.realizationItemKey;
+    if (!controls.has(key) && !control.closest(".uur-card.is-capacity-satisfied")) controls.set(key, control);
+  }
+  return controls;
+}
+
+function isRealizationKeySelected(key) {
+  const item = state.items.find((candidate) => candidate.key === key);
+  return item ? hasAnyRealizationSelection(item) : Number(state.realizationSelections[key]) === 1;
+}
+
+function hasRequirementFilter() {
+  return Boolean(state.selectedCategory || state.selectedItemKey || state.search || state.hideUnrealizedItems);
+}
+
+/** Zapamatuje si, co v celé skupině teď je. Skupina bez výběru se přestane sledovat. */
+function followRealizationScope(id) {
+  const keys = [...getScopeControls(id).keys()];
+  const selected = keys.filter(isRealizationKeySelected);
+  if (selected.length) state.realizationFollows[id] = { known: keys, selected };
+  else delete state.realizationFollows[id];
+}
+
+/** Spojí sledování s tím, co uživatel právě vybral nebo zrušil celým tlačítkem. */
+function updateFollowedScopes(ids, selected) {
+  // S hledáním nebo u jedné položky není vidět celá skupina, proto ji nejde sledovat.
+  const isWhole = !state.search && !state.selectedItemKey && !state.hideUnrealizedItems;
+  for (const scopeId of ids) {
+    const [list, group = state.selectedCategory || undefined] = scopeId.split("|");
+    const id = group === undefined ? list : `${list}|${group}`;
+    if (selected) {
+      if (isWhole) followRealizationScope(id);
+      continue;
+    }
+    if (group !== undefined && state.realizationFollows[list]) {
+      delete state.realizationFollows[list];
+      for (const toggle of getFollowedScope(list).querySelectorAll("[data-realization-group-toggle]")) {
+        followRealizationScope(`${list}|${toggle.dataset.realizationGroupToggle}`);
+      }
+    }
+    for (const followed of Object.keys(state.realizationFollows)) {
+      if (followed === id || followed.startsWith(`${id}|`)) delete state.realizationFollows[followed];
+    }
+  }
+}
+
+/** Srovná vybrané skupiny s právě vykresleným seznamem. Vrací počet přidaných a odebraných. */
+function syncFollowedScopes() {
+  const follows = Object.entries(state.realizationFollows);
+  const present = new Map(follows.map(([id]) => [id, getScopeControls(id)]));
+  let added = 0;
+  let removed = 0;
+  for (const [id, follow] of follows) {
+    const controls = present.get(id);
+    const picked = new Set(follow.selected);
+    const gone = follow.known.filter((key) => !controls.has(key));
+    for (const key of gone.filter((candidate) => picked.has(candidate))) {
+      picked.delete(key);
+      const isElsewhere = follows.some(([other, { selected }]) =>
+        other !== id && selected.includes(key) && present.get(other).has(key));
+      if (isElsewhere || !isRealizationKeySelected(key)) continue;
+      applyRealizationControl({ dataset: { realizationItemKey: key } }, false);
+      removed += 1;
+    }
+    const known = new Set(follow.known.filter((key) => controls.has(key)));
+    for (const [key, control] of controls) {
+      if (known.has(key)) continue;
+      known.add(key);
+      if (!isRealizationKeySelected(key)) {
+        applyRealizationControl(control, true);
+        added += 1;
+      }
+      picked.add(key);
+    }
+    state.realizationFollows[id] = { known: [...known], selected: [...picked] };
+  }
+  return { added, removed };
+}
+
+/** Po každém překreslení; se zapnutým filtrem si na chvíli vykreslí celé seznamy. */
+function followRealizationGroups() {
+  if (isFollowingGroups || !Object.keys(state.realizationFollows).length) return;
+  const parameters = JSON.stringify([state.demandMode, state.primaryValues, state.secondaryValues,
+    state.demographicForecastShares, state.commercial, state.settlement?.date, state.items.length]);
+  const isFiltered = hasRequirementFilter();
+  if (isFiltered && parameters === followedParameters) return;
+  followedParameters = parameters;
+  isFollowingGroups = true;
+  const filter = { selectedCategory: state.selectedCategory, selectedItemKey: state.selectedItemKey,
+    search: state.search, hideUnrealizedItems: state.hideUnrealizedItems };
+  try {
+    if (isFiltered) {
+      Object.assign(state, { selectedCategory: "", selectedItemKey: "", search: "", hideUnrealizedItems: false });
+      renderRequirements();
+    }
+    const { added, removed } = syncFollowedScopes();
+    Object.assign(state, filter);
+    if (added || removed) renderCategories();
+    if (added || removed || isFiltered) renderRequirements();
+    if (added || removed) {
+      const parts = [added && `${added === 1 ? "přibyla" : "přibylo"} ${formatNumber(added)} ${czechCountUnit(added, "položka", "položky", "položek")}`,
+        removed && `${removed === 1 ? "ubyla" : "ubylo"} ${formatNumber(removed)}`].filter(Boolean);
+      showNotice(`Vybrané skupiny se upravily podle nových parametrů: ${parts.join(", ")}.`);
+      saveScenario(false);
+    }
+  } finally {
+    Object.assign(state, filter);
+    isFollowingGroups = false;
+  }
+}
+
 function toggleRealizationScope(scope) {
   const controls = [...scope.querySelectorAll("button[data-realization-item-key]")]
     .filter((control) => !control.disabled);
@@ -4399,37 +6284,50 @@ function toggleRealizationScope(scope) {
     control.getAttribute("aria-pressed") === "true");
   const disclosureState = captureRequirementDisclosureState();
   const changedItems = new Map();
-  for (const control of uniqueControls) {
-    const key = control.dataset.realizationItemKey;
-    if (!selected) delete state.realizationStandardOverrides[key];
-    if (key === SPECIAL_BUILDING_PARKING_REALIZATION_KEY) {
-      state.realizationSelections[key] = selected ? 1 : 0;
-      continue;
+  // Obchody a služby podle ÚÚR mají vlastní seznam a vybírají se jen v něm; plán je finančně neřeší.
+  const commercialControls = [];
+  for (const control of [...uniqueControls, ...commercialControls]) {
+    applyRealizationControl(control, selected).forEach((item) => changedItems.set(item.key, item));
+  }
+  const column = scope.closest(".requirement-column");
+  if (selected && column?.querySelector("#legal-list")) {
+    const covered = scope.querySelectorAll(".requirement-card.is-capacity-satisfied").length;
+    if (covered) {
+      const count = uniqueControls.length;
+      showNotice(`${formatNumber(count)} ${czechCountUnit(count, "povinná položka je vybraná", "povinné položky jsou vybrané", "povinných položek je vybraných")} k realizaci. ${formatNumber(covered)} ${czechCountUnit(covered, "další už kryje", "další už kryje", "dalších už kryje")} okolí, proto ${covered === 1 ? "má" : "mají"} fajfku a nic se za ${covered === 1 ? "ni" : "ně"} neplatí.`);
     }
-    if (BRNO_REQUIREMENT_KEYS.has(key)) {
-      state.realizationSelections[key] = selected ? 1 : 0;
-      continue;
-    }
-    const item = state.items.find((candidate) => candidate.key === key);
-    if (!item) continue;
-    if (control.dataset.realizationKind
-      && applyRequirementRealizationSelectionState(
-        item, control.dataset.realizationKind, selected
-      )) {
-      changedItems.set(item.key, item);
-      continue;
-    }
-    delete state.realizationKindSelections[item.key];
-    for (const changedItem of applyRealizationSelectionState(item, selected)) {
-      changedItems.set(changedItem.key, changedItem);
+  }
+  const lowerStandards = column?.querySelector("#recommended-list") ? ["legal"]
+    : column?.querySelector("#review-list") ? ["recommended", "legal"] : [];
+  if (selected && !state.selectedItemKey && lowerStandards.length) {
+    const groupCategories = scope === column ? null : new Set(uniqueControls.map((control) =>
+      state.items.find(({ key }) => key === control.dataset.realizationItemKey)?.category));
+    const count = selectLowerStandardItems(lowerStandards, (category) => groupCategories
+      ? groupCategories.has(category)
+      : !state.selectedCategory || state.selectedCategory === category);
+    if (count) {
+      showNotice(`${lowerStandards.length > 1 ? "Nadstandard zahrnuje i metodiku MMR a zákonné povinnosti" : "Standard MMR zahrnuje i zákonné povinnosti"}, proto se s ním ${count === 1 ? "vybrala" : "vybralo"} ještě ${formatNumber(count)} ${czechCountUnit(count, "položka", "položky", "položek")}.`);
+      renderCategories();
     }
   }
   changedItems.forEach((item) => syncRealizationSelectionControls(item));
   syncParkingReserveControls();
-  const count = elements.categoryList.querySelector(".realization-summary strong");
-  if (count) count.textContent = `Přímo vybráno: ${getRealizationPlan().directKeys.size}`;
+  if (scope.closest(".uur-column")) {
+    const { scrollTop } = elements.categoryList;
+    renderCategories();
+    elements.categoryList.scrollTop = scrollTop;
+  } else syncRealizationToggle();
+  const scopeIds = [getScopeId(scope), ...(commercialControls.length ? ["uurCommercial"] : [])];
+  // Vyšší standard vybírá i nižší, proto se s ním sleduje i stejná část nižšího seznamu.
+  if (selected) scopeIds.push(...lowerStandards.map((list) => [list, ...scopeIds[0].split("|").slice(1)].join("|")));
+  isFollowingGroups = true;
   renderRequirements();
+  isFollowingGroups = false;
+  updateFollowedScopes(scopeIds, selected);
   restoreRequirementDisclosureState(disclosureState);
+  if (selected && commercialControls.length) {
+    showNotice("Metodika ÚÚR zahrnuje i komerční vybavení, proto se vybralo s ní.");
+  }
   saveScenario();
   updateScenarioStatus();
 }
@@ -4477,11 +6375,70 @@ function getUserOverrideAuditSummary(override, unit) {
   return `Výchozí model: ${formatNumber(override.baselineQuantity)} ${text(unit, "jednotek")}. Aktivní uživatelský přepis se automatickou změnou počtu obyvatel nemění. Poslední změna ${timestamp}${auditContext ? ` (${auditContext})` : ""}: ${formatNumber(latest.previousQuantity)} → ${formatNumber(latest.quantity)} ${text(unit, "jednotek")}.`;
 }
 
+/** Dosah jednoho místa v hektarech a nejmenší počet obyvatel obce podle vzorců pracovního sešitu. */
+const LIVE_MODEL_COUNTS = {
+  VYB_03C: { hectares: 46.47, hectaresD: 185.89, unit: "hřišť" },
+  VYB_13A: { hectares: 30, residents: 1500, unit: "prodejen" },
+  VYB_18B: { hectares: 4.18, unit: "hnízd" },
+  VYB_10B_2: { residents: 1500, unit: "knihoven" },
+  // Práh z podmínek karty (MMR: typ území A/B); menší obci stačí společenský sál.
+  VYB_10B_3: { residents: 30000, territories: ["A", "B"], unit: "divadel" },
+  VYB_12: { residents: 2000, unit: "poboček" }
+};
+const PUPILS_PER_GYM = 540;
+
+/**
+ * Sešit má tyhle počty spočítané pro své vzorové území. Tady se stejný vzorec
+ * počítá znovu pro zadané území, jinak by karta na změnu vstupů nereagovala.
+ */
+function getLiveModelCount(item) {
+  if (item.id === "VYB_04") {
+    const pupils = ["VYB_02A", "VYB_02B"].reduce((sum, id) => {
+      const school = state.items.find((candidate) => candidate.id === id);
+      const needed = school ? numericOrNull(adjustedResult(school, "recommended").remaining) : null;
+      return needed === null || sum === null ? null : sum + needed;
+    }, 0);
+    if (pupils === null) return null;
+    const count = Math.ceil(pupils / PUPILS_PER_GYM);
+    return { count, text: `Počet tělocvičen = zaokrouhlení nahoru (${formatNumber(pupils)} nových žáků obou stupňů ZŠ ÷ ${formatNumber(PUPILS_PER_GYM)} žáků na jednu halu) = ${formatNumber(count)}. Jedna hala stačí asi pro 18 tříd (odhad aplikace, ne norma).` };
+  }
+  if (item.id === "VYB_15A_2") {
+    const service = state.items.find((candidate) => candidate.id === "VYB_06B");
+    if (!service) return null;
+    const facility = getSpecialParkingFacility(service);
+    if (facility.isMissing) return null;
+    const units = facility.parts.map((part) =>
+      `${formatNumber(part.units ?? 0)} ${part.unit} ÷ ${formatNumber(part.perStall)}`).join(" + ");
+    return { count: facility.stalls, text: `Stání pro ${facility.name} = ${units} = ${formatNumber(facility.stalls)} stání (vyhláška č. 146/2024 Sb., příloha č. 1).` };
+  }
+  const rule = LIVE_MODEL_COUNTS[item.id];
+  if (!rule) return null;
+  const residents = numericOrNull(derivedValues().O_uzemi_cil);
+  if (rule.residents && residents === null) return null;
+  if (rule.residents && residents < rule.residents) {
+    return { count: 0, text: `Návrhový počet = 0 ${rule.unit}: obec má po záměru ${formatNumber(residents)} obyvatel, model ji navrhuje od ${formatNumber(rule.residents)}.` };
+  }
+  if (rule.territories && !rule.territories.includes(getResidentParkingTerritoryType())) {
+    return { count: 0, text: `Návrhový počet = 0 ${rule.unit}: model je navrhuje jen v území typu ${rule.territories.join(" nebo ")}.` };
+  }
+  if (!rule.hectares) {
+    return { count: 1, text: `Návrhový počet = 1: obec má po záměru ${formatNumber(residents)} obyvatel, model zařízení navrhuje od ${formatNumber(rule.residents)}.` };
+  }
+  const area = numericOrNull(getPrimary("S_uzemi"));
+  if (!(area > 0)) return null;
+  const hectares = rule.hectaresD && getResidentParkingTerritoryType() === "D" ? rule.hectaresD : rule.hectares;
+  const count = Math.max(1, Math.ceil(area / hectares));
+  return { count, text: `Návrhový počet = zaokrouhlení nahoru (${formatNumber(area)} ha území ÷ ${formatNumber(hectares)} ha v dosahu jednoho místa) = ${formatNumber(count)} ${rule.unit}. Jde o odhad podle plochy, ne o povinný počet.` };
+}
+
 function getPlannedQuantity(item, kind = "", applyUserOverride = true) {
   const override = state.overrides[item.key];
   if (applyUserOverride && hasActiveUserOverride(override)) return override.quantity;
   if (kind === "recommended" && MMR_SCHOOL_RECOMMENDED_ITEM_IDS.has(item.id)) {
     return getMmrSchoolRecommendation(item)?.requiredCapacity ?? null;
+  }
+  if (SCHOOL_CAPACITY_ITEM_IDS.has(item.id) && kind !== "recommended") {
+    return getCurrentModelDemand(item);
   }
   if (isResidentParkingItem(item)) {
     const legal = getResidentParkingLegalEstimate(item);
@@ -4497,26 +6454,87 @@ function getPlannedQuantity(item, kind = "", applyUserOverride = true) {
       return kind === "recommended" ? recommended?.reserveStalls ?? null : null;
     }
   }
+  if (DEDICATED_PARKING_IDS.has(item.id)) {
+    const split = getRecommendedParkingSplit();
+    return item.id === "VYB_15A_3" ? split.short : split.long;
+  }
   if (kind === "recommended" && isMmrWasteYard(item)) {
     return getSpatialPointRequirement(item, kind) ?? item.modelProposed;
   }
   const standardTarget = getAppliedStandardTarget(item);
-  const planned = standardTarget !== null ? standardTarget : item.proposed;
+  const planned = standardTarget !== null ? standardTarget
+    : getLiveModelCount(item)?.count ?? item.proposed;
   if (kind !== "recommended" || !hasSpatialPointFloor(item)) return planned;
   const spatialCount = getSpatialPointRequirement(item, kind);
   if (!Number.isFinite(spatialCount)) return planned;
   const capacityPerPoint = getSpatialCapacityPerPoint(item);
   const spatialFloor = capacityPerPoint === null ? null : capacityPerPoint * spatialCount;
   if (!Number.isFinite(spatialFloor)) return planned;
+  if (REACH_COUNT_ITEM_IDS.has(item.id) && standardTarget === null) return spatialFloor;
   return planned === null || planned === undefined
     ? spatialFloor : Math.max(planned, spatialFloor);
+}
+
+function getCurrentModelDemandCalculation(item) {
+  if (numericOrNull(item.demand) === 0) return null;
+  const calculation = item.sourceFormulas?.demand?.calculation;
+  if (!calculation) return null;
+  const getOperandValue = (operand) => {
+    if (operand.label === "Počet obyvatel řešeného území (záměru)") {
+      return getDemographicAdjustedPopulation(getPrimary("O_celk"),
+        getItemDemographicAgeBand(item));
+    }
+    if (operand.label === "Navrhovaný počet bytových jednotek v záměru") {
+      return numericOrNull(derivedValues().BJ_pocet);
+    }
+    if (operand.label === "Kapacita K (dětí/žáků)" && item.id === "VYB_04") {
+      const schoolId = calculation.left === operand ? "VYB_02A" : "VYB_02B";
+      const school = state.items.find((candidate) => candidate.id === schoolId);
+      return school ? getCurrentModelDemand(school) : null;
+    }
+    return numericOrNull(operand.value);
+  };
+  const leftValue = getOperandValue(calculation.left);
+  const rightValue = getOperandValue(calculation.right);
+  if (leftValue === null || rightValue === null) return null;
+  const exactValue = calculation.operator === "*" ? leftValue * rightValue
+    : calculation.operator === "/" ? rightValue === 0 ? null : leftValue / rightValue
+      : calculation.operator === "+" ? leftValue + rightValue
+        : calculation.operator === "-" ? leftValue - rightValue : null;
+  if (exactValue === null || !Number.isFinite(exactValue)) return null;
+  const value = calculation.roundingMode === "up" ? Math.ceil(exactValue)
+    : calculation.roundingMode === "nearest" ? Math.round(exactValue)
+      : exactValue;
+  return {
+    ...calculation,
+    left: { ...calculation.left, value: leftValue, displayValue: leftValue },
+    right: { ...calculation.right, value: rightValue, displayValue: rightValue },
+    value
+  };
+}
+
+function getCurrentModelDemand(item) {
+  if (item.id === "VYB_15A_2") return getLiveModelCount(item)?.count ?? numericOrNull(item.demand);
+  const calculation = getCurrentModelDemandCalculation(item);
+  return calculation ? calculation.value : numericOrNull(item.demand);
 }
 
 function getSpatialPointRequirement(item, kind = "recommended") {
   if (kind !== "recommended" || !hasSpatialPointFloor(item)) return null;
   const count = calculateSpatialEstimate(item)?.count;
-  return Number.isFinite(count)
-    ? Math.ceil(Math.max(0, item.modelProposed ?? 0, count)) : null;
+  if (!Number.isFinite(count)) return null;
+  // Počet ze sešitu platí pro jiné území; místa určuje jen skutečný dosah.
+  return REACH_COUNT_ITEM_IDS.has(item.id)
+    ? count : Math.ceil(Math.max(0, item.modelProposed ?? 0, count));
+}
+
+/** V poliklinice má každá skupina specialistů celé ambulance, samostatně se počítá jen podíl úvazků. */
+function getPolyclinicPart(clinic, variant) {
+  const estimate = getTargetedPlanEstimate(clinic, variant === "recommended");
+  if (AMBULATORY_SPECIALIST_ITEM_IDS.has(clinic.id) && estimate?.doctors) {
+    return getTargetedFacilityPlan(clinic, estimate.doctors.facilities);
+  }
+  return estimate?.facilityPlan ?? null;
 }
 
 function getNetworkFacilityCount(item, kind) {
@@ -4524,10 +6542,11 @@ function getNetworkFacilityCount(item, kind) {
   if (MMR_SCHOOL_RECOMMENDED_ITEM_IDS.has(item.id)) {
     const recommendation = getMmrSchoolRecommendation(item);
     return recommendation?.spatialCapacityFloor > 0
-      && recommendation.spatialPointCount > 1
-      ? recommendation.spatialPointCount : null;
+      && recommendation.minimumFacilityCount > 1
+      ? recommendation.minimumFacilityCount : null;
   }
   if (!hasSpatialPointFloor(item) || isMmrWasteYard(item)) return null;
+  if (item.id === "VYB_04B") return getProjectPlanningEstimate(item, kind)?.parkCount ?? null;
   const count = calculateSpatialEstimate(item)?.count;
   return Number.isFinite(count) && count > 1 ? count : null;
 }
@@ -4554,7 +6573,7 @@ function formatRequirementSummaryAmount(item, quantity) {
   }[item.id];
   const unit = unitForms
     ? czechCountUnit(quantity, ...unitForms)
-    : getRequirementSummaryUnit(item);
+    : declineUnit(quantity, getRequirementSummaryUnit(item));
   return `${formatNumber(quantity, 2)} ${text(unit, "")}`;
 }
 
@@ -4623,6 +6642,7 @@ function getResidentParkingLegalEstimate(item) {
     accessibleShare,
     accessibleQualified,
     buyoutShare,
+    effectiveOrdinaryArea,
     ordinaryStalls,
     affordableRentalStalls,
     minimumFactor,
@@ -4706,8 +6726,8 @@ function renderApplicabilityConditions(item, kind) {
   const localPopulation = numericOrNull(derived.O_uzemi_cil);
   const projectPopulation = numericOrNull(derived.O_uzemi_cil);
   const catchmentPopulation = numericOrNull(derived.O_prah);
-  const areaCode = getSecondary("Plocha pro odhad dostupnosti") || "S_zastav";
-  const areaHa = numericOrNull(getPrimary(areaCode));
+  const areaCode = getAccessAreaCode();
+  const areaHa = getAccessAreaHa();
   const populationDensity = projectPopulation !== null && areaHa > 0
     ? projectPopulation / areaHa : null;
   const groups = [];
@@ -5004,7 +7024,7 @@ function renderApplicabilityConditions(item, kind) {
             ? [{ label: "Dlouhodobé parkování (nad 2 h)", detail: "pěšky nejvýše 300 m od vstupu", active: true }]
             : item.id === "VYB_15B_1"
               ? [{ label: "Parkoviště P + R", detail: "pěšky nejvýše 300 m od nástupiště veřejné hromadné dopravy", active: true }]
-              : [{ label: "PARKOVIŠTĚ B + R", detail: "pěšky nejvýše 100 m od nástupiště VHD", active: true }];
+              : [{ label: "Parkoviště B + R", detail: "pěšky nejvýše 100 m od nástupiště VHD", active: true }];
     groups.push({
       title: "Dostupnost parkování dle MMR",
       showAllTiles: true,
@@ -5022,7 +7042,7 @@ function renderApplicabilityConditions(item, kind) {
       ]
     });
   }
-  if (["VYB_10B_1", "VYB_10B_3"].includes(item.id)) {
+  if (item.id === "VYB_10B_1") {
     hasKnownConditions = true;
     groups.push({
       title: "Dostupnost víceúčelového sálu",
@@ -5038,7 +7058,7 @@ function renderApplicabilityConditions(item, kind) {
       title: "Dostupnost divadla",
       showAllTiles: true,
       tiles: [
-        { label: "Víceúčelový sál: obec nad 1 000 obyvateli", detail: "sídelně-strukturální přítomnost v obci", active: localPopulation !== null && localPopulation > 1000 },
+        { label: "Menší obce", detail: "stačí víceúčelový sál, ten je samostatnou položkou", active: localPopulation !== null && localPopulation <= 30000 },
         { label: "Typy A/B nad 30 000 obyvateli", detail: "sídelně-strukturální přítomnost v obci", active: ["A", "B"].includes(territory) && localPopulation !== null && localPopulation > 30000 }
       ]
     });
@@ -5245,39 +7265,648 @@ function getRecommendedIncrease(item) {
 }
 
 function getStandardBaseQuantity(item) {
-  return numericOrNull(usesDemandBasedCapacity(item) ? item.demand : item.proposed);
+  return numericOrNull(usesDemandBasedCapacity(item)
+    ? getCurrentModelDemand(item) : item.proposed);
 }
 
 function isWholeNumberUnit(unit) {
   return /(dět|žák|lůž|bytů|stání|míst|zařízen|škola|osob|tříd|objekt|stanic)/i.test(String(unit ?? ""));
 }
 
-function getReserveLimit() {
-  const value = numericOrNull(getSecondary("MAX_REZERVA"));
-  return value === null ? 0.5 : Math.min(1, Math.max(0, value));
+const CAPACITY_MODES = {
+  growth: { label: "Nový development", limitCode: "MAX_REZERVA", defaultLimit: 0.5 },
+  analysis: { label: "Současné území", limitCode: "MAX_REZERVA_ANALYZA", defaultLimit: 1 }
+};
+const CAPACITY_AVERAGES = window.CapacityAverages;
+
+function normalizeCapacityProfile(value) {
+  return Object.hasOwn(CAPACITY_AVERAGES.AREAS, value ?? "") ? value : "own";
+}
+
+/** Odkud se berou podíly. Současní obyvatelé kapacitu už využívají, proto u nich průměr neplatí. */
+function getCapacityProfile(mode = getDemandMode()) {
+  return mode === "growth" ? state.capacityProfile : "own";
+}
+
+/** Průměrná volná kapacita položky podle zvoleného území, nebo null. */
+function getCapacityAverage(item, profile = getCapacityProfile()) {
+  return profile === "own" || !item ? null : CAPACITY_AVERAGES.find(profile, item.id);
+}
+
+function normalizeCapacityLimits(saved) {
+  const limits = { growth: {}, analysis: {} };
+  for (const mode of Object.keys(limits)) {
+    for (const [key, value] of Object.entries(saved?.[mode] || {})) {
+      const limit = numericOrNull(value);
+      if (limit !== null && limit >= 0 && limit <= 1) limits[mode][key] = limit;
+    }
+  }
+  return limits;
+}
+
+// Zákonná, doporučená a dlouhodobá rezidentní stání jsou různé pohledy na stejná
+// parkovací místa, proto sdílejí jednu zjištěnou kapacitu i jeden limit.
+function getCapacityPoolKey(item) {
+  if (!item) return "";
+  if (item.id === RESIDENT_PARKING_RESERVE_ID) return item.key;
+  if (isResidentParkingItem(item) || item.id === "VYB_15A_4") {
+    return state.items.find((candidate) => candidate.id === RESIDENT_PARKING_ID)?.key ?? item.key;
+  }
+  return item.key;
+}
+
+function getCommonReserveLimit(mode = getDemandMode()) {
+  const value = numericOrNull(state.secondaryValues[CAPACITY_MODES[mode].limitCode]);
+  return value === null ? CAPACITY_MODES[mode].defaultLimit : Math.min(1, Math.max(0, value));
+}
+
+function getOwnReserveLimit(item, mode = getDemandMode()) {
+  if (getCapacityProfile(mode) !== "own") return null;
+  return numericOrNull(state.capacityLimits[mode]?.[getCapacityPoolKey(item)]);
+}
+
+function getReserveLimit(item, mode = getDemandMode()) {
+  return getCapacityAverage(item, getCapacityProfile(mode))?.free
+    ?? getOwnReserveLimit(item, mode) ?? getCommonReserveLimit(mode);
+}
+
+/** Ruční změna průměru z něj udělá vlastní hodnoty, ostatní čísla zůstanou. */
+function adoptCapacityProfile(mode = getDemandMode()) {
+  const profile = getCapacityProfile(mode);
+  if (profile === "own") return;
+  state.capacityLimits[mode] = Object.fromEntries(getCapacityLimitItems()
+    .map(({ item }) => [getCapacityPoolKey(item), getCapacityAverage(item, profile)?.free])
+    .filter(([, limit]) => limit !== undefined));
+  state.capacityProfile = "own";
+}
+
+function setOwnReserveLimit(item, limit, mode = getDemandMode()) {
+  adoptCapacityProfile(mode);
+  const limits = state.capacityLimits[mode];
+  const key = getCapacityPoolKey(item);
+  if (limit === null) delete limits[key];
+  else limits[key] = Math.min(1, Math.max(0, limit));
+}
+
+function getFoundCapacity(item) {
+  const quantity = numericOrNull(getCapacityEdit(item).quantity);
+  return quantity !== null && quantity >= 0 ? quantity : null;
 }
 
 function getAllowedCapacityUse(item, available, demand) {
-  const allowed = Math.min(available * getReserveLimit(), demand);
-  const unit = String(getStandardComparisonUnit(item) ?? "").toLocaleLowerCase("cs");
-  return /(dět|žák|lůž|bytů|stání|míst|zařízen|škola|osob)/.test(unit)
-    ? Math.floor(allowed)
-    : allowed;
+  const allowed = Math.min(available * getReserveLimit(item), demand);
+  return Number.isInteger(demand) ? Math.floor(allowed + 1e-9) : allowed;
+}
+
+function getReachPlaceCount(item) {
+  return REACH_COUNT_ITEM_IDS.has(item.id) || item.id === "VYB_04B"
+    ? getExistingPlaces(item).length : 0;
+}
+
+// Jediné místo, kde se od potřeby odečítá okolí: nejvýše limit × zjištěná kapacita.
+function creditNearbyCapacity(item, need, { found = getFoundCapacity(item), accessible = true, satisfied = false } = {}) {
+  const limit = getReserveLimit(item);
+  if (need === null || need === undefined || !Number.isFinite(need)) {
+    return { need: null, found, limit, applied: 0, remaining: null, accessible, satisfied };
+  }
+  // U docházkových zařízení rozhoduje dosah: započte se každé místo, které už stojí.
+  const places = getReachPlaceCount(item);
+  const applied = satisfied ? need
+    : !accessible ? 0 : places ? Math.min(places, need)
+      : found === null ? 0 : Math.max(0, getAllowedCapacityUse(item, found, need));
+  return { need, found: places ? Math.max(found ?? 0, places) : found, limit: places ? 1 : limit, applied, remaining: Math.max(0, need - applied),
+    accessible, satisfied, byReach: places > 0 };
+}
+
+// Stanice se započítávají po celých stanicích, návrh se ale počítá ve vozidlech.
+function stationCredit(credit) {
+  return { ...credit, keepsFacilityNeed: true };
+}
+
+function getCapacityBalanceEquation(balance, unit) {
+  if (!balance || balance.need === null) return "";
+  if (balance.satisfied) return "Uživatel potvrdil, že kapacita v okolí potřebu pokrývá; zbývá 0.";
+  if (balance.found === null) return "Kapacita v okolí není zadaná, proto se nic neodečítá.";
+  if (balance.byReach) {
+    return `Zařízení v území už stojí ${formatNumber(balance.applied)}. Domy v jejich dosahu jsou obsloužené, proto zbývá ${formatNumber(balance.need)} − ${formatNumber(balance.applied)} = ${formatNumber(balance.remaining)} ${text(unit, "")} pro domy mimo dosah.`;
+  }
+  if (!balance.accessible) return "Zjištěná kapacita se neodečítá, protože ověřená dostupnost nevyhovuje.";
+  return `Započteno z okolí = nejvýše ${formatNumber(balance.limit * 100)} % z ${formatNumber(balance.found)} ${text(unit, "")}, jen do výše potřeby = ${formatNumber(balance.applied)}; zbývá ${formatNumber(balance.need)} − ${formatNumber(balance.applied)} = ${formatNumber(balance.remaining)} ${text(unit, "")}.`;
+}
+
+const ESTIMATE_QUANTITY_IDS = new Set(["VYB_05B", "VYB_10B_1", "VYB_10B_3", "VYB_15B_1", "VYB_15B_2", "VYB_18C"]);
+
+/** Položky, jejichž množství i cenu určuje odhad, ne počet z modelového sešitu. */
+function isPricedByEstimate(item, estimate) {
+  return estimate?.type === "item" && numericOrNull(estimate.quantity) !== null
+    && Boolean(item.socialDemographic || ESTIMATE_QUANTITY_IDS.has(item.id));
+}
+
+function getEstimateQuantityText(item, estimate) {
+  return item.socialDemographic
+    ? `${formatNumber(estimate.quantity)} ${czechCountUnit(estimate.quantity, ...item.socialDemographic.unitForms)}`
+    : formatRequirementSummaryAmount(item, estimate.quantity);
+}
+
+// Čtyři čísla karty: potřeba, zjištěno, započteno a zbývá. Karta, přehled limitů
+// i export čtou tuto jedinou bilanci.
+function getRequirementBalance(item, kind, calc = adjustedResult(item, kind),
+  estimate = getProjectPlanningEstimate(item, kind)) {
+  if (item.manualCoverageCheck || item.id === "VYB_07B" || item.id === "VYB_20"
+    || isInfrastructureItem(item) || isRequirementReserveItem(item)) return null;
+  if (estimate?.balance && (estimate.type !== "item"
+    || isPricedByEstimate(item, estimate))) return estimate.balance;
+  if (estimate?.type === "public-space") return null;
+  if (kind === "recommended" && MMR_SCHOOL_RECOMMENDED_ITEM_IDS.has(item.id)) {
+    const recommendation = getMmrSchoolRecommendation(item);
+    return recommendation?.balance
+      ? { ...recommendation.balance, unit: getCapacityResultUnit(item) } : null;
+  }
+  const unit = getStandardComparisonResultUnit(item);
+  if (kind === "recommended" && !isCompleteStandardMode() && hasStandardComparison(item)) {
+    const comparison = getStandardComparison(item);
+    return comparison.delta === null ? null : {
+      need: comparison.uplift, found: getFoundCapacity(item), limit: getReserveLimit(item),
+      applied: comparison.appliedCapacity, remaining: comparison.delta, unit
+    };
+  }
+  if (numericOrNull(calc.required) === null || numericOrNull(calc.capacityDemand) === null) return null;
+  return {
+    need: calc.capacityDemand,
+    found: getReachPlaceCount(item) ? Math.max(calc.availableCapacity ?? 0, getReachPlaceCount(item))
+      : calc.isCapacityVerified ? calc.availableCapacity : null,
+    limit: getReachPlaceCount(item) ? 1 : getReserveLimit(item),
+    applied: calc.verifiedCapacity,
+    remaining: calc.usesDemandBasedCapacity ? calc.remainingCapacity : calc.remaining,
+    isReached: calc.isReached === true,
+    unit
+  };
+}
+
+function formatBalanceValue(value, unit) {
+  if (value === null || value === undefined) return "nezadáno";
+  return formatValue(Math.round(value * 100) / 100, unit);
+}
+
+function createLimitControl(item, idSuffix) {
+  const own = getOwnReserveLimit(item);
+  const wrapper = createElement("span", `capacity-limit-control${own === null ? "" : " is-own"}`);
+  const input = document.createElement("input");
+  input.type = "number";
+  input.min = "0";
+  input.max = "100";
+  input.step = "5";
+  input.value = String(Math.round(getReserveLimit(item) * 1000) / 10);
+  input.id = `capacity-limit-${idSuffix}`;
+  input.dataset.capacityLimitItem = item.key;
+  input.setAttribute("aria-label",
+    `Limit započtení okolní kapacity v procentech: ${displayItemName(item)}`);
+  wrapper.append(input, createElement("span", "capacity-limit-unit", "%"));
+  const average = getCapacityAverage(item);
+  if (own === null) {
+    wrapper.append(createElement("span", "capacity-limit-origin",
+      average ? `volno podle průměru: ${average.place}` : "společný limit"));
+  } else {
+    const reset = createElement("button", "capacity-limit-reset", "vlastní · vrátit na společný");
+    reset.type = "button";
+    reset.dataset.capacityLimitReset = item.key;
+    reset.title = `Vrátit na společný limit ${formatNumber(getCommonReserveLimit() * 100)} %`;
+    wrapper.append(reset);
+  }
+  return wrapper;
+}
+
+/** Jak se ze zjištěné kapacity dostalo k započtené: podíl a dosazený výpočet. */
+function getCapacityDraw(balance) {
+  const { found, limit, applied } = balance;
+  const percent = (value) => `${formatNumber(Math.round(value * 1000) / 10)} %`;
+  if (balance.satisfied) return { value: "potvrzeno ručně", note: "" };
+  if (balance.isReached) return { value: "celá potřeba", note: "Zařízení je v zákonném dojezdu." };
+  if (!found) return { value: percent(limit), note: "V území není z čeho čerpat.", isEditable: true };
+  if (balance.accessible === false) return { value: percent(0), note: "Dostupnost nevyhovuje." };
+  const available = found * limit;
+  const isCapped = numericOrNull(applied) !== null && applied < available - 0.5;
+  return { value: percent(limit), isEditable: true,
+    note: `${formatNumber(found)} × ${percent(limit)} = ${formatNumber(available)}${isCapped
+      ? `, potřeba z toho využije ${formatNumber(applied)}` : ""}` };
+}
+
+function renderCapacityBalance(item, kind, calc, estimate) {
+  const balance = getRequirementBalance(item, kind, calc, estimate);
+  if (!balance) return null;
+  if (estimate?.doctors) return renderDoctorBalance(item, estimate);
+  const section = createElement("section", "item-results capacity-balance");
+  const grid = createElement("div", "capacity-balance-grid");
+  const addCell = (label, value, className = "") => {
+    const cell = createElement("div", `item-result-metric${className ? ` ${className}` : ""}`);
+    cell.append(createElement("span", "", label), createElement("strong", "", value));
+    grid.append(cell);
+    return cell;
+  };
+  addCell(kind === "legal" ? "Potřeba podle zákona" : "Potřeba podle standardu",
+    balance.need === null ? "nelze vypočítat" : formatBalanceValue(balance.need, balance.unit));
+  addCell("Zjištěno v území", formatBalanceValue(balance.found, balance.unit));
+  const draw = getCapacityDraw(balance);
+  const isEditable = draw.isEditable && !getReachPlaceCount(item);
+  const drawCell = addCell("Čerpání z okolí", draw.value, isEditable ? "is-editable-draw" : "");
+  if (isEditable) drawCell.append(createLimitControl(item, `${kind}-${item.key}`));
+  if (draw.note) drawCell.append(createElement("small", "capacity-draw-note", draw.note));
+  addCell(balance.satisfied ? "Započteno – potvrzeno uživatelem"
+    : balance.isReached ? "Pokryto v zákonném dojezdu" : "Započteno nejvýše do limitu",
+  formatBalanceValue(balance.applied, balance.unit));
+  addCell("Zbývá zajistit", balance.remaining === null ? "nelze vypočítat"
+    : formatBalanceValue(balance.remaining, balance.unit), "is-remaining");
+  section.append(grid);
+  const notes = [isAnalysisMode()
+    ? "Počítá se potřeba současných obyvatel uvnitř hranice."
+    : "Počítá se potřeba nových obyvatel."];
+  if (balance.accessible === false && balance.found) {
+    notes.push("Zjištěná kapacita se neodečítá, protože zadaná dostupnost nevyhovuje.");
+  }
+  const average = getCapacityAverage(item, getCapacityProfile() === "own" ? "brno" : getCapacityProfile());
+  if (average) {
+    notes.push(`Průměrná naplněnost (${average.place}, ${average.year || "rok neuveden"}) je asi ${formatNumber(Math.round(average.occupancy * 100))} %${
+      getCapacityAverage(item) ? "" : "; výpočet nemění"}.`);
+  }
+  if (getCapacityPoolKey(item) !== item.key
+    || item.id === RESIDENT_PARKING_ID) {
+    notes.push("Zjištěná stání i limit jsou společné pro všechny karty rezidentního parkování, mezi kartami se nesčítají.");
+  }
+  section.append(createElement("p", "item-results-note", notes.join(" ")));
+  return section;
+}
+
+function getCapacityLimitItems() {
+  const seen = new Set();
+  const rows = [];
+  for (const kind of ["legal", "recommended", "review"]) {
+    for (const item of getRequirementItems(state.items, kind)) {
+      const key = getCapacityPoolKey(item);
+      if (seen.has(key) || isHealthcareDemandItem(item) || !getRequirementBalance(item, kind)) continue;
+      seen.add(key);
+      rows.push({ item: state.items.find((candidate) => candidate.key === key) || item, kind });
+    }
+  }
+  return rows;
+}
+
+function renderCapacitySettings() {
+  const mode = getDemandMode();
+  const strip = createElement("div", "capacity-settings");
+  const switcher = createElement("div", "capacity-mode-field");
+  const labelRow = createElement("div", "project-field-label-row");
+  labelRow.append(createElement("span", "project-field-label", "Pro koho se potřeba počítá"),
+    createHelpButton("Pro koho se potřeba počítá", [
+      createElement("p", "", "Nový development: potřeba nových obyvatel. Současné území: potřeba lidí, kteří uvnitř hranice už žijí. Noví obyvatelé ani navržené byty se pak nepoužijí, zadané hodnoty ale zůstanou uložené."),
+      createElement("p", "", "Současné území i Nový development mají níže vlastní skupinu „Započtení okolní kapacity“. Platí ta, která patří ke zvolené možnosti.")
+    ]));
+  switcher.append(labelRow);
+  switcher.append(createToggleSwitch("Pro koho se potřeba počítá",
+    ["analysis", "growth"].map((code) => [code, CAPACITY_MODES[code].label]), mode, "demandMode"));
+
+  strip.append(switcher);
+  if (DOCTOR_NETWORK) {
+    const doctors = renderDoctorLevelSwitch();
+    doctors.classList.add("is-doctor-level");
+    strip.append(doctors);
+  }
+  return strip;
+}
+
+/** Sbalitelná skupina vstupů. Náročný obsah se připraví, až když ji uživatel otevře. */
+function createInputGroup({ key, title = key, note = "", className = "", isOpen = false, isLazy = false, createContent }) {
+  const group = createElement("details", className || "project-input-group");
+  group.dataset.inputGroup = key;
+  group.open = Object.hasOwn(state.projectInputGroupsOpen, key)
+    ? Boolean(state.projectInputGroupsOpen[key]) : isOpen;
+  const fill = () => {
+    if ((group.open || !isLazy) && group.childElementCount === 1) group.append(createContent());
+  };
+  group.addEventListener("toggle", () => {
+    state.projectInputGroupsOpen[key] = group.open;
+    fill();
+    saveScenario(false);
+  });
+  const heading = createElement("summary", "project-input-group-heading");
+  heading.append(createElement("span", "", title));
+  if (note) heading.append(createElement("small", "project-input-group-note", note));
+  group.append(heading);
+  fill();
+  return group;
+}
+
+const AREA_INPUT_GROUP = "Současné území a nový development";
+const UUR_INPUT_GROUP = "Kategorizace sídel dle ÚÚR";
+const REACH_INPUT_GROUP = "Kdo odkud čerpá";
+const CAPACITY_INPUT_GROUP = "Započtení okolní kapacity";
+
+/** Kategorie sídla a pravidla, odkud smí sídlo vybavenost čerpat. */
+function renderUurInputGroup() {
+  const unit = getUurContext()?.unit;
+  return createInputGroup({ key: UUR_INPUT_GROUP, className: "project-input-group is-wide", isLazy: true, isOpen: true,
+    note: unit ? `${unit.name}, ${formatUurCategory(getSettlementCategory(unit))}` : "sídlo není v datech",
+    createContent: () => {
+      const content = createElement("div", "uur-input-group");
+      if (!unit) {
+        content.append(createElement("p", "uur-note", getUurMissingPlaceText()));
+        return content;
+      }
+      const isBrno = unit === UUR_SETTLEMENTS.brno;
+      const settings = createElement("div", "uur-input-settings");
+      settings.append(...renderUurSwitches(), ...(isBrno ? [] : [createUurCategoryField(unit)]));
+      content.append(settings);
+      if (!isBrno) content.append(createElement("p", "uur-note uur-category-reason", getUurCategoryReason(unit)));
+      content.append(createInputGroup({ key: REACH_INPUT_GROUP, className: "uur-reach-group", isLazy: true, isOpen: true,
+        createContent: () => {
+          const reach = window.UurReachMap.create(UUR_SETTLEMENTS, unit, getSettlementCategory(unit));
+          reach.querySelector(".uur-reach-rule").append(createUurSpecificCriteria(unit),
+            createElement("p", "uur-note", "Závazně určuje kategorie E až G kraj, kategorie A až D seznam MMR."));
+          return reach;
+        } }));
+      return content;
+    } });
+}
+
+/** Přísnost metodiky ÚÚR a území, za které se její požadavky v Brně posuzují. */
+function renderUurSwitches() {
+  const unit = getProjectSettlement();
+  if (!unit) return [];
+  const createField = (label, options, active, dataKey, paragraphs) => {
+    const field = createElement("div", "capacity-mode-field");
+    const heading = createElement("div", "project-field-label-row");
+    heading.append(createElement("span", "project-field-label", label),
+      createHelpButton(label, paragraphs.map((text) => createElement("p", "", text))));
+    field.append(heading, createToggleSwitch(label, options, active, dataKey));
+    return field;
+  };
+  const fields = [createField("Přísnost metodiky ÚÚR", Object.entries(UUR_RIGOR_LABELS),
+    isUurByCapacity() ? "capacity" : "list", "uurRigor", [
+      "Podle seznamu: stačí, že zařízení v sídle je. Takhle to žádá metodika Centra osídlení, počet míst neuvádí.",
+      "Podle kapacit a s cenou: přísnější. Aplikace porovná potřebu všech obsluhovaných lidí s tím, co v sídle je, a projekt doplní díl, který na něj nezbyl. Cenu dostane každá položka, i obchody a služby.",
+      "Potřeba je z příručky ÚÚR Principy a pravidla územního plánování, u provozoven z průměru Brna a okolí. Velikosti zařízení a ceny jsou odhad."
+    ])];
+  if (unit.isPart) {
+    fields.push(createField("Území pro metodiku ÚÚR", [["part", "Městská část"], ["city", "Celé Brno"]],
+      isUurWholeCity() ? "city" : "part", "uurTerritory", [
+        `Městská část: zařízení a jejich kapacity se hledají uvnitř hranic ${unit.name}. Je to místnější a přísnější pohled.`,
+        "Celé Brno: počítá se všechno ve městě a také všichni jeho obyvatelé. Metodika to takhle myslí, centrem je podle ní vždy celá obec.",
+        "Školka, škola, lékař a další základní vybavenost se v obou případech posuzuje v docházce od projektu."
+      ]));
+  }
+  return fields;
+}
+
+/** Přepínač z více možností ve stejné podobě jako volba, pro koho se potřeba počítá. */
+function createToggleSwitch(label, options, active, dataKey) {
+  const buttons = createElement("div", "capacity-mode-switch");
+  buttons.style.setProperty("--switch-columns", options.length);
+  buttons.setAttribute("role", "group");
+  buttons.setAttribute("aria-label", label);
+  for (const [value, name, title] of options) {
+    const button = createElement("button",
+      `capacity-mode-button${value === active ? " is-active" : ""}`, name);
+    button.type = "button";
+    button.dataset[dataKey] = value;
+    if (title) button.title = title;
+    button.setAttribute("aria-pressed", String(value === active));
+    buttons.append(button);
+  }
+  return buttons;
+}
+
+function renderDoctorLevelSwitch() {
+  const label = "Průměr lékařů, kterého má území dosáhnout";
+  const field = createElement("div", "capacity-mode-field");
+  const heading = createElement("div", "project-field-label-row");
+  const source = createElement("p");
+  const link = createElement("a", "", "Zpráva o síti VZP");
+  link.href = window.DOCTOR_NETWORK.source;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  source.append("Počty lékařů i obyvatel: ", link,
+    `, stav k ${formatDataDate(window.DOCTOR_NETWORK.asOf)}.`);
+  heading.append(createElement("span", "project-field-label", label), createHelpButton(label, [
+    createElement("p", "", "Nová zástavba nemá zhoršit dostupnost lékařů. Aplikace proto pro každý obor spočítá, kolik úvazků připadá na obyvatele, a porovná to se zvoleným průměrem."),
+    createElement("p", "", "Když má území lékařů víc, než je průměr, noví lidé využijí rozdíl. Když jich má méně, doplní se to menší: kolik chybí do průměru, nebo průměr na nové obyvatele."),
+    createElement("p", "", "Okres znamená u praktiků, pediatrů, zubařů a gynekologů správní obvod obce s rozšířenou působností. Obory skupin 4 a 5 sleduje VZP jen za celý kraj."),
+    source
+  ]));
+  field.append(heading, createToggleSwitch(label,
+    Object.entries(window.AreaChecks.AVERAGE_LEVELS), getDoctorAverageLevel(), "doctorLevel"));
+  return field;
+}
+
+function createCapacityProfileField() {
+  const label = "Odkud vzít podíly";
+  const field = createElement("div", "capacity-mode-field");
+  const heading = createElement("div", "project-field-label-row");
+  heading.append(createElement("span", "project-field-label", label), createHelpButton(label, [
+    "Vlastní: platí společný podíl a čísla, která u jednotlivých položek změníte.",
+    "Průměr ČR a Průměr Brna: doplní se volná kapacita podle statistik. Když je škola průměrně plná z 84 %, započte se 16 %.",
+    "Když údaj za Brno není, použije se kraj nebo celá ČR a u položky je to napsané. Kde statistika neexistuje, platí společný podíl.",
+    "U škol je kapacita nejvyšší povolený počet z rejstříku. Skutečně volných míst bývá méně.",
+    "Když u průměru některé číslo přepíšete, ostatní zůstanou a přepínač skočí na Vlastní."
+  ].map((text) => createElement("p", "", text))));
+  field.append(heading, createToggleSwitch(label, [["own", "Vlastní"],
+    ...Object.entries(CAPACITY_AVERAGES.AREAS).map(([key, area]) => [key, area.label])],
+  state.capacityProfile, "capacityProfile"));
+  return field;
+}
+
+/** Jeden řádek: název, co se v území našlo, a jaký díl z toho se započte. */
+function createCapacityRow({ item, kind }, mode) {
+  const balance = getRequirementBalance(item, kind);
+  const average = getCapacityAverage(item, getCapacityProfile(mode));
+  const own = getOwnReserveLimit(item, mode);
+  const row = createElement("div", `capacity-row${own === null ? "" : " is-own"}${average ? " is-average" : ""}`);
+  const input = document.createElement("input");
+  input.type = "number";
+  input.min = "0";
+  input.max = "100";
+  input.step = "5";
+  input.value = String(Math.round(getReserveLimit(item, mode) * 1000) / 10);
+  input.id = `capacity-${mode}-${item.key}`;
+  input.dataset.capacityLimitItem = item.key;
+  input.dataset.capacityMode = mode;
+  const label = createElement("label", "", displayItemName(item));
+  label.htmlFor = input.id;
+  const note = createElement("span", "capacity-row-note");
+  note.append(balance?.found === null || !balance ? "v území nezjištěno"
+    : `v území ${formatBalanceValue(balance.found, balance.unit)}`);
+  if (average) {
+    const link = createElement("a", "", `plné z ${formatNumber(Math.round(average.occupancy * 100))} %`);
+    link.href = average.url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.title = `${average.name}. ${average.note}`;
+    note.append(" · ", link, `, ${average.place} ${average.year || "(rok neuveden)"}`);
+  } else if (own !== null) {
+    const reset = createElement("button", "capacity-limit-reset", "vrátit na společný");
+    reset.type = "button";
+    reset.dataset.capacityLimitReset = item.key;
+    reset.dataset.capacityMode = mode;
+    note.append(" · ", reset);
+  }
+  const value = createElement("span", "capacity-row-value");
+  value.append(input, "%");
+  row.append(label, note, value);
+  return row;
+}
+
+function getCapacityGroupNote(mode) {
+  const profile = getCapacityProfile(mode);
+  const own = Object.keys(state.capacityLimits[mode]).length;
+  return profile !== "own" ? CAPACITY_AVERAGES.AREAS[profile].label
+    : `${formatNumber(getCommonReserveLimit(mode) * 100)} %${own ? `, vlastní: ${formatNumber(own)}` : ""}`;
+}
+
+/** Jaký díl dnešní vybavenosti se započte lidem, pro které je tahle část. */
+function createCapacityPanel(mode, groupKey) {
+  const panel = createElement("div", "capacity-panel");
+  panel.append(createElement("p", "capacity-panel-text", mode === "growth"
+    ? "Kolik z dnešní vybavenosti smí využít noví obyvatelé. Zbytek zůstane lidem, kteří tu už žijí."
+    : "Kolik z dnešní vybavenosti využívají lidé, kteří tu už žijí."));
+  if (mode === "growth") panel.append(createCapacityProfileField());
+  const common = createProjectParameter(CAPACITY_MODES[mode].limitCode);
+  common.classList.add("capacity-common");
+  panel.append(common);
+  if (getCapacityProfile(mode) !== "own") {
+    common.querySelector(".project-field-label").textContent = "Podíl, kde statistika chybí";
+  }
+  const groups = Map.groupBy(getCapacityLimitItems()
+    .sort((first, second) => state.categories.indexOf(first.item.category) - state.categories.indexOf(second.item.category)),
+  ({ item }) => item.category);
+  const list = createElement("div", "capacity-categories");
+  for (const [category, rows] of groups) {
+    const shares = rows.map(({ item }) => Math.round(getReserveLimit(item, mode) * 100));
+    const [low, high] = [Math.min(...shares), Math.max(...shares)];
+    const group = createInputGroup({
+      key: `${groupKey} – ${category}`, className: "capacity-category",
+      title: formatCategoryLabel(category), note: low === high ? `${low} %` : `${low}–${high} %`,
+      isLazy: true, createContent: () => {
+        const fields = createElement("div", "capacity-rows");
+        fields.append(...rows.map((row) => createCapacityRow(row, mode)));
+        return fields;
+      }
+    });
+    group.querySelector("summary").prepend(createCategorySymbol(category));
+    list.append(group);
+  }
+  panel.append(list);
+  if (getCapacityProfile(mode) === "own" && Object.keys(state.capacityLimits[mode]).length) {
+    const reset = createElement("button", "text-button", "Vrátit všechny na společný podíl");
+    reset.type = "button";
+    reset.dataset.capacityLimitResetAll = "";
+    reset.dataset.capacityMode = mode;
+    panel.append(reset);
+  }
+  return panel;
+}
+
+function rerenderAfterCapacitySettings() {
+  saveScenario();
+  const disclosureState = captureRequirementDisclosureState();
+  renderProjectInputs();
+  renderCategories();
+  renderRequirements();
+  restoreRequirementDisclosureState(disclosureState);
+  updateScenarioStatus();
+}
+
+function handleCapacitySettingsChange(event) {
+  const input = event.target.closest?.("[data-capacity-limit-item]");
+  if (!input) return;
+  const value = numericOrNull(input.value);
+  if (input.value !== "" && (value === null || value < 0 || value > 100)) {
+    input.setCustomValidity("Zadejte hodnotu od 0 do 100 %.");
+    input.reportValidity();
+    return;
+  }
+  input.setCustomValidity("");
+  const item = state.items.find((candidate) => candidate.key === input.dataset.capacityLimitItem);
+  if (!item) return;
+  const viewport = captureRequirementViewport(input);
+  setOwnReserveLimit(item, value === null ? null : value / 100, input.dataset.capacityMode);
+  rerenderAfterCapacitySettings();
+  restoreRequirementViewport(viewport, false);
+}
+
+function handleCapacitySettingsClick(event) {
+  const button = event.target.closest?.("[data-demand-mode], [data-doctor-level], [data-uur-rigor], [data-uur-territory], [data-uur-category], [data-capacity-profile], [data-capacity-limit-reset], [data-capacity-limit-reset-all]");
+  if (!button) return;
+  event.preventDefault();
+  const viewport = captureRequirementViewport(button);
+  if (button.dataset.demandMode) {
+    if (button.dataset.demandMode === getDemandMode()) return;
+    state.demandMode = button.dataset.demandMode;
+    state.inputsChanged = true;
+  } else if (button.dataset.doctorLevel) {
+    state.secondaryValues[DOCTOR_LEVEL_CODE] = button.dataset.doctorLevel;
+    state.inputsChanged = true;
+  } else if (button.dataset.uurRigor) {
+    state.secondaryValues[UUR_RIGOR_CODE] = button.dataset.uurRigor;
+    state.inputsChanged = true;
+  } else if (button.dataset.uurTerritory) {
+    state.secondaryValues[UUR_TERRITORY_CODE] = button.dataset.uurTerritory;
+    state.inputsChanged = true;
+  } else if (button.dataset.uurCategory) {
+    if (button.dataset.uurCategory === "AUTO") delete state.secondaryValues[UUR_CATEGORY_CODE];
+    else state.secondaryValues[UUR_CATEGORY_CODE] = button.dataset.uurCategory;
+    state.inputsChanged = true;
+  } else if (button.dataset.capacityProfile) {
+    state.capacityProfile = button.dataset.capacityProfile;
+  } else if (button.dataset.capacityLimitReset) {
+    const item = state.items.find((candidate) => candidate.key === button.dataset.capacityLimitReset);
+    if (item) setOwnReserveLimit(item, null, button.dataset.capacityMode);
+  } else {
+    state.capacityLimits[button.dataset.capacityMode] = {};
+  }
+  rerenderAfterCapacitySettings();
+  restoreRequirementViewport(viewport, false);
+}
+
+// Věty výpočtu mluví o přírůstku záměru. Při počítání z analýzy se stejný vzorec
+// používá pro současné obyvatele, proto se na kartě změní jen pojmenování.
+const ANALYSIS_WORDING = [
+  [/Počet obyvatel řešeného území \(přírůstek záměru\)/g, "Současný počet obyvatel řešeného území"],
+  [/Přírůstek obyvatel řešeného území \(záměr\)/g, "Současní obyvatelé řešeného území"],
+  [/Přírůstek obyvatel řešeného území/g, "Současní obyvatelé řešeného území"],
+  [/Přírůstek obyvatel/g, "Současní obyvatelé"],
+  [/přírůstek obyvatel/g, "současné obyvatele"],
+  [/(?:z )?přírůstku obyvatel/g, "ze současných obyvatel"],
+  [/z přírůstku záměru/g, "ze současných obyvatel"],
+  [/přírůstkových obyvatel/g, "současných obyvatel"],
+  [/obyvatel přírůstku/g, "současných obyvatel"],
+  [/nových obyvatel/g, "současných obyvatel"],
+  [/nové populace/g, "současné populace"],
+  [/Odhadovaný přírůstek personální potřeby/g, "Odhadovaná personální potřeba"],
+  [/Započtená populace záměru/g, "Započtená současná populace"],
+  [/řešeného území po záměru/g, "řešeného území"]
+];
+
+function applyDemandWording(root) {
+  if (!isAnalysisMode()) return root;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    let value = node.nodeValue;
+    for (const [pattern, replacement] of ANALYSIS_WORDING) value = value.replace(pattern, replacement);
+    if (value !== node.nodeValue) node.nodeValue = value;
+  }
+  return root;
 }
 
 function getVerifiedCapacity(item) {
-  const capacity = getCapacityEdit(item);
-  const quantity = numericOrNull(capacity.quantity);
-  return quantity !== null && quantity >= 0 ? quantity : 0;
+  return getFoundCapacity(item) ?? 0;
 }
 
 function getStandardComparisonUnit(item) {
-  return usesDemandBasedCapacity(item) || isHealthcareStaffingItem(item)
+  return usesDemandBasedCapacity(item) || isHealthcareDemandItem(item)
     ? getCapacityUnit(item) : item.unit;
 }
 
 function getStandardComparisonResultUnit(item) {
-  return usesDemandBasedCapacity(item) || isHealthcareStaffingItem(item)
+  return usesDemandBasedCapacity(item) || isHealthcareDemandItem(item)
     ? getCapacityResultUnit(item) : item.unit;
 }
 
@@ -5310,7 +7939,7 @@ function getAppliedStandardTarget(item) {
 }
 
 function getRequirementUnit(item) {
-  if (usesDemandBasedCapacity(item) || isHealthcareStaffingItem(item)) {
+  if (usesDemandBasedCapacity(item) || isHealthcareDemandItem(item)) {
     return getCapacityResultUnit(item);
   }
   return hasAppliedStandardTarget(item) ? getStandardComparisonUnit(item) : item.unit;
@@ -5321,10 +7950,6 @@ function getSummaryRequirementQuantity(calc) {
     return calc.isCapacityVerified ? calc.remainingCapacity : calc.capacityDemand;
   }
   return calc.remaining;
-}
-
-function getCapacitySummaryText(item, calc) {
-  return `poptávka ${formatStandardComparisonAmount(item, calc.capacityDemand)}; započteno ${formatStandardComparisonAmount(item, calc.verifiedCapacity)}`;
 }
 
 function getStandardMetricScale(item, kind, calc = adjustedResult(item)) {
@@ -5362,22 +7987,26 @@ function getRealizedFacilityMetrics(item, kind = "recommended") {
   const facilityPlan = estimate?.facilityPlan;
   if (REALIZATION_OUTDOOR_IDS.has(item.id)) {
     const siteArea = numericOrNull(estimate?.siteArea)
+      ?? numericOrNull(estimate?.minimumArea)
       ?? numericOrNull(estimate?.usableArea)
       ?? numericOrNull(item.parcelArea)
       ?? numericOrNull(item.usableArea)
       ?? 0;
+    const pavedArea = numericOrNull(estimate?.pavedArea)
+      ?? numericOrNull(item.pavedArea) ?? 0;
     return {
       usableArea: 0, totalFloorArea: 0, volume: 0, footprintArea: 0,
       siteArea,
-      pavedArea: numericOrNull(estimate?.pavedArea)
-        ?? numericOrNull(item.pavedArea) ?? 0
+      pavedArea,
+      greenArea: estimate?.isPark ? siteArea - pavedArea : null
     };
   }
   if (estimate?.type === "public-space") {
     return {
       usableArea: 0, totalFloorArea: 0, volume: 0, footprintArea: 0,
       siteArea: estimate.minimumArea,
-      pavedArea: estimate.pavedArea
+      pavedArea: estimate.pavedArea,
+      greenArea: estimate.minimumArea - estimate.pavedArea
     };
   }
   const usableArea = numericOrNull(estimate?.usableArea)
@@ -5401,8 +8030,12 @@ function getRealizedFacilityMetrics(item, kind = "recommended") {
   const volume = sourceVolume ?? (totalFloorArea === null ? null : totalFloorArea * volumePerArea);
   const footprintArea = numericOrNull(estimate?.footprintArea)
     ?? numericOrNull(facilityPlan?.footprintArea)
-    ?? (totalFloorArea === null ? null
-      : totalFloorArea / (totalFloorFactor > 0 ? totalFloorFactor : 1));
+    ?? (totalFloorArea === null ? null : (() => {
+      const floorCount = numericOrNull(estimate?.buildingFloorCount)
+        ?? numericOrNull(facilityPlan?.buildingFloorCount)
+        ?? numericOrNull(getItemEstimateValue(item, "ITEM_BUILDING_FLOOR_COUNT"));
+      return floorCount > 0 ? totalFloorArea / floorCount : null;
+    })());
   const siteArea = numericOrNull(estimate?.siteArea)
     ?? numericOrNull(facilityPlan?.siteArea)
     ?? numericOrNull(item.parcelArea);
@@ -5411,8 +8044,18 @@ function getRealizedFacilityMetrics(item, kind = "recommended") {
     ?? numericOrNull(item.pavedArea)
     ?? (siteArea === null || footprintArea === null ? 0
       : Math.max(0, siteArea - footprintArea)
-        * (numericOrNull(getProjectEstimateValue(item, "K_ZPEVNEN")) ?? 0));
-  return { usableArea, totalFloorArea, volume, footprintArea, siteArea, pavedArea };
+        * (numericOrNull(getProjectEstimateValue(item, "K_ZPEVNENI")) ?? 0));
+  const buildingFloorCount = numericOrNull(estimate?.buildingFloorCount)
+    ?? numericOrNull(facilityPlan?.buildingFloorCount)
+    ?? (footprintArea > 0 ? totalFloorArea / footprintArea : null);
+  const greenArea = numericOrNull(estimate?.greenArea)
+    ?? numericOrNull(facilityPlan?.greenArea)
+    ?? (siteArea === null || footprintArea === null || pavedArea === null
+      ? null : siteArea - footprintArea - pavedArea);
+  return {
+    usableArea, totalFloorArea, volume, footprintArea, buildingFloorCount,
+    siteArea, pavedArea, greenArea
+  };
 }
 
 function getAggregateProjectSurfaceMetrics() {
@@ -5420,11 +8063,19 @@ function getAggregateProjectSurfaceMetrics() {
   const residential = derivedValues();
   const residentialFloorArea = numericOrNull(residential.HPP_byty) ?? 0;
   const residentialRoofArea = numericOrNull(residential.areaWhole) ?? 0;
+  const residentialSiteArea = numericOrNull(residential.parcelWhole);
+  const residentialRoadArea = numericOrNull(residential.ROAD_AREA_M2);
   const residentialVolume = residentialFloorArea
     * (numericOrNull(getSecondary("BYTY_OBESTAVENI_NA_M2")) ?? 3.9);
   let totalFloorArea = residentialFloorArea;
   let totalFacilityVolume = 0;
   let roofArea = residentialRoofArea;
+  let siteArea = residentialSiteArea ?? 0;
+  let greenArea = residentialSiteArea === null ? 0
+    : residentialSiteArea - residentialRoofArea
+      - residentialRoofArea * Math.max(0.3,
+        numericOrNull(getSecondary("BYTY_ZPEVNENI_NA_STRECHU")) ?? 0.7);
+  let hasGreenArea = residentialSiteArea !== null;
   let pavedArea = residentialRoofArea
     * Math.max(0.3, numericOrNull(getSecondary("BYTY_ZPEVNENI_NA_STRECHU")) ?? 0.7);
   for (const candidate of state.items) {
@@ -5438,14 +8089,23 @@ function getAggregateProjectSurfaceMetrics() {
     totalFloorArea += numericOrNull(metrics.totalFloorArea) ?? 0;
     totalFacilityVolume += numericOrNull(metrics.volume) ?? 0;
     roofArea += numericOrNull(metrics.footprintArea) ?? 0;
+    siteArea += numericOrNull(metrics.siteArea) ?? 0;
     pavedArea += numericOrNull(metrics.pavedArea) ?? 0;
+    if (numericOrNull(metrics.greenArea) !== null) {
+      greenArea += numericOrNull(metrics.greenArea);
+      hasGreenArea = true;
+    }
   }
+  pavedArea += residentialRoadArea ?? 0;
   return {
     totalFloorArea,
     totalVolume: residentialVolume + totalFacilityVolume,
     totalFacilityVolume,
+    siteArea,
     roofArea,
     pavedArea,
+    greenArea: hasGreenArea ? greenArea : null,
+    roadArea: residentialRoadArea,
     runoffArea: roofArea + pavedArea
   };
 }
@@ -5541,9 +8201,20 @@ function getAggregateProjectEnergyMetrics(item, includeRealizedFacilities = true
   };
 }
 
-function getItemEstimateDefaultQuantity(item) {
+/** Množství, pro které jsou v sešitu spočítané výměry. Na něj se dělí, ať se plocha na jednotku nemění s návrhem. */
+function getSourceEstimateQuantity(item) {
+  if (isMmrWasteYard(item)) return numericOrNull(item.modelProposed) ?? 1;
+  return numericOrNull(item.proposed) || numericOrNull(item.modelProposed)
+    || numericOrNull(item.sourceModelQuantity) || numericOrNull(item.demand) || 0;
+}
+
+function getItemEstimateDefaultQuantity(item, kind = "") {
+  if (isMmrWasteYard(item)) {
+    return getSpatialPointRequirement(item) ?? numericOrNull(item.modelProposed) ?? 1;
+  }
   if (item.socialDemographic) {
-    const population = numericOrNull(derivedValues().O_prah);
+    const population = getDemographicAdjustedPopulation(derivedValues().O_prah,
+      getItemDemographicAgeBand(item));
     const coefficient = numericOrNull(getItemEstimateValue(item,
       "SOCIAL_DEMOGRAPHIC_COEFFICIENT"));
     if (population === null || coefficient === null) return 0;
@@ -5553,7 +8224,8 @@ function getItemEstimateDefaultQuantity(item) {
     return getItemEstimateValue(item, HALL_COVERAGE_INPUT.code) === "Samostatná nová hala požadována"
       ? 1 : 0;
   }
-  if (["VYB_10B_1", "VYB_10B_3"].includes(item.id)) {
+  if (item.id === "VYB_10B_3") return getLiveModelCount(item)?.count ?? 0;
+  if (item.id === "VYB_10B_1") {
     const localPopulation = (numericOrNull(getPrimary("O_celk")) ?? 0)
       + (numericOrNull(getPrimary("O_sidlo")) ?? 0);
     return localPopulation > 1000 ? 1 : 0;
@@ -5563,7 +8235,7 @@ function getItemEstimateDefaultQuantity(item) {
     const population = numericOrNull(getPrimary("O_celk"));
     return population === null ? 0 : Math.ceil(population * getParkingShare(item) / 100);
   }
-  const planned = numericOrNull(getPlannedQuantity(item));
+  const planned = numericOrNull(getPlannedQuantity(item, kind));
   if (planned !== null && planned >= 0) return planned;
   const quantity = numericOrNull(item.modelProposed);
   if (quantity !== null && quantity >= 0) return quantity;
@@ -5571,10 +8243,12 @@ function getItemEstimateDefaultQuantity(item) {
   return demand !== null && demand >= 0 ? demand : 0;
 }
 
-function getItemEstimateQuantity(item) {
+function getItemEstimateQuantity(item, kind = "") {
   if (item.socialDemographic) return getItemEstimateDefaultQuantity(item);
-  const saved = numericOrNull(state.itemEstimateValues[item.key]?.ITEM_QUANTITY);
-  return saved !== null && saved >= 0 ? saved : getItemEstimateDefaultQuantity(item);
+  let saved = numericOrNull(state.itemEstimateValues[item.key]?.ITEM_QUANTITY);
+  // Starší projekty měly u sběrného dvora uložené obyvatele místo počtu areálů.
+  if (isMmrWasteYard(item) && saved > 100) saved = null;
+  return saved !== null && saved >= 0 ? saved : getItemEstimateDefaultQuantity(item, kind);
 }
 
 function estimateComparableUnitRate(item) {
@@ -5597,11 +8271,59 @@ function normalizeCostSurcharge(value) {
   return surcharge === 0.23 ? 0.08 : surcharge;
 }
 
+const WASTE_STAND_IDS = new Set(["VYB_18A", "VYB_18C"]);
+const WASTE_BIN_LITERS = 1100;
+const WASTE_BIN_AREA_M2 = 3;
+const WASTE_STAND_ACCESS_M2 = 4;
+const WASTE_STAND_MINIMUM_M2 = 12;
+
+/** Stanoviště musí pojmout nádoby pro lidi, kteří k němu chodí; nejméně 4 nádoby. */
+function getWasteStandSize(item) {
+  const minimum = { area: WASTE_STAND_MINIMUM_M2, bins: WASTE_STAND_MINIMUM_M2 / WASTE_BIN_AREA_M2, residents: null };
+  const estimate = item.id === "VYB_18A" ? calculateSpatialEstimate(item) : null;
+  if (!(estimate?.missing > 0)) return minimum;
+  const newResidents = estimate.planned ? numericOrNull(derivedValues().O_celk) ?? 0 : 0;
+  const residents = ((estimate.today?.openResidents ?? 0) + newResidents) / estimate.missing;
+  const liters = numericOrNull(getItemEstimateValue(item, "WASTE_LITERS_PER_PERSON_DAY"));
+  const collections = numericOrNull(getItemEstimateValue(item, "WASTE_COLLECTIONS_PER_WEEK"));
+  if (!(liters >= 0) || !(collections > 0)) return minimum;
+  const needed = Math.ceil(residents * liters * 7 / collections / WASTE_BIN_LITERS);
+  const bins = Math.max(minimum.bins, needed);
+  return { area: bins * WASTE_BIN_AREA_M2, bins, needed, residents, liters, collections };
+}
+
+const SOCIAL_BUILT_SHARE = 0.4;
+/** Sociální stavby mají tolik podlaží, aby nezabraly víc než 40 % pozemku (nejvýše 5). Ostatní jsou přízemní. */
+function getDefaultFloorCount(item) {
+  if (!item.socialDemographic) return 1;
+  const floorArea = numericOrNull(getItemEstimateValue(item, "ITEM_USABLE_AREA_PER_UNIT"))
+    * (numericOrNull(getItemEstimateValue(item, "ITEM_TOTAL_FLOOR_FACTOR")) ?? 1);
+  const site = numericOrNull(getItemEstimateValue(item, "ITEM_SITE_AREA_PER_UNIT"));
+  return floorArea > 0 && site > 0
+    ? Math.min(5, Math.max(1, Math.ceil(floorArea / (site * SOCIAL_BUILT_SHARE)))) : 1;
+}
+
+/**
+ * Plochy na pozemku musí dát dohromady pozemek. Pozemek nesmí být menší než stavba
+ * a zpevnit jde jen to, co po stavbě zbyde; zeleň tak nikdy nevyjde záporná.
+ */
+function balanceSiteArea(site, footprint, paved) {
+  if (site === null || footprint === null || paved === null) {
+    return { siteArea: site, pavedArea: paved, greenArea: null, isPavedLimited: false };
+  }
+  const siteArea = Math.max(site, footprint);
+  const pavedArea = Math.min(paved, siteArea - footprint);
+  return { siteArea, pavedArea, greenArea: siteArea - footprint - pavedArea, isPavedLimited: pavedArea < paved };
+}
+
+// Stání P + R a B + R je samo zpevněná plocha, žádná budova na něm nestojí.
+const SURFACE_PARKING_IDS = new Set(["VYB_15B_1", "VYB_15B_2"]);
+
 function getItemEstimateDefault(item, code) {
   if (code === "SOCIAL_DEMOGRAPHIC_COEFFICIENT") {
     return item.socialDemographic?.coefficient ?? 0;
   }
-  const quantity = getItemEstimateDefaultQuantity(item);
+  const quantity = getSourceEstimateQuantity(item);
   const scenario = ITEM_ESTIMATE_SCENARIOS[item.id];
   const perUnit = (value) => {
     const number = numericOrNull(value);
@@ -5618,7 +8340,10 @@ function getItemEstimateDefault(item, code) {
     case "PUBLIC_SPACE_PAVING_RATE_M2": return 2500;
     case "PARK_GREEN_AREA_HA": return 0.5;
     case "PARK_LANDSCAPING_RATE_M2": return 500;
+    case "WASTE_LITERS_PER_PERSON_DAY": return 5;
+    case "WASTE_COLLECTIONS_PER_WEEK": return 1;
     case "ITEM_USABLE_AREA_PER_UNIT":
+      if (WASTE_STAND_IDS.has(item.id)) return getWasteStandSize(item).area;
       if (item.socialDemographic) return item.socialDemographic.usableAreaPerUnit;
       if (item.id === "VYB_01") return 12;
       if (item.id === "VYB_02A") return 8.3;
@@ -5631,7 +8356,9 @@ function getItemEstimateDefault(item, code) {
       if (item.id === "VYB_15B_2") return 1;
       if (scenario) return scenario.floorFactor;
       return numericOrNull(item.volume) > 0 ? numericOrNull(getSecondary("K_CELKOVA_PLOCHA")) ?? 1 : null;
+    case "ITEM_BUILDING_FLOOR_COUNT": return getDefaultFloorCount(item);
     case "ITEM_VOLUME_PER_AREA": {
+      if (WASTE_STAND_IDS.has(item.id)) return 2;
       if (item.id === "VYB_15B_2") return 1;
       if (scenario) return scenario.volumeFactor;
       const sourceVolume = numericOrNull(item.volume);
@@ -5642,12 +8369,20 @@ function getItemEstimateDefault(item, code) {
         : null;
     }
     case "ITEM_SITE_AREA_PER_UNIT":
+      if (WASTE_STAND_IDS.has(item.id)) {
+        return numericOrNull(getItemEstimateValue(item, "ITEM_USABLE_AREA_PER_UNIT")) + WASTE_STAND_ACCESS_M2;
+      }
       if (item.socialDemographic) return item.socialDemographic.siteAreaPerUnit;
       if (item.id === "VYB_04B") return 5000;
-      if (item.id === "VYB_15B_2") return 1.2;
+      if (item.id === "VYB_15B_2") return 1.8;
       if (scenario) return scenario.siteArea;
       return perUnit(item.parcelArea) ?? perUnit(item.areaPerPoint);
     case "ITEM_PAVED_AREA_PER_UNIT":
+      if (WASTE_STAND_IDS.has(item.id)) return WASTE_STAND_ACCESS_M2;
+      if (item.id === "VYB_18B") {
+        // Plocha hnízda už je zastavěná, zpevnit zbývá jen okolí.
+        return Math.max(0, (perUnit(item.parcelArea) ?? 0) - (perUnit(item.usableArea) ?? 0));
+      }
       if (item.id === "VYB_04B") return 600;
       if (item.id === "VYB_15B_2") return 1.5;
       if (scenario) return scenario.pavedArea;
@@ -5667,7 +8402,7 @@ function getItemEstimateDefault(item, code) {
       if (item.rtsPricing?.rate) return numericOrNull(item.rtsPricing.rate);
       if (numericOrNull(item.unitPrice) > 0) return numericOrNull(item.unitPrice);
       if (scenario) return 13645;
-      const sourceQuantity = getItemEstimateDefaultQuantity(item);
+      const sourceQuantity = getSourceEstimateQuantity(item);
       if (numericOrNull(item.cost) > 0 && sourceQuantity > 0) {
         return numericOrNull(item.cost) / sourceQuantity / 1.08;
       }
@@ -5735,6 +8470,13 @@ function getItemEstimateValue(item, code, fallback = null) {
   const saved = itemValues[code];
   const targetedField = (TARGETED_PLAN_INPUTS[item.id] || [])
     .find((candidate) => candidate.code === code);
+  if (code === "ITEM_BUILDING_FLOOR_COUNT" && saved !== undefined && saved !== null) {
+    const floorCount = numericOrNull(saved);
+    return floorCount === null ? null : Math.max(1, Math.round(floorCount));
+  }
+  if (code === "ITEM_RTS_RATE" && getRtsBuildingGroup(item)) {
+    return numericOrNull(getRtsConstructionRate(item));
+  }
   if (targetedField && Object.hasOwn(itemValues, code)) return saved;
   if (code === JKSO_CONSTRUCTION_INPUT.code) {
     const value = String(saved ?? JKSO_CONSTRUCTION_INPUT.options[0]);
@@ -5754,7 +8496,7 @@ function getItemEstimateValue(item, code, fallback = null) {
   }
   const alternativeField = ALTERNATIVE_ESTIMATE_INPUTS.find((candidate) => candidate.code === code);
   if (alternativeField) return getAlternativeEstimateDefault(code);
-  if (targetedField) return targetedField.defaultValue ?? fallback;
+  if (targetedField) return getAutomaticAccessInput(item, code) ?? targetedField.defaultValue ?? fallback;
   const supermarketField = SUPERMARKET_ESTIMATE_INPUTS.find((candidate) => candidate.code === code);
   if (supermarketField) return getItemEstimateDefault(item, code);
   const field = ITEM_ESTIMATE_INPUTS.find((candidate) => candidate.code === code);
@@ -5810,12 +8552,9 @@ function getParkingEstimateValue(item, kind, code) {
 }
 
 function getTargetedPlanCostRate(item) {
-  if (["VYB_09D", "VYB_16A", VOLUNTEER_FIRE_STATION_ID, "VYB_17A"].includes(item.id)) {
-    return numericOrNull(getTargetedPlanInput(item, "MODEL_COST_PER_M3"));
-  }
-  return getRtsBuildingGroup(item)
-    ? numericOrNull(getRtsConstructionRate(item))
-    : getTargetedPlanInput(item, "MODEL_COST_PER_M3");
+  const rtsRate = getRtsConstructionRate(item);
+  if (rtsRate !== undefined) return numericOrNull(rtsRate);
+  return getTargetedPlanInput(item, "MODEL_COST_PER_M3");
 }
 
 function getProjectEstimateValue(item, code) {
@@ -5851,7 +8590,7 @@ function getProjectEstimateValue(item, code) {
     const siteAreaFactor = getProjectEstimateValue(item, "K_PLOCHA_AREALU");
     const footprintFactor = getProjectEstimateValue(item, "K_ZASTAVENI");
     const siteArea = usableArea * totalFloorFactor * siteAreaFactor;
-    const footprintArea = usableArea * totalFloorFactor * footprintFactor;
+    const footprintArea = siteArea * footprintFactor;
     const availableArea = siteArea - footprintArea;
     return pavedArea > 0 && availableArea > 0
       ? pavedArea / availableArea : numericOrNull(getSecondary(code));
@@ -5866,6 +8605,11 @@ function getTargetedPlanInput(item, code) {
   }
   const field = (TARGETED_PLAN_INPUTS[item.id] || [])
     .find((candidate) => candidate.code === code);
+  if (code === "MODEL_BUILDING_FLOOR_COUNT") {
+    const floorCount = numericOrNull(saved);
+    return saved === undefined ? numericOrNull(field?.defaultValue)
+      : floorCount === null ? null : Math.max(1, Math.round(floorCount));
+  }
   if (field?.kind === "select") {
     if (typeof saved === "string" && field.options.includes(saved)) return saved;
     if (code === "SHELTER_VENTILATION_MODE") {
@@ -5883,36 +8627,357 @@ function getTargetedPlanInput(item, code) {
         ?? numericOrNull((TARGETED_PLAN_INPUTS[item.id] || [])
           .find((candidate) => candidate.code === code)?.defaultValue);
     }
-    if (code === "MODEL_POPULATION_PER_FTE" && ["VYB_17", "VYB_19"].includes(item.id)) {
-      return getHealthcareStaffingBasis(item)?.value
-        ?? numericOrNull((TARGETED_PLAN_INPUTS[item.id] || [])
-          .find((candidate) => candidate.code === code)?.defaultValue);
-    }
-    return numericOrNull(field?.defaultValue);
+    return getAutomaticAccessInput(item, code) ?? numericOrNull(field?.defaultValue);
   }
   return numericOrNull(saved);
 }
 
-function getDoctorPopulationPerFte(item, recommended) {
-  const legalBaseline = getTargetedPlanInput(item, "MODEL_LEGAL_PATIENTS_PER_DOCTOR");
-  if (!recommended) return legalBaseline;
-  return getTargetedPlanInput(item, "MODEL_POPULATION_PER_FTE") ?? legalBaseline;
+/** Sídla, odkud se měří dojezd; u celého Brna všechny městské části. */
+function getAccessCodes() {
+  const unit = getProjectSettlement();
+  if (!unit) return [];
+  return unit === UUR_SETTLEMENTS.brno
+    ? UUR_SETTLEMENTS.data.units.filter((part) => part.isPart).map((part) => part.code) : [unit.code];
+}
+
+function getNearestPlace(kind) {
+  return ACCESS_NETWORK?.nearest(getAccessCodes(), kind) ?? null;
+}
+
+const ACCESS_SOURCE_ITEMS = new Set(["VYB_09D", "VYB_16A", "VYB_17A", VOLUNTEER_FIRE_STATION_ID,
+  ...VOLUNTEER_FIRE_STATION_VARIANTS.map((variant) => variant.id)]);
+
+function getAutomaticAccessSource(item) {
+  return ACCESS_NETWORK && getAccessCodes().length
+    && (ACCESS_SOURCE_ITEMS.has(item.id) || isHealthcareDemandItem(item))
+    ? `měření aplikace ${formatDataDate(ACCESS_NETWORK.data.asOf)} nad OpenStreetMap` : "";
+}
+
+/** Údaje o dojezdu, které se předvyplní, dokud je uživatel nepřepíše. */
+function getAutomaticAccessInput(item, code) {
+  if (!ACCESS_NETWORK || !getAccessCodes().length) return null;
+  if (code === "HEALTHCARE_DRIVE_MINUTES") {
+    const times = (HEALTH_SPECIALTIES[item.id] || [])
+      .map(({ profession }) => getNearestPlace(profession)?.car).filter(Number.isFinite);
+    return times.length ? Math.max(...times) : null;
+  }
+  if (code === "ZZS_MAX_RESPONSE_MINUTES") {
+    const base = getNearestPlace("ambulance");
+    return base && base.car + AMBULANCE_DEPARTURE_MINUTES;
+  }
+  if (code === "ZZS_COVERED_POPULATION") {
+    return getAutomaticAccessInput(item, "ZZS_MAX_RESPONSE_MINUTES") <= 20
+      ? getTargetedPlanContext().catchmentPopulation : 0;
+  }
+  if (code === "HZS_NEAREST_DISTANCE_KM") return getNearestPlace("fire")?.km ?? null;
+  if (code === "HZS_RESPONSE_MINUTES") return ACCESS_NETWORK.firstFireUnit(getAccessCodes());
+  if (code === "JSDH_WALK_DISTANCE") {
+    const station = getNearestPlace("fireJsdh");
+    return station && Math.round(station.km * 1000);
+  }
+  if (code === "POLICE_RESPONSE_MINUTES") return getNearestPlace("police")?.car ?? null;
+  return null;
+}
+
+function getDoctorAverageLevel() {
+  const level = state.secondaryValues[DOCTOR_LEVEL_CODE];
+  return Object.hasOwn(window.AreaChecks.AVERAGE_LEVELS, level) ? level : DOCTOR_LEVEL_DEFAULT;
+}
+
+/**
+ * Potřeba lékařů jedné karty. Zákonná varianta bere síť správního obvodu, okresu nebo
+ * kraje, doporučená okolí do 600 m chůze (skupina 1) nebo celou obec (specialisté).
+ */
+function getDoctorPlan(item, recommended) {
+  const unit = getProjectSettlement();
+  const code = unit ? unit.code : null;
+  const level = unit ? getDoctorAverageLevel() : "cz";
+  const territory = getResidentParkingTerritoryType();
+  const localPopulation = numericOrNull(derivedValues().O_uzemi_cil);
+  const residents = numericOrNull(state.primaryValues.O_sidlo) ?? 0;
+  const population = numericOrNull(getPrimary("O_celk"));
+  const people = getDemographicAdjustedPopulation(population, getItemDemographicAgeBand(item));
+  const isSpecialist = AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id);
+  const byWalking = recommended && !isSpecialist
+    && ["A", "B", "C"].includes(territory) && localPopulation > 2000;
+  const byTown = recommended && isSpecialist && code !== null
+    && isSpecialistPresenceRecommended(item, territory, localPopulation);
+  const inBrno = unit?.isPart || unit === UUR_SETTLEMENTS?.brno;
+  const enteredDrive = numericOrNull(state.itemEstimateValues[item.key]?.HEALTHCARE_DRIVE_MINUTES);
+  const { COUNTED_WITH, assessNeed } = window.AreaChecks;
+  const rows = (HEALTH_SPECIALTIES[item.id] || []).map(({ profession, group, limitMinutes }) => {
+    const average = DOCTOR_NETWORK.average(profession, group, level, code);
+    let area = DOCTOR_NETWORK.legalArea(profession, group, code);
+    if (byWalking) {
+      area = { name: "vymezené území", people: residents, fte: getFoundCapacity(item), places: null };
+    } else if (byTown && !inBrno) {
+      const places = ACCESS_NETWORK?.inTown(code, profession) ?? 0;
+      area = { name: `obec ${unit.name}`, people: unit.people, places,
+        fte: DOCTOR_NETWORK.townFte(profession, places, code) };
+    }
+    const nearest = getNearestPlace(profession);
+    const drive = enteredDrive ?? nearest?.car ?? null;
+    const isReachable = byWalking || drive === null || drive <= limitMinutes;
+    const need = people === null || !average ? null : assessNeed({
+      perPerson: COUNTED_WITH[profession] ? 0 : average.perPerson, people,
+      basePeople: isAnalysisMode() ? Math.max(0, area.people - residents) : area.people,
+      fte: ignoresNearby ? 0 : isReachable ? area.fte : null });
+    return { profession, group, limitMinutes, average, area, nearest, drive, isReachable,
+      countedWith: COUNTED_WITH[profession] || null, ...need };
+  });
+  return { rows, level, population, people, byWalking, byTown, isSpecialist };
+}
+
+function formatRate(average) {
+  return `${formatNumber(average.perHundredThousand, 1)} úvazku na 100 000 obyvatel`;
+}
+
+function getDoctorPlanEstimate(item, recommended) {
+  const plan = getDoctorPlan(item, recommended);
+  const { rows, isSpecialist } = plan;
+  const isKnown = rows.every((row) => Number.isFinite(row.need));
+  const sum = (key) => rows.reduce((total, row) => total + (row[key] || 0), 0);
+  const satisfied = getCapacityEdit(item).satisfiesNearbyCapacity === true;
+  const coverage = plan.byWalking ? calculateSpatialEstimate(item) : null;
+  const missingPlaces = !satisfied && Number.isFinite(coverage?.missing) ? coverage.missing : 0;
+  const capacityPerFacility = isSpecialist ? 1
+    : getTargetedPlanInput(item, "MODEL_CAPACITY_PER_FACILITY") || 1;
+  const need = isKnown ? sum("need") : null;
+  const remaining = !isKnown ? null : satisfied ? 0
+    : Math.max(sum("remaining"), missingPlaces * capacityPerFacility);
+  // Pod setinu úvazku jde o zaokrouhlení, ne o ordinaci.
+  const facilities = remaining === null ? null
+    : Math.max(0, Math.ceil(remaining / capacityPerFacility - 0.005)) || 0;
+  const balance = { need, found: rows.some((row) => row.area.fte !== null)
+    ? rows.reduce((total, row) => total + (row.countedWith ? 0 : row.area.fte || 0), 0) : null,
+  limit: 1, applied: need === null ? 0 : Math.max(0, need - remaining),
+  remaining: facilities === 0 ? 0 : remaining, accessible: true, satisfied, unit: "lékařských úvazků" };
+  // Ambulance specialistů slouží celé spádové oblasti: projekt nese jen podíl podle úvazků,
+  // jinak by každá skupina oborů vyšla na celou ambulanci a stejnou cenu.
+  const facilityPlan = getTargetedFacilityPlan(item, facilities === null ? null : facilities === 0 ? 0 : remaining);
+  const countLabel = isSpecialist ? "Modelový počet specialistických ambulancí" : "Modelový počet ordinací";
+  const metrics = [
+    { label: "Potřeba podle průměru", value: need, unit: "lékařských úvazků" },
+    { label: "Poptávka nepokrytá kapacitou okolí", value: balance.remaining, unit: "lékařských úvazků" },
+    ...(facilityPlan?.metrics.some(({ label }) => label === countLabel) ? [] : [
+      { label: countLabel, value: facilities, unit: isSpecialist ? "ambulancí" : "ordinací" }]),
+    ...(Number.isFinite(coverage?.missing) ? [
+      { label: "Místa, kde do 600 m chybí ordinace", value: missingPlaces, unit: "" }] : []),
+    ...(facilityPlan?.metrics || [])
+  ];
+  const basis = HEALTHCARE_POPULATION_PER_FTE[item.id];
+  return {
+    type: "targeted", metrics, verificationEquations: [], facilityPlan,
+    equations: [...getDoctorEquations(item, plan, { need, satisfied, missingPlaces, capacityPerFacility, remaining, facilities }),
+      ...(facilities ? facilityPlan?.equations || [] : [])],
+    sources: [`VZP, Zpráva o síti, stav k ${formatDataDate(window.DOCTOR_NETWORK.asOf)}: smluvní úvazky a obyvatelé podle krajů, okresů a správních obvodů.`,
+      ...(basis ? [`Pro srovnání: metodika MMR (s. 27) považuje za optimum ${formatNumber(basis.value)} obyvatel na lékaře.`] : []),
+      ...(plan.byTown && rows.some((row) => row.area.name.startsWith("obec")) ? [
+        "Úvazky v obci jsou odhad: počet ordinací v registru poskytovatelů krát průměrný úvazek na ordinaci v okrese."] : []),
+      ...(facilityPlan ? [facilityPlan.source] : [])],
+    spatialPointCount: Number.isFinite(coverage?.count) ? coverage.count : null,
+    balance, doctors: { ...plan, facilities, missingPlaces }
+  };
+}
+
+/** Počet ordinací jednoho druhu v poliklinice. */
+function getClinicCountText(estimate) {
+  const metric = estimate.metrics.find(({ label }) => label.startsWith("Modelový počet"));
+  return formatValue(metric?.value, "ordinací");
+}
+
+function getDoctorEquations(item, plan, result) {
+  const { rows, isSpecialist } = plan;
+  if (result.need === null) return ["Doplňte počet obyvatel, bez něj potřebu lékařů nelze vypočítat."];
+  const fte = (value) => formatNumber(value, 2);
+  const equations = [];
+  const people = `${formatNumber(Math.round(plan.people))} nových obyvatel${
+    Math.round(plan.people) === Math.round(plan.population) ? "" : " (po úpravě podle vývoje věkové skupiny)"}`;
+  if (!isSpecialist) {
+    const [row] = rows;
+    const { average, area } = row;
+    equations.push(
+      `Potřeba = ${people} × ${formatRate(average)} (průměr: ${average.scope.name}) = ${fte(row.need)} úvazku.`);
+    equations.push(area.fte === null
+      ? "Kapacita ve vymezeném území není zadaná, proto se nic neodečítá. Doplní se přenosem z mapy."
+      : area.fte >= average.perPerson * area.people
+        ? `Kapacita nad průměrem = ${fte(area.fte)} úvazku (${area.name}, ${formatNumber(area.people)} obyvatel) − ${fte(average.perPerson * area.people)} podle průměru = ${fte(area.fte - average.perPerson * area.people)} úvazku.`
+        : `Chybí do průměru = ${fte(average.perPerson * area.people)} podle průměru − ${fte(area.fte)} úvazku (${area.name}, ${formatNumber(area.people)} obyvatel) = ${fte(average.perPerson * area.people - area.fte)} úvazku.`);
+    equations.push(row.applied > 0
+      ? `Zbývá doplnit = ${fte(row.need)} − ${fte(row.applied)} z kapacity nad průměrem = ${fte(row.remaining)} úvazku.`
+      : area.fte === null ? `Zbývá doplnit = průměr na nové obyvatele = ${fte(row.remaining)} úvazku.`
+        : `Zbývá doplnit = menší z čísel (${fte(average.perPerson * area.people - area.fte + row.need)} do průměru i s novými obyvateli, ${fte(row.need)} na nové obyvatele) = ${fte(row.remaining)} úvazku.`);
+  } else {
+    equations.push(`Potřeba všech oborů = ${people} × průměr každého oboru = ${fte(result.need)} úvazku.`);
+    equations.push(`Zbývá doplnit = potřeba − kapacita nad průměrem, každý obor zvlášť = ${fte(result.remaining)} úvazku.`);
+    equations.push(`Počet ambulancí = součet oborů ${fte(result.remaining)} úvazku zaokrouhlený nahoru, ambulance může v různé dny sloužit více oborům = ${formatNumber(result.facilities)} ${czechCountUnit(result.facilities, "ambulance", "ambulance", "ambulancí")}.`);
+    equations.push(`Projekt nese podíl podle úvazků: ${fte(result.remaining)} úvazku, plocha a cena odpovídají ${fte(result.remaining)} ambulance.`);
+  }
+  if (result.missingPlaces) {
+    equations.push(`Do 600 m chůze nemá ordinaci každý dům, chybí ${formatNumber(result.missingPlaces)} ${czechCountUnit(result.missingPlaces, "místo", "místa", "míst")}. Na každém se počítá s kapacitou ${fte(result.capacityPerFacility)} úvazku, návrh je proto ${fte(result.remaining)} úvazku.`);
+  }
+  if (result.satisfied) equations.push("Uživatel potvrdil, že kapacita v okolí potřebu pokrývá; zbývá 0.");
+  return equations;
+}
+
+function formatDrive(place) {
+  return `autem ${formatNumber(Math.round(place.car))} min a ${formatNumber(place.km)} km${place.ride === null ? "" : `, hromadnou dopravou ${formatNumber(place.ride)} min`}`;
+}
+
+/** Bilance lékařů: souhrn a rozpis po oborech i tam, kde všechno vychází. */
+function renderDoctorBalance(item, estimate) {
+  const { balance, doctors } = estimate;
+  const section = createElement("section", "item-results capacity-balance");
+  const grid = createElement("div", "capacity-balance-grid");
+  const fte = (value) => value === null ? "nezadáno" : `${formatNumber(value, 2)} úvazku`;
+  for (const [label, value, className] of [
+    ["Potřeba podle průměru", fte(balance.need), ""],
+    ["Lékaři v celém území", fte(balance.found), ""],
+    ["Čerpání z okolí", balance.found ? `${formatNumber(balance.applied / balance.found * 100, 1)} %` : "není z čeho", ""],
+    ["Využije se nad průměrem", fte(balance.applied), ""],
+    ["Zbývá zajistit", fte(balance.remaining), " is-remaining"]
+  ]) {
+    const cell = createElement("div", `item-result-metric${className}`);
+    cell.append(createElement("span", "", label), createElement("strong", "", value));
+    grid.append(cell);
+  }
+  section.append(grid);
+  const rows = doctors.rows.map((row) => {
+    if (row.countedWith) {
+      return { name: row.profession, met: null, status: "počítá se jinde",
+        text: `VZP ji vede v jedné tabulce s oborem ${row.countedWith}. Započtená je tam, aby se nesčítala dvakrát.` };
+    }
+    const isMet = row.isReachable && row.remaining <= 0.005;
+    const own = row.area.fte === null ? "kapacita není zadaná"
+      : `${formatNumber(row.area.fte, 1)} úvazku, ${formatNumber(row.area.people ? row.area.fte / row.area.people * 100000 : 0, 1)} na 100 000`;
+    return { name: row.profession, met: isMet,
+      status: isMet ? "pokryto" : !row.isReachable ? "daleko" : `doplnit ${formatNumber(row.remaining, 2)} úvazku`,
+      text: `Průměr ${row.average.scope.name}: ${formatNumber(row.average.perHundredThousand, 1)} na 100 000${row.average.borrowed ? " (vlastní tabulka chybí, průměr skupiny)" : ""}. ${row.area.name[0].toUpperCase()}${row.area.name.slice(1)}: ${own}. `
+        + (doctors.byWalking ? "" : row.nearest
+          ? `Nejbližší: ${row.nearest.name}, ${formatDrive(row.nearest)}. ${row.isReachable ? "Splňuje" : "Nesplňuje"} limit ${row.limitMinutes} min.`
+          : "Nejbližší pracoviště otevřená data neuvádějí.") };
+  });
+  section.append(createAccessList(doctors.isSpecialist ? `Obory: ${formatNumber(rows.length)}` : "Srovnání s průměrem", rows));
+  return section;
+}
+
+/** Rozpis ověření: název, výsledek a čím je doložený. */
+function createAccessList(title, rows, verb = "pokryto") {
+  const details = createElement("details", "uur-checks access-checks");
+  details.open = rows.length <= 3;
+  const met = rows.filter((row) => row.met === true).length;
+  const judged = rows.filter((row) => row.met !== null).length;
+  details.append(createElement("summary", "", judged > 1 ? `${title}, ${verb} ${met} z ${judged}` : title));
+  const list = createElement("ul");
+  for (const row of rows) {
+    const line = createElement("li", row.met === null ? "is-unknown" : row.met ? "is-met" : "is-unmet");
+    line.append(createElement("strong", "", `${row.name}: ${row.status}`), createElement("span", "", row.text));
+    list.append(line);
+  }
+  details.append(list);
+  return details;
+}
+
+/** Limity dosahu mimo lékaře: zákonné i doporučené, každé zařízení podle svého pravidla. */
+function getAccessChecks(item, kind) {
+  if (!ACCESS_NETWORK || !getAccessCodes().length) return [];
+  const territory = getResidentParkingTerritoryType();
+  const isWasteYard = isMmrWasteYard(item);
+  const check = (name, placeKind, limit, { value = (place) => place.car, unit = "min", note = "", describe } = {}) => {
+    const place = getNearestPlace(placeKind);
+    if (!place) return [];
+    const measured = value(place);
+    const met = measured === null ? null : measured <= limit;
+    return [{ name, met, status: met === null ? "ověřte" : met ? "splněno" : "nesplněno",
+      text: `${place.name || "Nejbližší zařízení"}, ${formatDrive(place)}. ${describe ? describe(measured) : ""}${met === null
+        ? `Limit ${formatNumber(limit)} ${unit}, spojení hromadnou dopravou v jízdním řádu není.`
+        : `${met ? "Splňuje" : "Nesplňuje"} limit ${formatNumber(limit)} ${unit}.`}${note ? ` ${note}` : ""}` }];
+  };
+  if (kind === "legal") {
+    const school = { value: (place) => place.km, unit: "km",
+      note: "Nad 4 km musí být zajištěná doprava dětí (školský zákon, § 178)." };
+    if (item.id === "VYB_01") return check("Nejbližší mateřská škola", "ms", 4, school);
+    if (["VYB_02A", "VYB_02B"].includes(item.id)) return check("Nejbližší základní škola", "zs", 4, school);
+    if (item.id === "VYB_16") return check("Nejbližší lékárna", "pharmacy", 35);
+    if (item.id === "VYB_09D") {
+      return check("Nejbližší výjezdová základna", "ambulance", 20, {
+        value: (place) => place.car + AMBULANCE_DEPARTURE_MINUTES,
+        describe: (minutes) => `S ${AMBULANCE_DEPARTURE_MINUTES} minutami na výjezd je to ${formatNumber(minutes, 1)} min. ` });
+    }
+    if (item.id === "VYB_16A") {
+      const degree = getFireProtectionDegree(item);
+      const units = (minutes) => ACCESS_NETWORK.fireUnits(getAccessCodes(), minutes);
+      const total = degree.firstUnits + degree.additionalUnits;
+      const row = (name, minutes, required) => ({ name, met: units(minutes) >= required,
+        status: units(minutes) >= required ? "splněno" : "nesplněno",
+        text: `V dojezdu ${formatNumber(units(minutes))}, stupeň ${degree.code.replace("-", " ")} žádá ${formatNumber(required)}. Počítá se i výjezd: 2 min u stanice HZS, 10 min u ostatních jednotek.` });
+      const station = getNearestPlace("fireHzs");
+      return [row(`Jednotky do ${degree.firstMinutes} min`, degree.firstMinutes, degree.firstUnits),
+        row(`Jednotky do ${degree.additionalMinutes} min`, degree.additionalMinutes, total),
+        ...(station ? [{ name: "Nejbližší stanice HZS", met: null, status: "pro přehled",
+          text: `${station.name}, ${formatDrive(station)}.` }] : [])];
+    }
+    return [];
+  }
+  if (kind !== "recommended") return [];
+  const ride = { value: (place) => place.ride, unit: "min hromadnou dopravou" };
+  const schoolKinds = { VYB_01: ["Nejbližší mateřská škola", "ms"], VYB_02A: ["Nejbližší základní škola", "zs"],
+    VYB_02B: ["Nejbližší základní škola", "zs"] };
+  if (schoolKinds[item.id]) {
+    const rule = getMmrSchoolAccessRule(item);
+    return rule.mode === "vhd" ? check(...schoolKinds[item.id], rule.minutes, ride) : [];
+  }
+  if (item.id === "VYB_02C_1" && ["A", "B"].includes(territory)) return check("Nejbližší střední škola", "ss", 45, ride);
+  if (item.id === "VYB_16" && territory === "D") return check("Nejbližší lékárna", "pharmacy", 35);
+  if (item.id === "VYB_06A" && territory === "D") return check("Nejbližší centrum denních služeb", "denni_sluzby", 30);
+  if (item.id === "VYB_17A" && territory !== "D") {
+    return check("Nejbližší služebna Policie ČR", "police", territory === "C" ? 15 : 10,
+      { note: "Hlídka v terénu může být blíž." });
+  }
+  if (isWasteYard && ["A", "B"].includes(territory)) {
+    return check("Nejbližší sběrný dvůr", "wasteYard", 1.5, { value: (place) => place.km, unit: "km" });
+  }
+  if (isVolunteerFireStationItem(item)) {
+    return check("Nejbližší hasičská zbrojnice", "fireJsdh", 1, { value: (place) => place.km, unit: "km" });
+  }
+  return [];
+}
+
+function renderAccessChecks(item, kind) {
+  const rows = getAccessChecks(item, kind);
+  if (!rows.length) return null;
+  const section = createElement("section", "item-results");
+  const unit = getProjectSettlement();
+  section.append(createAccessList("Ověření dojezdu", rows), createElement("p", "item-results-note",
+    `Měří se z nejhustěji obydleného místa (${unit === UUR_SETTLEMENTS.brno ? "nejhůř dostupná městská část" : unit.name}), auto podle OpenStreetMap, spoje ve všední den ráno. Stav ${formatDataDate(ACCESS_NETWORK.data.asOf)}.`));
+  return section;
+}
+
+function getFireProtectionDegree(item) {
+  const code = getTargetedPlanInput(item, "HZS_PROTECTION_DEGREE");
+  return FIRE_PROTECTION_DEGREES.find((entry) => entry.code === code)
+    ?? FIRE_PROTECTION_DEGREES.find((entry) => entry.code === "III-A");
 }
 
 function getTargetedPlanSource(item, code) {
   const source = String(state.itemEstimateValues[item.key]?.[code] ?? "").trim();
-  return /^0+$/.test(source) ? "" : source;
+  return source && !/^0+$/.test(source) ? source : getAutomaticAccessSource(item);
 }
 
-function getTargetedPlanContext() {
+function getTargetedPlanContext(item = null) {
   const derived = derivedValues();
-  const areaCode = getSecondary("Plocha pro odhad dostupnosti") || "S_zastav";
-  const areaHa = numericOrNull(getPrimary(areaCode));
+  const areaCode = getAccessAreaCode();
+  const areaHa = getAccessAreaHa();
+  const ageBand = item ? getItemDemographicAgeBand(item) : "all";
   const projectPopulation = numericOrNull(derived.O_uzemi_cil);
   const catchmentPopulation = numericOrNull(derived.O_prah) ?? projectPopulation;
+  const demographicCatchmentPopulation = getDemographicAdjustedPopulation(catchmentPopulation, ageBand);
   return {
     projectPopulation,
     catchmentPopulation,
+    demographicCatchmentPopulation,
+    demographicAgeBand: ageBand,
+    demographicAdjustmentFactor: getDemographicAdjustmentFactor(ageBand),
     territory: getResidentParkingTerritoryType(),
     areaCode,
     areaHa,
@@ -5969,7 +9034,10 @@ function getMmrSchoolRecommendation(item) {
   if (!standard) return null;
   const derived = derivedValues();
   const localPopulation = numericOrNull(derived.O_uzemi_cil);
-  const projectPopulation = numericOrNull(getPrimary("O_celk"));
+  const ageBand = getItemDemographicAgeBand(item);
+  const demographicBasePopulation = numericOrNull(getPrimary("O_celk"));
+  const demographicAdjustmentFactor = getDemographicAdjustmentFactor(ageBand);
+  const projectPopulation = getDemographicAdjustedPopulation(demographicBasePopulation, ageBand);
   const catchmentPopulation = numericOrNull(derived.O_prah);
   const totalDemand = projectPopulation === null
     ? null : Math.ceil(projectPopulation / standard.populationPerSeat);
@@ -5981,7 +9049,7 @@ function getMmrSchoolRecommendation(item) {
   const source = String(capacity.source ?? "").trim();
   const spatialEstimate = accessRule.mode === "distance"
     ? calculateSpatialEstimate(item) : null;
-  const areaHa = numericOrNull(getPrimary(getSecondary("Plocha pro odhad dostupnosti") || "S_zastav"));
+  const areaHa = getAccessAreaHa();
   const density = localPopulation !== null && areaHa > 0
     ? localPopulation / areaHa : null;
   const densityMeets = accessRule.density === undefined || density === null
@@ -5997,37 +9065,53 @@ function getMmrSchoolRecommendation(item) {
         ? localPopulation >= standard.minimumPopulation ? siteMinimumCapacity
           : localPopulation >= standard.smallSchoolPopulation ? standard.smallSchoolCapacity : 0
         : localPopulation >= standard.minimumPopulation ? siteMinimumCapacity : 0;
+  // Doporučených míst nikdy není víc, než kolik dětí má celá obec po záměru.
+  const localDemand = localPopulation === null ? null
+    : Math.ceil(getDemographicAdjustedPopulation(localPopulation, ageBand) / standard.populationPerSeat);
   const spatialCapacityFloor = standardApplicable && densityMeets === true && Number.isFinite(spatialEstimate?.count)
-    ? spatialEstimate.count * siteMinimumCapacity : 0;
+    ? Math.min(spatialEstimate.count * siteMinimumCapacity, localDemand ?? Infinity) : 0;
   const capacityDemand = !standardApplicable ? 0 : totalDemand === null ? null
     : Math.max(totalDemand, populationThresholdCapacity);
-  const appliedCapacity = capacityVerified ? (totalDemand ?? 0) : 0;
-  const requiredCapacity = capacityDemand === null ? null
-    : !standardApplicable || capacityVerified ? 0 : Math.max(capacityDemand, spatialCapacityFloor);
-  const minimumFacilityCount = !standardApplicable || capacityDemand === null || capacityVerified ? 0
-    : Math.max(
-      Math.ceil(capacityDemand / siteMaximumCapacity),
-      densityMeets === true ? spatialEstimate?.count ?? 0 : 0
+  const needCapacity = capacityDemand === null ? null
+    : !standardApplicable ? 0 : Math.max(capacityDemand, spatialCapacityFloor);
+  const balance = creditNearbyCapacity(item, needCapacity, { satisfied: capacityVerified });
+  const appliedCapacity = balance.applied;
+  const requiredCapacity = balance.remaining;
+  // Škol není víc, než kolik jich potřebná místa naplní aspoň na nejmenší velikost.
+  const minimumFacilityCount = !standardApplicable || !requiredCapacity ? 0
+    : Math.max(1,
+      Math.ceil(requiredCapacity / siteMaximumCapacity),
+      Math.min(densityMeets === true ? spatialEstimate?.count ?? 0 : 0,
+        Math.floor(requiredCapacity / siteMinimumCapacity))
     );
   const sourcePopulation = numericOrNull(state.defaults.primary.O_celk)
     ?? numericOrNull(getPrimary("O_celk"));
   const modelReferenceDemand = sourcePopulation === null
     ? numericOrNull(item.demand)
-    : Math.ceil(sourcePopulation / standard.populationPerSeat);
+    : Math.ceil(getDemographicAdjustedPopulation(sourcePopulation, ageBand)
+      / standard.populationPerSeat);
   const accessStatus = !standardApplicable ? "Mimo podmínky standardu MMR"
-    : capacityVerified ? "Vyhovuje – kapacita okolí potvrzena" : "Neověřeno uživatelem";
+    : capacityVerified ? "Vyhovuje – kapacita okolí potvrzena"
+      : appliedCapacity > 0 ? "Kapacita okolí započtená podle limitu; docházku ověřte"
+        : "Neověřeno uživatelem";
   return {
     ...standard,
     projectPopulation,
+    demographicBasePopulation,
+    demographicAgeBand: ageBand,
+    demographicAdjustmentFactor,
     localPopulation,
     catchmentPopulation,
     totalDemand,
     capacityDemand,
     freeCapacity,
+    needCapacity,
+    balance,
     appliedCapacity,
     requiredCapacity,
     spatialPointCount: spatialEstimate?.count ?? null,
     spatialCapacityFloor,
+    localDemand,
     capacityVerified,
     accessRule,
     standardApplicable,
@@ -6059,21 +9143,8 @@ function getMmrSchoolSummaryText(item) {
 }
 
 function getTargetedCoverageEstimate(distanceMeters) {
-  const context = getTargetedPlanContext();
-  const shapeCode = getPrimary("KOD_TVAR");
-  const shape = GEOMETRY_EXTENTS[shapeCode];
-  const overlap = numericOrNull(getSecondary(COVERAGE_OVERLAP_INPUT.code)) ?? 0.25;
-  const detour = numericOrNull(state.pedestrianDetourFactor);
-  if (!(context.areaHa > 0) || !shape || !(detour > 0)
-    || !(distanceMeters > 0) || overlap < 0 || overlap >= 1) return null;
-  const boundingArea = context.areaHa * 10000 * shape.areaFactor;
-  const longSide = Math.sqrt(boundingArea * shape.aspect);
-  const shortSide = Math.sqrt(boundingArea / shape.aspect);
-  const radius = distanceMeters / detour;
-  const spacing = Math.SQRT2 * radius * (1 - overlap);
-  const columns = Math.max(1, Math.ceil(longSide / spacing));
-  const rows = Math.max(1, Math.ceil(shortSide / spacing));
-  return { ...context, shapeCode, distanceMeters, overlap, detour, columns, rows, count: columns * rows };
+  const coverage = estimateCoverage(distanceMeters);
+  return coverage && { ...getTargetedPlanContext(), ...coverage };
 }
 
 function getTargetedFacilityPlan(item, quantity) {
@@ -6094,14 +9165,15 @@ function getTargetedFacilityPlan(item, quantity) {
   let detail;
   const areaPerUnit = input("MODEL_AREA_PER_UNIT");
   const floorFactor = input("MODEL_FLOOR_FACTOR");
+  const buildingFloorCount = input("MODEL_BUILDING_FLOOR_COUNT");
   const sitePerUnit = input("MODEL_SITE_PER_UNIT");
   const pavedShare = input("MODEL_PAVED_SHARE");
   let volumePerFloorArea = input(item.id === "VYB_17B"
     ? "MODEL_CONSTRUCTION_HEIGHT" : "MODEL_VOLUME_PER_FLOOR_M2");
   const rate = getTargetedPlanCostRate(item);
   const surcharge = input("MODEL_COST_SURCHARGE");
-  if ([capacity, areaPerUnit, volumePerFloorArea, rate, surcharge]
-    .some((value) => !Number.isFinite(value))) return null;
+  if ([capacity, areaPerUnit, buildingFloorCount, volumePerFloorArea, rate, surcharge]
+    .some((value) => !Number.isFinite(value)) || buildingFloorCount <= 0) return null;
 
   if (item.id === "VYB_09D") {
     const vehicles = capacity;
@@ -6172,7 +9244,10 @@ function getTargetedFacilityPlan(item, quantity) {
   }
 
   const volume = totalFloorArea * volumePerFloorArea;
-  const footprintArea = totalFloorArea / (floorFactor > 0 ? floorFactor : 1);
+  const footprintArea = totalFloorArea / buildingFloorCount;
+  const balancedSite = balanceSiteArea(siteArea, footprintArea, pavedArea);
+  ({ siteArea, pavedArea } = balancedSite);
+  const { greenArea } = balancedSite;
   const volumeFactorUnit = item.id === "VYB_17B" ? "m" : "m³/m²";
   const baseCost = volume * rate;
   const cost = Math.round(baseCost * (1 + surcharge));
@@ -6215,7 +9290,8 @@ function getTargetedFacilityPlan(item, quantity) {
     VYB_17A: ["policista", "policisté", "policistů"],
     VYB_17B: ["osoba", "osoby", "osob"]
   }[item.id];
-  const customRate = Object.hasOwn(state.itemEstimateValues[item.key] || {}, "MODEL_COST_PER_M3");
+  const customRate = !getRtsBuildingGroup(item)
+    && Object.hasOwn(state.itemEstimateValues[item.key] || {}, "MODEL_COST_PER_M3");
   const capacityDisplay = item.id === "VYB_09A_4"
     ? `${formatNumber(capacity)} souč. zátěže`
     : `${formatNumber(capacity)} ${czechCountUnit(capacity, ...capacityForms)}`;
@@ -6249,14 +9325,17 @@ function getTargetedFacilityPlan(item, quantity) {
       { label: "Orientační užitná plocha", value: usableArea, unit: "m²" },
       { label: "Orientační celková podlahová plocha", value: totalFloorArea, unit: "m²" },
       { label: "Orientační zastavěná plocha", value: footprintArea, unit: "m²" },
+      { label: "Orientační počet podlaží", value: buildingFloorCount, unit: "podlaží" },
       { label: volumeLabel, value: volume, unit: "m³" },
       { label: "Orientační plocha areálu", value: siteArea, unit: "m²" },
       { label: "Orientační zpevněná plocha", value: pavedArea, unit: "m²" },
+      { label: "Orientační nezpevněná plocha areálu (potenciální zeleň)", value: greenArea, unit: "m²" },
       { label: "Orientační investice včetně VRN a rezervy", value: cost, unit: "Kč" }
     ],
     equations: [
       `Návrhová plocha = ${detail} = ${formatNumber(usableArea)} m² užitné plochy; obestavěný prostor = ${formatNumber(totalFloorArea)} m² × ${formatNumber(volumePerFloorArea)} ${volumeFactorUnit} = ${formatNumber(volume)} m³.`,
-      `Orientační investice = ${formatNumber(volume)} m³ × ${formatNumber(rate)} Kč/m³ × (1 + ${formatNumber(surcharge * 100)} % VRN a rezerva) = ${formatNumber(cost)} Kč.`
+      `Zastavěná plocha = ${formatNumber(totalFloorArea)} m² ÷ ${formatNumber(buildingFloorCount)} podlaží = ${formatNumber(footprintArea)} m²; nezpevněný zbytek areálu = ${formatNumber(siteArea)} − ${formatNumber(footprintArea)} − ${formatNumber(pavedArea)} = ${formatNumber(greenArea)} m².`,
+      `Orientační investice = ${formatNumber(volume)} m³ × ${formatNumber(rate)} Kč/m³ × (1 + ${formatNumber(surcharge * 100)} %) = ${formatNumber(cost)} Kč.`
     ],
     usableArea,
     totalFloorArea,
@@ -6267,9 +9346,17 @@ function getTargetedFacilityPlan(item, quantity) {
     siteArea,
     footprintArea,
     pavedArea,
+    greenArea,
+    buildingFloorCount,
+    rate,
+    surcharge,
+    volumePerFloorArea,
+    zrn: Math.round(baseCost),
+    areaDetail: detail,
+    rateSource: customRate ? "user-estimate" : getRtsBuildingGroup(item) ? "RTS" : "scenario-estimate",
     source: `${customRate ? `Uživatelsky upravená sazba (výchozí reference: ${assumptions.rateSource})` : assumptions.rateSource}${getRtsBuildingGroup(item)
-      ? `; ${RTS_801_SOURCE} JKSO ${getRtsBuildingGroup(item)}, konstrukční charakteristika ${getItemEstimateValue(item, JKSO_CONSTRUCTION_INPUT.code)}, ${customRate ? "výchozí " : ""}sazba ${formatNumber(getRtsConstructionRate(item))} Kč/m³ OP`
-      : ""}. Plošné, kapacitní a cenové koeficienty jsou editovatelné scénářové předpoklady; nezahrnují cenu pozemku ani individuální technologie.`
+      ? `; ${RTS_801_SOURCE} JKSO ${getRtsBuildingGroup(item)} – ${getRtsBuildingGroupName(getRtsBuildingGroup(item))}, konstrukční charakteristika ${getItemEstimateValue(item, JKSO_CONSTRUCTION_INPUT.code)}, sazba ${formatNumber(getRtsConstructionRate(item))} Kč/m³ OP`
+      : ""}. Počet podlaží je editovatelný návrhový vstup. Zbytková nezpevněná plocha je pouze potenciální zeleň, nikoli ověřená výměra vysazené zeleně. Plošné, kapacitní a cenové koeficienty jsou scénářové předpoklady; nezahrnují cenu pozemku ani individuální technologie.`
   };
 }
 
@@ -6285,62 +9372,52 @@ function addTargetedCoverageMetrics(metrics, distanceMeters, label = "Orientačn
 }
 
 function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
-  const context = getTargetedPlanContext();
+  if (isHealthcareDemandItem(item)) return getDoctorPlanEstimate(item, includeSpatialFloor);
+  const context = getTargetedPlanContext(item);
   const { projectPopulation, catchmentPopulation, territory } = context;
-  const estimate = (metrics, equations, sources, facilityNeed = null, modelEquations = null) => {
+  const estimate = (metrics, equations, sources, facilityNeed = null, modelEquations = null, credit = null) => {
     const coverage = includeSpatialFloor && hasSpatialPointFloor(item)
       ? calculateSpatialEstimate(item) : null;
-    const healthcareWalkingCoverage = includeSpatialFloor
-      && MMR_HEALTHCARE_GROUP_1_ITEM_IDS.has(item.id)
-      && coverage?.distanceMeters === 600
-      && Number.isFinite(coverage.count);
     const spatialPointCount = Number.isFinite(coverage?.count)
       ? Math.ceil(coverage.count) : null;
     const capacityPerFacility = getTargetedPlanInput(item, "MODEL_CAPACITY_PER_FACILITY");
     const spatialCapacityFloor = spatialPointCount !== null
       && capacityPerFacility > 0
-      && (facilityNeed > 0 || healthcareWalkingCoverage)
+      && facilityNeed > 0
       ? spatialPointCount * capacityPerFacility : null;
-    const plannedFacilityNeed = facilityNeed === null || facilityNeed === undefined
-      ? healthcareWalkingCoverage ? spatialCapacityFloor : facilityNeed
+    const grossFacilityNeed = facilityNeed === null || facilityNeed === undefined
+      ? facilityNeed
       : Math.max(facilityNeed, spatialCapacityFloor ?? 0);
-    if (spatialCapacityFloor !== null) {
+    const balance = credit === null ? null
+      : credit.balance ?? creditNearbyCapacity(item, grossFacilityNeed, credit);
+    const plannedFacilityNeed = balance && !credit.keepsFacilityNeed ? balance.remaining : grossFacilityNeed;
+    if (spatialCapacityFloor !== null || balance) {
       const needMetricLabels = {
-        VYB_09A_4: "Poptávka po gynekologii po odečtu ověřené kapacity",
-        VYB_17: "Poptávka nepokrytá ověřenou kapacitou",
-        VYB_18: "Poptávka nepokrytá ověřenou kapacitou",
-        VYB_19: "Poptávka nepokrytá ověřenou kapacitou",
         VYB_17B: "Nedostatečná kapacita podle ověřeného plánu"
       };
       const needMetric = metrics.find((metric) => metric.label === needMetricLabels[item.id]);
       if (needMetric && plannedFacilityNeed !== null) needMetric.value = plannedFacilityNeed;
       const countMetric = metrics.find((metric) => metric.label.startsWith("Modelový počet "));
-      if (countMetric && plannedFacilityNeed !== null) {
+      if (countMetric && plannedFacilityNeed !== null && capacityPerFacility > 0) {
         countMetric.value = Math.ceil(plannedFacilityNeed / capacityPerFacility);
       }
+    }
+    if (spatialCapacityFloor !== null) {
       metrics.push(
         {
-          label: healthcareWalkingCoverage
-            ? "Počet podle dostupové vzdálenosti (pěší 600 m)"
-            : "Orientační počet bodů pro plošné pokrytí",
+          label: "Orientační počet bodů pro plošné pokrytí",
           value: spatialPointCount,
-          unit: healthcareWalkingCoverage ? "zařízení/bodů" : "bodů"
+          unit: "bodů"
         },
         { label: "Kapacitní minimum pro plošné pokrytí", value: spatialCapacityFloor, unit: "kapacitních jednotek" }
       );
       equations.push(
-        `Orientační návrh po plošném pokrytí = max(${formatNumber(facilityNeed)} kapacitních jednotek podle poptávky, ${formatNumber(spatialPointCount)} bodů × ${formatNumber(capacityPerFacility)} kapacitních jednotek/bod) = ${formatNumber(plannedFacilityNeed)} kapacitních jednotek.`
+        `Orientační návrh po plošném pokrytí = max(${formatNumber(facilityNeed)} kapacitních jednotek podle poptávky, ${formatNumber(spatialPointCount)} bodů × ${formatNumber(capacityPerFacility)} kapacitních jednotek/bod) = ${formatNumber(grossFacilityNeed)} kapacitních jednotek.`
       );
-      sources.push("Plošný počet bodů je konzervativní geometrický odhad z MMR docházkového dosahu. Předpokládá, že stávající zařízení zatím nepokrývají celé řešené území; jde o návrhové minimum k ověření v GIS, nikoli o právní kvótu.");
-    } else if (healthcareWalkingCoverage) {
-      metrics.push({
-        label: "Počet podle dostupové vzdálenosti (pěší 600 m)",
-        value: spatialPointCount,
-        unit: "zařízení/bodů"
-      });
-      equations.push(
-        `Orientační počet bodů podle pěší dostupnosti 600 m = ${formatNumber(spatialPointCount)} zařízení/bodů.`
-      );
+      sources.push("Počet míst je nejmenší počet, při kterém má každý obytný dům zařízení v docházkové vzdálenosti podle MMR. Není to právní kvóta.");
+    }
+    if (balance && balance.need !== null && !credit.hideEquation) {
+      equations.push(getCapacityBalanceEquation(balance, credit.unit));
     }
     const facilityPlan = getTargetedFacilityPlan(item, plannedFacilityNeed);
     if (facilityPlan) {
@@ -6355,235 +9432,19 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
     return {
       type: "targeted", metrics, equations: calculationEquations,
       verificationEquations, sources, facilityPlan,
-      spatialPointCount
+      spatialPointCount,
+      balance: balance ? { ...balance, unit: credit.unit } : null
     };
   };
-
-  if (isHealthcareDemandItem(item) && item.id !== "VYB_09A_4") {
-    const isSpecialistGroup = AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id);
-    const demographicCoefficient = getTargetedPlanInput(item, "MODEL_DEMOGRAPHIC_COEFFICIENT");
-    const populationPerFte = isSpecialistGroup
-      ? getTargetedPlanInput(item, includeSpatialFloor
-        ? "MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR"
-        : "MODEL_LEGAL_PATIENTS_PER_DOCTOR")
-      : getDoctorPopulationPerFte(item, includeSpatialFloor);
-    const capacityPerFacility = isSpecialistGroup
-      ? 1 : getTargetedPlanInput(item, "MODEL_CAPACITY_PER_FACILITY");
-    const population = numericOrNull(getPrimary("O_celk"));
-    const eligiblePopulation = isSpecialistGroup
-      ? population === null || demographicCoefficient === null
-        ? null : population * demographicCoefficient
-      : population === null || demographicCoefficient === null
-        ? null : population * demographicCoefficient;
-    const specialties = HEALTH_SPECIALTIES[item.id] || [];
-    const specialistPresenceApplicable = isSpecialistGroup
-      && (!includeSpatialFloor || isSpecialistPresenceRecommended(
-        item, territory, context.projectPopulation));
-    const demandBySpecialty = specialties.map((specialty, index) => {
-      if (isSpecialistGroup) {
-        const clinicsPerSpecialty = eligiblePopulation === null
-          || populationPerFte === null || populationPerFte <= 0
-            ? null : Math.max(0, Math.ceil(eligiblePopulation / populationPerFte));
-        return { profession: specialty.profession, demand: clinicsPerSpecialty };
-      }
-      return {
-        profession: specialty.profession,
-        demand: eligiblePopulation === null || !populationPerFte
-          ? null : eligiblePopulation / populationPerFte
-      };
-    });
-    const requiredFte = isSpecialistGroup
-      ? demandBySpecialty.some((entry) => entry.demand === null)
-        ? null : demandBySpecialty.reduce((sum, entry) => sum + entry.demand, 0)
-      : demandBySpecialty.some((entry) => entry.demand === null)
-        ? null : demandBySpecialty.reduce((sum, entry) => sum + entry.demand, 0);
-    const capacityEdit = getCapacityEdit(item);
-    const availableFte = numericOrNull(capacityEdit.quantity);
-    const nearbyCapacityConfirmed = capacityEdit.satisfiesNearbyCapacity === true;
-    const checksIndividualAccess = ["VYB_09A_4", "VYB_17", "VYB_18", "VYB_19"].includes(item.id);
-    const physicalAccess = ["A", "B", "C"].includes(territory);
-    const municipalityThresholdMet = numericOrNull(derivedValues().O_uzemi_cil) !== null
-      && numericOrNull(derivedValues().O_uzemi_cil) > 2000;
-    const legalSpecialistAccessRequired = isSpecialistGroup && !includeSpatialFloor;
-    const legalSpecialistDriveLimit = isSpecialistGroup
-      ? specialties.reduce((limit, specialty) => Math.min(limit, specialty.limitMinutes ?? Infinity), Infinity)
-      : null;
-    const legalSpecialistGroupName = {
-      "2": "druhou",
-      "3": "třetí",
-      "4": "čtvrtou",
-      "5": "pátou"
-    }[specialties[0]?.group] ?? "příslušnou";
-    const walkDistance = checksIndividualAccess
-      ? getTargetedPlanInput(item, "HEALTHCARE_WALK_DISTANCE") : null;
-    const driveMinutes = checksIndividualAccess || legalSpecialistAccessRequired
-      ? getTargetedPlanInput(item, "HEALTHCARE_DRIVE_MINUTES") : null;
-    const accessRequired = legalSpecialistAccessRequired
-      || includeSpatialFloor && checksIndividualAccess
-        && (physicalAccess ? municipalityThresholdMet : territory === "D");
-    const accessUsesDriveTime = legalSpecialistAccessRequired || !physicalAccess;
-    const accessVerified = accessRequired
-      && (accessUsesDriveTime ? driveMinutes !== null : walkDistance !== null);
-    const accessPasses = !accessRequired || accessVerified
-      && (accessUsesDriveTime
-        ? driveMinutes <= (legalSpecialistDriveLimit ?? 35)
-        : walkDistance <= 600);
-    const accessStatus = !accessRequired ? "Standard se na tuto kombinaci nevztahuje"
-      : !accessVerified ? "Neověřeno" : accessPasses ? "Vyhovuje" : "Nevyhovuje";
-    const capacityAccessible = isSpecialistGroup
-      ? true
-      : !includeSpatialFloor || !accessRequired
-        || accessVerified && accessPasses;
-    const nearbyCapacityApplied = nearbyCapacityConfirmed && capacityAccessible;
-    const minimumPopulation = includeSpatialFloor
-      ? getTargetedPlanInput(item, "MODEL_MINIMUM_POPULATION_PER_FTE") : null;
-    const minimumDensity = includeSpatialFloor
-      ? getTargetedPlanInput(item, "MODEL_MINIMUM_DENSITY_PER_HA") : null;
-    const twoDayPopulationMet = minimumPopulation !== null && context.projectPopulation !== null
-      && context.projectPopulation >= minimumPopulation;
-    const twoDayDensityMet = minimumDensity !== null && context.populationDensity !== null
-      && context.populationDensity >= minimumDensity;
-    const remainingFte = requiredFte === null ? null
-      : !capacityAccessible ? requiredFte
-        : nearbyCapacityApplied ? 0 : Math.max(0, requiredFte - (availableFte ?? 0));
-    const capacityVerified = capacityAccessible && (availableFte !== null || nearbyCapacityConfirmed);
-    const clinics = remainingFte === null || remainingFte === 0 || !capacityPerFacility
-      ? remainingFte === 0 ? 0 : null
-      : Math.ceil(remainingFte / capacityPerFacility);
-    const hasMmrPopulationRatio = (TARGETED_PLAN_INPUTS[item.id] || [])
-      .some((field) => field.code === "MODEL_POPULATION_PER_FTE");
-    const populationRatioUnit = includeSpatialFloor && hasMmrPopulationRatio
-      ? isSpecialistGroup ? "obyv./ambulanci" : "obyvatel/lékaře"
-      : "pacientů/lékaře";
-    const unitLabel = isSpecialistGroup ? "ambulancí" : "ordinací";
-    const populationLabel = isSpecialistGroup
-      ? "Demograficky započtená populační báze specialistů"
-      : "Demograficky započtená populace z přírůstku záměru";
-    const metrics = [
-      { label: isSpecialistGroup
-        ? "Přírůstek obyvatel řešeného území pro specialisty"
-        : "Přírůstek obyvatel řešeného území (záměr)",
-        value: population, unit: "obyvatel" },
-      { label: "Demografický koeficient", value: demographicCoefficient, unit: "podíl populace" },
-      { label: populationLabel, value: eligiblePopulation, unit: "obyvatel" },
-      { label: includeSpatialFloor && hasMmrPopulationRatio
-        ? "Počet obyvatel na lékaře dle MMR"
-        : includeSpatialFloor
-          ? "Poměr pro modelový odhad kapacity (MMR jej nestanoví)"
-        : "Registrovaní pacienti na lékaře při plném úvazku (státní pracovní základ)",
-        value: populationPerFte, unit: populationRatioUnit },
-      ...(minimumPopulation === null ? [] : [
-        { label: "Minimální populace pro ordinaci 2 dny týdně (MMR)", value: minimumPopulation, unit: "obyvatel" },
-        { label: "Minimální hustota pro ordinaci 2 dny týdně (MMR)", value: minimumDensity, unit: "obyvatel/ha" },
-        { label: "Splněn populační a hustotní práh pro ordinaci 2 dny týdně",
-          value: twoDayPopulationMet && twoDayDensityMet ? "Ano" : "Ne", unit: "" }
-      ]),
-      ...(isSpecialistGroup ? [
-        { label: "Příslušnost MMR pro typ území a počet obyvatel",
-          value: specialistPresenceApplicable ? "Ano" : "Ne – standard se neuplatní", unit: "" },
-        ...demandBySpecialty.map((entry) => ({
-          label: `Počet ambulancí – ${entry.profession} (odhad)`,
-          value: entry.demand,
-          unit: "ambulancí"
-        })),
-        { label: "Součet pracovní potřeby specialistických ambulancí",
-          value: requiredFte, unit: "ambulancí" },
-        { label: "Modelový počet specialistických ambulancí",
-          value: clinics, unit: "ambulancí" }
-      ] : [
-        ...demandBySpecialty.map((entry) => ({
-          label: `Modelová potřeba – ${entry.profession}`,
-          value: entry.demand,
-          unit: "lékařského úvazku"
-        })),
-        { label: "Požadovaná modelová potřeba", value: requiredFte, unit: "lékařských úvazků" }
-      ]),
-      { label: "Ověřená volná kapacita v okolí", value: availableFte, unit: isSpecialistGroup ? "ambulancí" : "lékařských úvazků" },
-      { label: "Kapacita okolí potvrzena uživatelem", value: nearbyCapacityConfirmed ? "Ano" : "Ne", unit: "" },
-      ...(includeSpatialFloor && checksIndividualAccess || legalSpecialistAccessRequired ? [
-        { label: legalSpecialistAccessRequired
-          ? "Kontrola zákonné dojezdové dostupnosti (NV č. 307/2012 Sb.)"
-          : "Kontrola dostupnosti MMR", value: accessStatus, unit: "" },
-        ...(legalSpecialistAccessRequired ? [
-          { label: "Zákonný limit dojezdu podle skupiny", value: legalSpecialistDriveLimit, unit: "min" }
-        ] : []),
-        { label: legalSpecialistAccessRequired || !physicalAccess
-          ? "Ověřený dojezd k poskytovateli" : "Ověřená pěší vzdálenost",
-          value: legalSpecialistAccessRequired || !physicalAccess ? driveMinutes : walkDistance,
-          unit: legalSpecialistAccessRequired || !physicalAccess ? "min" : "m" }
-      ] : []),
-      ...(isSpecialistGroup ? [] : [
-        { label: "Poptávka nepokrytá ověřenou kapacitou", value: remainingFte, unit: "lékařských úvazků" },
-        { label: `Modelový počet ${unitLabel}`, value: clinics, unit: unitLabel }
-      ])
-    ];
-    const equations = [
-      isSpecialistGroup
-        ? population === null || eligiblePopulation === null
-          ? "Chybí přírůstek obyvatel nebo demografický koeficient; nelze vypočítat populační bázi specialistů."
-          : `Populační báze specialistů = ${formatNumber(population)} přírůstkových obyvatel × ${formatNumber(demographicCoefficient * 100)} % = ${formatNumber(eligiblePopulation)} obyvatel.`
-        : population === null || eligiblePopulation === null
-        ? "Chybí počet obyvatel nebo demografický koeficient; nelze vypočítat započtenou populaci."
-        : `Započtená populace záměru = ${formatNumber(population)} nových obyvatel × ${formatNumber(demographicCoefficient * 100)} % = ${formatNumber(eligiblePopulation)} obyvatel.`,
-      isSpecialistGroup
-        ? `MMR/TB050MMR01 nestanovuje kvótu ambulancí specialistů. ${populationPerFte > 0
-          ? `Teoretický odhad se počítá i mimo práh doporučení MMR: ceil(započtené populace ÷ ${formatNumber(populationPerFte)} obyvatel na lékaře) × ${specialties.length} oborů = ${requiredFte} ambulancí.`
-          : "Zadejte kladný počet obyvatel na lékaře; nulový nebo chybějící poměr nelze dělit."} ${specialistPresenceApplicable
-          ? "Doporučená sídelní přítomnost MMR se uplatní."
-          : "Položka je mimo práh doporučení MMR, ale její teoretická potřeba zůstává uvedena."}`
-        : requiredFte === null || !populationPerFte
-          ? "Chybí populační poměr na lékařskou souč. zátěž; poptávku nelze vypočítat."
-        : isSpecialistGroup
-          ? `Poptávka odborných ambulancí = ${formatNumber(eligiblePopulation)} obyvatel přírůstku ÷ ${formatNumber(populationPerFte)} ${populationRatioUnit} × ${specialties.length} odborností = ${formatNumber(requiredFte)} ambulancí.`
-          : `Poptávka ordinací = ${formatNumber(eligiblePopulation)} obyvatel přírůstku ÷ ${formatNumber(populationPerFte)} ${populationRatioUnit} = ${formatNumber(requiredFte)} lékařských úvazků.`,
-      ...(minimumPopulation === null ? [] : [
-        `Kontrola MMR pro ordinaci dva dny týdně: ${formatNumber(context.projectPopulation)} obyvatel ${twoDayPopulationMet ? "splňuje" : "nesplňuje"} minimum ${formatNumber(minimumPopulation)}; hustota ${formatNumber(context.populationDensity)} obyv./ha ${twoDayDensityMet ? "splňuje" : "nesplňuje"} minimum ${formatNumber(minimumDensity)} obyv./ha. Jde o samostatný práh, nikoli náhradu výpočtu potřeby z přírůstku.`
-      ]),
-      ...(legalSpecialistAccessRequired ? [
-        accessVerified
-          ? `Zákonný limit dojezdu pro ${legalSpecialistGroupName} skupinu = ${formatNumber(driveMinutes)} min ${accessPasses ? "splňuje" : "překračuje"} limit ${formatNumber(legalSpecialistDriveLimit)} min dle NV č. 307/2012 Sb.; jde o dostupnost hrazené péče, nikoli povinnost místního zařízení.`
-          : `Zadejte ověřený dojezd; pro ${legalSpecialistGroupName} skupinu platí limit ${formatNumber(legalSpecialistDriveLimit)} min dle NV č. 307/2012 Sb. Místní přítomnost není právním požadavkem.`
-      ] : []),
-      nearbyCapacityApplied
-        ? "Uživatel potvrdil, že okolní kapacita splňuje potřebu; nová ordinace se proto nenavrhuje."
-        : !capacityAccessible
-          ? `Kapacita se neodečítá, protože dostupnost MMR je ${accessStatus.toLowerCase()}; ověřte konkrétní pěší trasu do 600 m nebo dojezd typu D do 35 min.`
-          : isSpecialistGroup
-            ? `Po odečtu ověřené volné kapacity = max(0, ${formatNumber(requiredFte)} − ${capacityVerified ? formatNumber(availableFte) : "0 (neověřeno)"}) = ${formatNumber(remainingFte)} ambulancí; nové ambulance = zaokrouhlení nahoru (${formatNumber(remainingFte)}) = ${formatNumber(clinics)}.`
-            : `Po odečtu ověřené volné kapacity = max(0, ${formatNumber(requiredFte)} − ${capacityVerified ? formatNumber(availableFte) : "0 (neověřeno)"}) = ${formatNumber(remainingFte)} lékařských úvazků; modelový počet zařízení = ceil(${formatNumber(remainingFte)} ÷ ${formatNumber(capacityPerFacility)}) = ${formatNumber(clinics)} ${unitLabel}.`
-    ];
-    const source = AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)
-      ? includeSpatialFloor
-        ? "MMR určuje sídelní přítomnost a doporučené obory skupiny, nikoli populační kvótu ambulance. Počet ambulancí = ceil(započtené populace ÷ pacientů na lékaře) × počet oborů; výsledek se nesmí zaměnit za státní kvótu."
-        : "Nařízení vlády č. 307/2012 Sb. stanoví dostupnost jednotlivých skupin; neukládá jednotný počet ordinací. Výpočet používá uživatelsky nastavitelný pracovní základ pacientů na lékaře."
-      : item.id === "VYB_17"
-        ? includeSpatialFloor
-          ? "Doporučený poměr vychází z MMR, s. 27; zákonný výpočet používá samostatný, editovatelný počet registrovaných pacientů na plný lékařský úvazek."
-          : "Zákon neurčuje jednotnou kapacitu. Používá se editovatelný obecný pracovní základ 1 700 registrovaných pacientů na lékaře při plném úvazku (rozmezí 1 600–1 800)."
-        : item.id === "VYB_18"
-          ? includeSpatialFloor
-            ? "Doporučený poměr vychází z MMR, s. 27; zákonný výpočet používá samostatný, editovatelný počet registrovaných pacientů na plný lékařský úvazek."
-            : "Zákon neurčuje jednotnou kapacitu. Používá se editovatelný obecný pracovní základ 1 700 registrovaných pacientů na lékaře při plném úvazku (rozmezí 1 600–1 800)."
-          : item.id === "VYB_19"
-            ? includeSpatialFloor
-              ? "Doporučený poměr vychází z MMR, s. 27; zákonný výpočet používá samostatný, editovatelný počet registrovaných pacientů na plný lékařský úvazek."
-              : "Zákon neurčuje jednotnou kapacitu. Používá se editovatelný obecný pracovní základ 1 700 registrovaných pacientů na lékaře při plném úvazku (rozmezí 1 600–1 800)."
-            : "Kapacitní poměr je pouze scénářový předpoklad; ověřte jej podle lokálních registrací poskytovatelů.";
-    const capacitySource = isSpecialistGroup
-      ? "Každá vypočtená jednotka představuje jednu ambulanci; volná kapacita v okolí se odečte jen po zadání její hodnoty."
-      : "Kapacita ordinace je editovatelný předpoklad; volná kapacita v okolí se odečte jen po zadání její hodnoty.";
-    return estimate(metrics, equations, [
-      `${source} Počet oborů ve skupině vychází z evidovaných odborností v kartě. ${capacitySource}`
-    ], remainingFte);
-  }
 
   if (item.id === "VYB_01_J") {
     const demographicShare = getTargetedPlanInput(item, "MODEL_DEMOGRAPHIC_SHARE");
     const attendanceShare = getTargetedPlanInput(item, "MODEL_ATTENDANCE_SHARE");
     const groupSize = getTargetedPlanInput(item, "MODEL_GROUP_CAPACITY");
     const minimumGroupSize = getTargetedPlanInput(item, "MODEL_MIN_GROUP_CAPACITY");
-    const children = catchmentPopulation === null || demographicShare === null
-      ? null : Math.ceil(catchmentPopulation * demographicShare);
+    const demographicPopulation = context.demographicCatchmentPopulation;
+    const children = demographicPopulation === null || demographicShare === null
+      ? null : Math.ceil(demographicPopulation * demographicShare);
     const expectedAttendance = children === null || attendanceShare === null
       ? null : Math.ceil(children * attendanceShare);
     const existingCapacity = getTargetedPlanInput(item, "EARLY_CHILDCARE_EXISTING_CAPACITY");
@@ -6606,10 +9467,11 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
       { label: `Odhad poptávky po péči (${attendanceShare === null ? "nevyplněno" : `${formatNumber(attendanceShare * 100)} %`} věkové kohorty)`, value: expectedAttendance, unit: "míst" },
       { label: "Obyvatelé řešeného území po záměru", value: projectPopulation, unit: "obyvatel" },
       { label: "Obyvatelé včetně spádu", value: catchmentPopulation, unit: "obyvatel" },
-      { label: "Typ území", value: territory, unit: "" },
-      { label: "Započtená ověřená volná kapacita okolí", value: verifiedCapacity ? existingCapacity : null, unit: "míst" },
+      { label: "Populační základ upravený podle kohorty 0–3 let", value: demographicPopulation, unit: "obyvatel" },
+      { label: "Typ území (MMR)", value: territory, unit: "" },
+      { label: "Započtená kapacita okolí", value: verifiedCapacity ? existingCapacity : null, unit: "míst" },
       { label: "Skutečná pěší vzdálenost k této kapacitě", value: existingDistance, unit: "m" },
-      { label: "Poptávka nepokrytá ověřenou kapacitou", value: unmet, unit: "míst" },
+      { label: "Poptávka nepokrytá kapacitou okolí", value: unmet, unit: "míst" },
       { label: `Navrhovaný počet dětských skupin (${formatNumber(groupSize)} míst/skupinu)`, value: unmet === null ? null : groups, unit: groupUnit },
       { label: "Návrhová kapacita skupin", value: unmet === null ? null : groupCapacity, unit: "míst" }
     ];
@@ -6617,7 +9479,7 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
     return estimate(metrics, [
       children === null
         ? "Chybí počet obyvatel; odhad cílové věkové kohorty nelze vypočítat."
-        : `Věková kohorta 0–3 roky (scénář) = ${formatNumber(catchmentPopulation)} obyvatel × ${formatNumber(demographicShare * 100)} % = ${formatNumber(children)} dětí; odhad využívajících péči = ${formatNumber(children)} × ${formatNumber(attendanceShare * 100)} % = ${formatNumber(expectedAttendance)} míst.`,
+        : `Populační základ upravený podle výhledu kohorty 0–3 let = ${formatNumber(catchmentPopulation)} obyvatel včetně spádu × výhledový/současný poměr ${formatNumber(context.demographicAdjustmentFactor, 4)} = ${formatNumber(demographicPopulation)}; odhad dětí (scénář) = ${formatNumber(demographicPopulation)} × ${formatNumber(demographicShare * 100)} % = ${formatNumber(children)} dětí; odhad využívajících péči = ${formatNumber(children)} × ${formatNumber(attendanceShare * 100)} % = ${formatNumber(expectedAttendance)} míst.`,
       verifiedCapacity && unmet !== null
         ? `Návrhová nepokrytá poptávka = max(0, ${formatNumber(expectedAttendance)} − ${formatNumber(existingCapacity)} ověřených míst) = ${formatNumber(unmet)} míst; dostupná kapacita je v dosahu ${coverageDistance} m.`
         : existingCapacity !== null && existingDistance !== null && existingDistance > coverageDistance
@@ -6625,7 +9487,7 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
           : `Bez ověření okolní nabídky se pro návrh použije celá modelová poptávka ${formatNumber(unmet)} míst; jde o předběžnou potřebu, nikoli potvrzený deficit.`,
       `Počet skupin = ceil(${formatNumber(unmet)} míst ÷ ${formatNumber(groupSize)} míst/skupinu) = ${formatNumber(groups)}; kapacita = max(${formatNumber(unmet)} míst, ${formatNumber(groups)} × minimálně ${formatNumber(minimumGroupSize)} míst/skupinu) = ${formatNumber(groupCapacity)} míst.`,
       coverage
-        ? `Plošná kontrola dosahu: ${formatNumber(context.areaHa)} ha, typ území ${territory}, pěší dosah ${coverageDistance} m; orientační síť ${coverage.columns} × ${coverage.rows} = ${coverage.count} bodů. Jde o geometrický odhad, ne o povinný počet zařízení.`
+        ? `Kontrola dosahu pro typ území ${territory}: ${describeCoverage(coverage)}. Jde o odhad, ne o povinný počet zařízení.`
         : `Plošnou dostupnost nelze odhadnout bez plochy, tvaru a koeficientu pěší sítě; pro typ ${territory} se používá orientační dosah ${coverageDistance} m.`,
       `${demographicShare === null ? "Podíl věkové kohorty není vyplněn." : `Podíl kohorty ${formatNumber(demographicShare * 100)} %`}${attendanceShare === null ? " Podíl účasti není vyplněn." : ` a účast ${formatNumber(attendanceShare * 100)} %`} Jde o editovatelné scénářové předpoklady; nahraďte je místními demografickými a provozními daty.`
     ], [
@@ -6633,7 +9495,7 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
       ...(source ? [`Zadaný zdroj vstupů: ${source}.`] : [])
     ], unmet === null ? null : groupCapacity, [children === null || expectedAttendance === null
       ? "Chybí počet obyvatel nebo demografický podíl; poptávku nelze vypočítat."
-      : `Poptávka = ceil(${formatNumber(catchmentPopulation)} obyvatel × ${formatNumber(demographicShare * 100)} % × ${formatNumber(attendanceShare * 100)} %) = ${formatNumber(expectedAttendance)} míst.`]);
+      : `Poptávka = ceil(${formatNumber(demographicPopulation)} věkově upravených obyvatel × ${formatNumber(demographicShare * 100)} % × ${formatNumber(attendanceShare * 100)} %) = ${formatNumber(expectedAttendance)} míst.`]);
   }
 
   if (item.id === "VYB_02C_1" || item.id === "VYB_02C_2") {
@@ -6642,6 +9504,8 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
     const seatsPerSchool = getTargetedPlanInput(item, "MODEL_CAPACITY_PER_FACILITY");
     const localPopulation = numericOrNull(derivedValues().O_uzemi_cil);
     const projectIncrement = numericOrNull(getPrimary("O_celk"));
+    const demographicProjectPopulation = getDemographicAdjustedPopulation(
+      projectIncrement, context.demographicAgeBand);
     const isApplicable = secondarySchool
       ? ["A", "B"].includes(territory)
       : territory === "A"
@@ -6653,10 +9517,11 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
     const localPresenceRecommended = isMmrSchoolPresenceRecommended(item, localPopulation) ?? false;
     const capacity = getCapacityEdit(item);
     const capacityVerified = capacity.satisfiesNearbyCapacity === true;
-    const studentDemand = projectIncrement !== null && studentShare !== null
-      ? Math.ceil(projectIncrement * studentShare) : null;
-    const unmetSeats = studentDemand === null ? null
-      : capacityVerified ? 0 : studentDemand;
+    const studentDemand = demographicProjectPopulation !== null && studentShare !== null
+      ? Math.ceil(demographicProjectPopulation * studentShare) : null;
+    const credit = { unit: "míst", satisfied: capacityVerified };
+    const schoolBalance = creditNearbyCapacity(item, studentDemand, credit);
+    const unmetSeats = schoolBalance.remaining;
     const newSchools = unmetSeats === null || !Number.isFinite(seatsPerSchool) || seatsPerSchool <= 0
       ? null : Math.ceil(unmetSeats / seatsPerSchool);
     const metrics = [
@@ -6667,8 +9532,12 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
         : "Typová/populační podmínka přítomnosti ZUŠ (A; B/C > 5 000 obyvatel)",
         value: populationThresholdReached ? "Splněna" : "Nesplněna", unit: "" },
       { label: "Doporučená sídelní přítomnost MMR", value: localPresenceRecommended ? "Ano" : "Ne", unit: "" },
-      { label: "Typ území", value: territory, unit: "" },
-      { label: "Požadavek MMR použitelný pro typ území", value: isApplicable ? "Ano" : "Ne – položka není předmětem standardu", unit: "" }
+      { label: "Typ území (MMR)", value: territory, unit: "" },
+      { label: "Požadavek MMR použitelný pro typ území", value: isApplicable ? "Ano" : "Ne – položka není předmětem standardu", unit: "" },
+      { label: `Přírůstek obyvatel upravený podle věku ${context.demographicAgeBand} let`,
+        value: demographicProjectPopulation, unit: "obyvatel" },
+      { label: "Demografický poměr výhledové a současné věkové skupiny",
+        value: context.demographicAdjustmentFactor, unit: "koeficient" }
     ];
     metrics.push(
       { label: secondarySchool
@@ -6683,151 +9552,19 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
     return estimate(metrics, [
       studentDemand === null
         ? "Chybí počet obyvatel nebo demografický podíl; poptávku po místech nelze vypočítat."
-        : `Poptávka po nových místech = ceil(${formatNumber(projectIncrement)} nových obyvatel × ${formatNumber(studentShare * 100)} %) = ${formatNumber(studentDemand)} žáků; současní obyvatelé se započítávají pouze do prahů sídelní přítomnosti.`,
+        : `Poptávka po nových místech = ceil(${formatNumber(projectIncrement)} nových obyvatel × poměr výhledového a současného podílu věkové skupiny ${context.demographicAgeBand} let (${formatNumber(context.demographicAdjustmentFactor, 4)}) × ${formatNumber(studentShare * 100)} %) = ${formatNumber(studentDemand)} žáků; současní obyvatelé se započítávají pouze do prahů sídelní přítomnosti.`,
       secondarySchool
         ? `MMR: v typech A/B platí dostupnost VHD do 45 minut. Doporučená sídelní přítomnost SŠ = ${formatNumber(numericOrNull(getPrimary("O_sidlo")))} současných obyvatel + ${formatNumber(projectIncrement)} obyvatel přírůstku = ${formatNumber(localPopulation)}; práh je více než 20 000. Typy C/D nejsou tímto standardem pokryty.`
         : `MMR: sídelní přítomnost ZUŠ je stanovena pro typ A a doporučena pro B/C při více než 5 000 obyvatelích. Prah = ${formatNumber(numericOrNull(getPrimary("O_sidlo")))} současných obyvatel + ${formatNumber(projectIncrement)} obyvatel přírůstku = ${formatNumber(localPopulation)}; typ D a B/C do 5 000 obyvatel nemají standard. Pěší limity se nepoužívají.`,
       capacityVerified
         ? "Uživatel potvrdil, že stávající okolní kapacita pokrývá návrhovou potřebu; nová kapacita se proto navrhuje jako 0."
-        : `Bez potvrzení kapacity okolí zůstává k zajištění celá nová poptávka ${formatNumber(studentDemand)} míst, tedy ceil(${formatNumber(studentDemand)} ÷ ${formatNumber(seatsPerSchool)}) = ${newSchools} modelových škol.`,
+        : `K zajištění zbývá ${formatNumber(unmetSeats)} míst, tedy ceil(${formatNumber(unmetSeats)} ÷ ${formatNumber(seatsPerSchool)}) = ${newSchools} modelových škol.`,
       `${studentShare === null ? "Poptávkový podíl není vyplněn." : `Poptávkový podíl ${formatNumber(studentShare * 100)} %`}${seatsPerSchool === null ? " Kapacita zařízení není vyplněna." : ` a kapacita ${formatNumber(seatsPerSchool)} míst na zařízení`} jsou editovatelné projektové předpoklady.`
     ], [
       `TB050MMR01, tabulka 1, tištěná s. 8; prahy SŠ nad 20 000 a ZUŠ nad 5 000 vyhodnocují současné obyvatele obce spolu s přírůstkem záměru. Poptávkový podíl a velikost typového zařízení jsou editovatelné uživatelské předpoklady.`
-    ], unmetSeats === null ? null : unmetSeats, [studentDemand === null
+    ], studentDemand, [studentDemand === null
       ? "Chybí počet obyvatel nebo demografický podíl; poptávku nelze vypočítat."
-      : `Poptávka po místech = ceil(${formatNumber(projectIncrement)} nových obyvatel × ${formatNumber(studentShare * 100)} %) = ${formatNumber(studentDemand)} žáků.`]);
-  }
-
-  if (item.id === "VYB_09A_4") {
-    const residentsPerDoctor = getDoctorPopulationPerFte(item, includeSpatialFloor);
-    const residentsPerDoctorUnit = includeSpatialFloor
-      ? "obyvatel/lékaře" : "registrovaných pacientů/lékaře na plný úvazek";
-    const demographicCoefficient = getTargetedPlanInput(item, "MODEL_DEMOGRAPHIC_COEFFICIENT");
-    const population = numericOrNull(getPrimary("O_celk"));
-    const eligiblePopulation = population !== null && demographicCoefficient !== null
-      ? population * demographicCoefficient : null;
-    const fte = eligiblePopulation !== null && residentsPerDoctor
-      ? eligiblePopulation / residentsPerDoctor : null;
-    const minimumPopulation = includeSpatialFloor
-      ? getTargetedPlanInput(item, "MODEL_MINIMUM_POPULATION_PER_FTE") : null;
-    const minimumDensity = includeSpatialFloor
-      ? getTargetedPlanInput(item, "MODEL_MINIMUM_DENSITY_PER_HA") : null;
-    const twoDayPopulationMet = context.projectPopulation !== null
-      && minimumPopulation !== null && context.projectPopulation >= minimumPopulation;
-    const twoDayDensityMet = context.populationDensity !== null
-      && minimumDensity !== null && context.populationDensity >= minimumDensity;
-    const capacityEdit = getCapacityEdit(item);
-    const availableFte = numericOrNull(capacityEdit.quantity)
-      ?? getTargetedPlanInput(item, "GYNECOLOGY_AVAILABLE_FTE");
-    const walkDistance = getTargetedPlanInput(item, "GYNECOLOGY_WALK_DISTANCE");
-    const driveMinutes = getTargetedPlanInput(item, "GYNECOLOGY_DRIVE_MINUTES");
-    const accessSource = getTargetedPlanSource(item, "GYNECOLOGY_ACCESS_SOURCE");
-    const source = accessSource || String(capacityEdit.source ?? "").trim();
-    const physicalAccess = ["A", "B", "C"].includes(territory);
-    const municipalityThresholdPopulation = numericOrNull(derivedValues().O_uzemi_cil);
-    const municipalityThresholdMet = physicalAccess
-      && municipalityThresholdPopulation !== null && municipalityThresholdPopulation > 2000;
-    const standardApplicable = !includeSpatialFloor || !physicalAccess || municipalityThresholdMet;
-    const coverage = includeSpatialFloor && municipalityThresholdMet
-      ? getTargetedCoverageEstimate(600) : null;
-    const accessVerified = includeSpatialFloor && (
-      physicalAccess ? walkDistance !== null : driveMinutes !== null);
-    const accessPasses = !includeSpatialFloor || accessVerified && standardApplicable && (
-      physicalAccess ? walkDistance <= 600 : driveMinutes <= 35);
-    const nearbyCapacityConfirmed = capacityEdit.satisfiesNearbyCapacity === true;
-    const nearbyCapacityApplied = nearbyCapacityConfirmed
-      && (!includeSpatialFloor || !standardApplicable || accessVerified && accessPasses);
-    const capacityVerified = nearbyCapacityApplied || availableFte !== null
-      && (includeSpatialFloor ? accessVerified && accessPasses : true);
-    const remainingFte = fte === null ? null : nearbyCapacityApplied
-      ? 0 : capacityVerified ? Math.max(0, fte - availableFte) : fte;
-    return estimate([
-      { label: "Přírůstek obyvatel řešeného území (záměr)", value: population, unit: "obyvatel" },
-      { label: "Demografický koeficient populace pacientek", value: demographicCoefficient, unit: "podíl populace" },
-      { label: "Demograficky započtená populace z přírůstku záměru", value: eligiblePopulation, unit: "obyvatel" },
-      { label: includeSpatialFloor
-        ? "Optimální počet obyvatel na gynekologa (MMR 2020)"
-        : "Registrovaní pacienti na gynekologa při plném úvazku (státní pracovní základ)",
-        value: residentsPerDoctor, unit: residentsPerDoctorUnit },
-      ...(includeSpatialFloor ? [
-        { label: "Plocha pro kontrolu dostupnosti", value: context.areaHa, unit: "ha" },
-        { label: "Hustota obyvatel po záměru", value: context.populationDensity, unit: "obyvatel/ha" }
-      ] : []),
-      { label: "Typ území", value: territory, unit: "" },
-      ...(includeSpatialFloor ? [
-      { label: "Prahová přítomnost v obci (> 2 000; A/B/C)", value: physicalAccess
-        ? municipalityThresholdMet ? "Dosažen" : "Nedosažen – doporučení se neuplatní"
-        : "Nepoužije se pro typ D", unit: "" },
-      { label: "Minimální populace pro ordinaci 2 dny týdně (MMR)", value: minimumPopulation, unit: "obyvatel" },
-      { label: "Minimální hustota pro ordinaci 2 dny týdně (MMR)", value: minimumDensity, unit: "obyvatel/ha" },
-      { label: "Splněn populační práh ordinace 2 dny týdně", value: twoDayPopulationMet ? "Ano" : "Ne", unit: "" },
-      { label: "Splněna hustota ordinace 2 dny týdně", value: twoDayDensityMet ? "Ano" : "Ne", unit: "" },
-      { label: "Standard MMR použitelný pro typ/populaci", value: standardApplicable ? "Ano" : "Ne", unit: "" },
-      ] : [
-        { label: "Kapacitní poměr je zákonný normativ", value: "Ne – editovatelný obecný pracovní údaj", unit: "" }
-      ]),
-      { label: "Indikativní počet lékařských úvazků", value: fte, unit: "lékařských úvazků" },
-      { label: "Ověřená volná kapacita", value: availableFte, unit: "lékařských úvazků" },
-      { label: "Kapacita okolí potvrzena uživatelem", value: nearbyCapacityConfirmed ? "Ano" : "Ne", unit: "" },
-      ...(includeSpatialFloor ? [{
-        label: "Potvrzení kapacity započteno po ověření dostupnosti",
-        value: nearbyCapacityApplied ? "Ano" : "Ne", unit: ""
-      }] : []),
-      { label: "Poptávka po gynekologii po odečtu ověřené kapacity", value: remainingFte, unit: "lékařských úvazků" },
-      { label: "Modelový počet ordinací", value: remainingFte === null
-        ? null : Math.ceil(remainingFte / getTargetedPlanInput(item, "MODEL_CAPACITY_PER_FACILITY")), unit: "ordinací" },
-      ...(includeSpatialFloor ? [{ label: "Kontrola dostupnosti", value: accessVerified
-        ? accessPasses ? "Vyhovuje" : "Nevyhovuje"
-        : "Neověřeno", unit: "" }] : []),
-      ...(includeSpatialFloor && physicalAccess
-        ? [
-          { label: "Ověřená pěší vzdálenost", value: walkDistance, unit: "m" }
-        ]
-        : includeSpatialFloor ? [
-          { label: "Ověřený dojezd (typ D)", value: driveMinutes, unit: "min" },
-          { label: "Standard dostupnosti pro typ D", value: "35 min dojezdu", unit: "" }
-        ] : [])
-    ], [
-      population === null || demographicCoefficient === null || !residentsPerDoctor
-        ? "Chybí počet obyvatel, demografický koeficient nebo populační poměr; personální indikátor nelze vypočítat."
-        : `Započtená populace záměru = ${formatNumber(population)} nových obyvatel × ${formatNumber(demographicCoefficient * 100)} % = ${formatNumber(eligiblePopulation)} obyvatel; indikativní potřeba = ${formatNumber(eligiblePopulation)} ÷ ${formatNumber(residentsPerDoctor)} ${residentsPerDoctorUnit} = ${formatNumber(fte)} lékařských úvazků.`,
-      ...(includeSpatialFloor ? [
-      `Samostatná kontrola minimálního populačního prahu pro ordinaci dva dny týdně: ${formatNumber(context.projectPopulation)} obyvatel ${twoDayPopulationMet ? "splňuje" : "nesplňuje"} práh ${formatNumber(minimumPopulation)}; hustota ${formatNumber(context.populationDensity)} obyv./ha ${twoDayDensityMet ? "splňuje" : "nesplňuje"} práh ${formatNumber(minimumDensity)} obyv./ha. Tyto prahy nepřepočítávají poptávku z nových obyvatel.`,
-      physicalAccess
-        ? `Populační práh MMR pro přítomnost v obci (> 2 000 obyvatel) ${municipalityThresholdMet ? "je dosažen podle zadané populace řešeného území" : "není dosažen podle zadané populace řešeného území"}; ověřte, že tento vstup odpovídá celé obci.`
-        : "Pro typ D se místo strukturálního populačního prahu uplatňuje dojezdový standard.",
-      !standardApplicable
-        ? "Pro typ A/B/C bez překročení 2 000 obyvatel se doporučení na sídelní přítomnost neuplatní; indikativní potřeba z přírůstku záměru se přesto počítá a zobrazuje samostatně."
-        : nearbyCapacityApplied
-          ? "Uživatel potvrdil, že kapacita v okolí splňuje potřebu; nová ordinace se proto nenavrhuje."
-          : nearbyCapacityConfirmed && includeSpatialFloor && standardApplicable
-            ? "Potvrzení kapacity se nezapočítá, dokud není ověřena vyhovující pěší vzdálenost do 600 m nebo dojezd do 35 minut."
-          : capacityVerified && remainingFte !== null
-        ? `Poptávka po odečtu ověřené volné kapacity dostupné ordinace = max(0, ${formatNumber(fte)} − ${formatNumber(availableFte)}) = ${formatNumber(remainingFte)} lékařských úvazků.`
-        : `Poptávka k vyhledání v okolí = ${formatNumber(fte)} lékařských úvazků; bez ověřené kapacity dostupné ordinace se nic neodečítá.`,
-      physicalAccess
-        ? coverage
-          ? `Plošný odhad pokrytí: ${formatNumber(context.areaHa)} ha, typ ${territory}, 600 m pěšky; mřížka ${coverage.columns} × ${coverage.rows} = ${coverage.count} bodů.`
-          : "Plošný odhad 600 m nelze vypočítat bez plochy, tvaru a koeficientu pěší sítě."
-        : "Pro typ D stanoví metodika časovou dostupnost dojezdem 35 minut; nelze ji převést z geometrie plochy bez síťové analýzy.",
-      accessVerified
-        ? physicalAccess
-          ? `Skutečná pěší vzdálenost ${formatNumber(walkDistance)} m ${accessPasses ? "splňuje" : "překračuje"} limit 600 m.`
-          : `Ověřený dojezd ${formatNumber(driveMinutes)} min ${accessPasses ? "splňuje" : "překračuje"} limit 35 min.`
-        : "Dostupnost poskytovatele musí být ověřena podle typu území a doložena zdrojem."
-      ] : [
-      "Právní rámec neurčuje populační poměr pacientů na lékaře; počet ordinací je modelován z přírůstku záměru a editovatelné standardní kapacity 1 700 registrovaných pacientů na plný úvazek."
-      ]),
-      `Počet lékařských úvazků se převádí na výměru ordinací podle editovatelného scénáře ${formatNumber(getTargetedPlanInput(item, "MODEL_AREA_PER_UNIT"))} m²/úvazek; výměra není právním normativem.`
-    ], includeSpatialFloor ? [
-      "Metodika MMR/TB050MMR01, s. 9 a 27: pro gynekologii se používá pěší dosah 600 m v typech A/B/C (sídelní přítomnost při více než 2 000 obyvatelích) a dojezd do 35 minut v typu D; optimální poměr je 14 000 obyvatel na lékaře. Na s. 27 jsou samostatně uvedeny prahy pro ordinaci dva dny týdně: 5 600 obyvatel a 84 obyvatel/ha. Všechny vstupy jsou editovatelné."
-      ,
-      ...(source ? [`Zadaný podklad: ${source}.`] : [])
-    ] : [
-      "Zákon neurčuje jednotnou kapacitu gynekologické ordinace ani počet registrovaných pacientů na lékaře. Výpočet je plánovací indikátor: přírůstek záměru / editovatelný obecný pracovní základ 1 700 registrovaných pacientů na lékaře při plném úvazku (rozmezí 1 600–1 800)."
-    ], remainingFte, [population === null || !residentsPerDoctor
-      ? "Chybí počet obyvatel, demografický koeficient nebo počet obyvatel na lékaře; potřebu nelze vypočítat."
-      : `Potřeba lékařských úvazků = (${formatNumber(population)} nových obyvatel × ${formatNumber(demographicCoefficient * 100)} %) ÷ ${formatNumber(residentsPerDoctor)} ${residentsPerDoctorUnit} = ${formatNumber(fte)} úvazků.`]);
+      : `Poptávka po místech = ceil(${formatNumber(projectIncrement)} nových obyvatel × ${formatNumber(context.demographicAdjustmentFactor, 4)} pro věk ${context.demographicAgeBand} × ${formatNumber(studentShare * 100)} %) = ${formatNumber(studentDemand)} žáků.`], credit);
   }
 
   if (item.id === "VYB_09D") {
@@ -6842,13 +9579,17 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
     const needsBaseReview = !validResponse || responseMinutes > 20;
     const responseVehicles = catchmentPopulation === null ? null : !needsBaseReview
       ? 0 : Math.max(vehiclesPerBase, Math.ceil(Math.max(0, uncovered) / populationPerVehicle));
-    const responseBases = responseVehicles === null ? null : Math.ceil(responseVehicles / vehiclesPerBase);
+    const baseBalance = creditNearbyCapacity(item,
+      responseVehicles === null ? null : Math.ceil(responseVehicles / vehiclesPerBase),
+      { satisfied: getCapacityEdit(item).satisfiesNearbyCapacity === true });
+    const responseBases = baseBalance.remaining;
+    const credit = { unit: "základen", balance: baseBalance };
     return estimate([
       { label: "Obyvatelé řešeného území po záměru", value: projectPopulation, unit: "obyvatel" },
       { label: "Obyvatelé včetně spádu", value: catchmentPopulation, unit: "obyvatel" },
       { label: "Plocha pro kontrolu dostupnosti", value: context.areaHa, unit: "ha" },
       { label: "Hustota obyvatel po záměru", value: context.populationDensity, unit: "obyvatel/ha" },
-      { label: "Typ území", value: territory, unit: "" },
+      { label: "Typ území (MMR)", value: territory, unit: "" },
       { label: "Ověřená dojezdová doba ZZS (zákonná mez 20 min)", value: validResponse ? responseMinutes : null, unit: "min" },
       { label: "Ověřeně pokrytí obyvatelé", value: coveredIsValid ? covered : null, unit: "obyvatel" },
       { label: "Obyvatelé bez doloženého pokrytí", value: uncovered, unit: "obyvatel" },
@@ -6869,11 +9610,11 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
     ], [
       "Zákon č. 374/2011 Sb., § 5: nejpozději do 20 minut od převzetí pokynu k výjezdu, s výjimkami stanovenými zákonem. Poměr obyvatel na vůz a počet vozů na základnu jsou editovatelné provozní scénáře, nikoli zákonná kvóta; potvrzuje je krajský plán/poskytovatel ZZS.",
       ...(source ? [`Zadaný podklad: ${source}.`] : [])
-    ], responseVehicles, [
+    ], responseBases === null ? null : Math.min(responseVehicles, responseBases * vehiclesPerBase), [
       catchmentPopulation === null
         ? "Chybí počet obyvatel ve spádu; počet vozů nelze vypočítat."
         : `Modelový počet vozů = max(${formatNumber(vehiclesPerBase)} vozů/základnu, ceil(${formatNumber(uncovered)} nepokrytých obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vůz)) = ${responseVehicles} vozů při nevyhovujícím nebo neověřeném dojezdu.`
-    ]);
+    ], stationCredit(credit));
   }
 
   if (isVolunteerFireStationItem(item)) {
@@ -6894,18 +9635,22 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
       && availableVehicles !== null && Number.isInteger(availableVehicles) && availableVehicles >= 0;
     const additionalVehicles = requiredVehicles === null ? null : vehicleCapacityVerified
       ? Math.max(0, requiredVehicles - availableVehicles) : requiredVehicles;
-    const needsReview = !accessPasses || !vehicleCapacityVerified || additionalVehicles > 0;
+    const needsReview = !accessPasses
+      || availableVehicles !== null && (!vehicleCapacityVerified || additionalVehicles > 0);
     const vehiclesForNewStations = requiredVehicles === null ? null : needsReview
       ? Math.max(1, additionalVehicles ?? 0) : 0;
     const vehiclesPerStation = getTargetedPlanInput(item, "MODEL_VEHICLES_PER_BASE");
-    const newStations = vehiclesForNewStations === null
-      ? null : Math.ceil(vehiclesForNewStations / vehiclesPerStation);
+    const stationBalance = creditNearbyCapacity(item, vehiclesForNewStations === null
+      ? null : Math.ceil(vehiclesForNewStations / vehiclesPerStation),
+    { satisfied: getCapacityEdit(item).satisfiesNearbyCapacity === true });
+    const newStations = stationBalance.remaining;
+    const credit = { unit: "zbrojnic", balance: stationBalance };
     const accessStatus = !accessVerified
       ? "Neověřeno" : accessPasses ? "Splňuje limit 1 000 m" : "Nesplňuje limit 1 000 m";
     return estimate([
       { label: "Obyvatelé řešeného území po záměru", value: projectPopulation, unit: "obyvatel" },
       { label: "Obyvatelé včetně spádu", value: catchmentPopulation, unit: "obyvatel" },
-      { label: "Typ území", value: territory, unit: "" },
+      { label: "Typ území (MMR)", value: territory, unit: "" },
       { label: "Ověřená pěší vzdálenost k existující zbrojnici", value: accessVerified ? walkDistance : null, unit: "m" },
       { label: "Standard MMR – nejvýše skutečná pěší trasa", value: 1000, unit: "m" },
       { label: "Pěší dostupnost existující zbrojnice", value: accessStatus, unit: "" },
@@ -6928,7 +9673,8 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
         : "Skutečná pěší trasa k existující zbrojnici není doložena; do ověření zůstává potřeba započtena.",
       vehicleCapacityVerified
         ? `Scénářová poptávka = ceil(${formatNumber(uncovered)} nepokrytých obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vozidlo) = ${requiredVehicles}; po odečtu ${availableVehicles} ověřených vozidel zbývá ${additionalVehicles}.`
-        : `Bez doložené pěší dostupnosti do 1 000 m a ověřené volné kapacity se započítá celý scénář: ceil(${formatNumber(uncovered)} obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vozidlo) = ${requiredVehicles} vozidel.`,
+        : !needsReview ? "Počet vozidel není zadaný. Doporučení sleduje jen pěší dostupnost, proto se nic nepřidává."
+        : `Bez doložené pěší dostupnosti do 1 000 m a kapacity okolí se započítá celý scénář: ceil(${formatNumber(uncovered)} obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vozidlo) = ${requiredVehicles} vozidel.`,
       needsReview
         ? "Pěší standard popisuje dostupnost zbrojnice pro obyvatele; neprokazuje kategorii JPO, akceschopnost ani čas zásahu."
         : "Pěší dostupnost i zadaná kapacita vozidel vyhovují modelové potřebě; nová zbrojnice se v této bilanci nezapočítá."
@@ -6936,17 +9682,15 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
       "TAČR/MMR TB050MMR01, tabulka 1, tištěná str. 12: skutečná pěší docházka do 1 000 m k hasičské zbrojnici dobrovolných hasičů. Jde o nezávazný standard dostupnosti; nenahrazuje klasifikaci JPO, akceschopnost ani zásahový dojezd.",
       "Model kapacity, počtu vozidel a nové zbrojnice je scénářový. Plošné předpoklady a cena zbrojnice jsou nastaveny na polovinu výchozího modelu HZS a zůstávají upravitelné.",
       ...(source ? [`Zadaný podklad: ${source}.`] : [])
-    ], vehiclesForNewStations, [uncovered === null
+    ], newStations === null ? null : Math.min(vehiclesForNewStations, newStations * vehiclesPerStation), [uncovered === null
       ? "Chybí počet obyvatel bez doloženého pokrytí; požadovaný počet vozidel nelze vypočítat."
-      : `Modelová potřeba vozidel = ceil(${formatNumber(uncovered)} nepokrytých obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vozidlo) = ${formatNumber(requiredVehicles)} vozidel.`]);
+      : `Modelová potřeba vozidel = ceil(${formatNumber(uncovered)} nepokrytých obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vozidlo) = ${formatNumber(requiredVehicles)} vozidel.`], stationCredit(credit));
   }
 
   if (item.id === "VYB_16A") {
     const covered = getTargetedPlanInput(item, "HZS_COVERED_POPULATION");
     const responseMinutes = getTargetedPlanInput(item, "HZS_RESPONSE_MINUTES");
-    const protectionDegreeCode = getTargetedPlanInput(item, "HZS_PROTECTION_DEGREE");
-    const protectionDegree = FIRE_PROTECTION_DEGREES.find((entry) => entry.code === protectionDegreeCode)
-      ?? FIRE_PROTECTION_DEGREES.find((entry) => entry.code === "III-A");
+    const protectionDegree = getFireProtectionDegree(item);
     const nearestDistanceKm = getTargetedPlanInput(item, "HZS_NEAREST_DISTANCE_KM");
     const assumedArrivalSpeedKmh = 50;
     const calculatedArrivalMinutes = nearestDistanceKm === null
@@ -6966,18 +9710,27 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
       && availableVehicles >= 0 && validResponse && effectiveResponseMinutes <= responseLimit;
     const additionalVehicles = requiredVehicles === null ? null : vehicleCapacityVerified
       ? Math.max(0, requiredVehicles - availableVehicles) : requiredVehicles;
+    // Zákon stanoví počet jednotek a čas. Počet vozidel rozhoduje, jen když ho uživatel zadal.
+    const hasOwnResponse = ["HZS_RESPONSE_MINUTES", "HZS_NEAREST_DISTANCE_KM"].some((code) =>
+      numericOrNull(state.itemEstimateValues[item.key]?.[code]) !== null);
+    const unitChecks = hasOwnResponse ? [] : getAccessChecks(item, "legal");
     const needsReview = !validResponse || effectiveResponseMinutes > responseLimit
-      || !vehicleCapacityVerified || additionalVehicles > 0;
+      || unitChecks.some((check) => check.met === false)
+      || availableVehicles !== null && (!vehicleCapacityVerified || additionalVehicles > 0);
     const vehiclesForNewStations = requiredVehicles === null ? null : needsReview
       ? Math.max(1, additionalVehicles ?? 0) : 0;
-    const newStations = vehiclesForNewStations === null ? null
-      : Math.ceil(vehiclesForNewStations / getTargetedPlanInput(item, "MODEL_VEHICLES_PER_BASE"));
+    const vehiclesPerStation = getTargetedPlanInput(item, "MODEL_VEHICLES_PER_BASE");
+    const stationBalance = creditNearbyCapacity(item, vehiclesForNewStations === null ? null
+      : Math.ceil(vehiclesForNewStations / vehiclesPerStation),
+    { satisfied: getCapacityEdit(item).satisfiesNearbyCapacity === true });
+    const newStations = stationBalance.remaining;
+    const credit = { unit: "stanic", balance: stationBalance };
     return estimate([
       { label: "Obyvatelé řešeného území po záměru", value: projectPopulation, unit: "obyvatel" },
       { label: "Obyvatelé včetně spádu", value: catchmentPopulation, unit: "obyvatel" },
       { label: "Plocha pro kontrolu dostupnosti", value: context.areaHa, unit: "ha" },
       { label: "Hustota obyvatel po záměru", value: context.populationDensity, unit: "obyvatel/ha" },
-      { label: "Typ území", value: territory, unit: "" },
+      { label: "Typ území (MMR)", value: territory, unit: "" },
       { label: "Zvolený stupeň požární ochrany", value: protectionDegree?.label ?? "Nevybráno", unit: "" },
       { label: "Požadovaný dojezd první JPO", value: protectionDegree?.firstMinutes ?? null, unit: "min" },
       { label: "Požadovaný počet první JPO", value: protectionDegree?.firstUnits ?? null, unit: "JPO" },
@@ -7004,6 +9757,7 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
         : `Přepočtený dojezd = zaokrouhlení nahoru (${formatNumber(nearestDistanceKm)} km ÷ 50 km/h × 60) = ${formatNumber(calculatedArrivalMinutes)} min; ověřený dojezd ${formatNumber(effectiveResponseMinutes)} min ${effectiveResponseMinutes <= responseLimit ? "splňuje" : "nesplňuje"} horní mez ${responseLimit} min stupně ${protectionDegree.label}.`,
       vehicleCapacityVerified
         ? `Scénářová poptávka = ceil(${formatNumber(uncovered)} nepokrytých obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vozidlo) = ${requiredVehicles}; po odečtu ${availableVehicles} ověřených vozidel zbývá ${additionalVehicles}.`
+        : !needsReview ? "Počet vozidel není zadaný. Rozhoduje počet jednotek v dojezdu, proto se nic nepřidává."
         : `Při absenci ověřeného volného vozidla se započítá celý scénář: ceil(${formatNumber(uncovered)} obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vozidlo) = ${requiredVehicles} vozidel.`,
       needsReview
         ? "Při chybějícím či nevyhovujícím dojezdu, nebo při doloženém nedostatku vozidel, zůstává potřeba započtena do posouzení."
@@ -7011,9 +9765,9 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
     ], [
       "Základní tabulka plošného pokrytí vychází ze zákona č. 133/1985 Sb. a vyhlášky č. 247/2001 Sb.: stupeň I A/B 7/10 min, II A/B 10/15 min, III A/B 15/20 min, IV A 20/25 min. Reálný dojezd se ověřuje silniční trasou; aplikace používá pouze orientační rychlost 50 km/h a výpočet převádí km na minuty. Konečný závěr musí potvrdit krajský požární poplachový plán a HZS.",
       ...(source ? [`Zadaný podklad: ${source}.`] : [])
-    ], vehiclesForNewStations, [uncovered === null
+    ], newStations === null ? null : Math.min(vehiclesForNewStations, newStations * vehiclesPerStation), [uncovered === null
       ? "Chybí počet obyvatel bez doloženého pokrytí; požadovaný počet vozidel nelze vypočítat."
-      : `Modelová potřeba vozidel = ceil(${formatNumber(uncovered)} nepokrytých obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vozidlo) = ${formatNumber(requiredVehicles)} vozidel.`]);
+      : `Modelová potřeba vozidel = ceil(${formatNumber(uncovered)} nepokrytých obyvatel ÷ ${formatNumber(populationPerVehicle)} obyvatel/vozidlo) = ${formatNumber(requiredVehicles)} vozidel.`], stationCredit(credit));
   }
 
   if (item.id === "VYB_17A") {
@@ -7027,8 +9781,11 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
       : Math.ceil(catchmentPopulation / populationPerOfficer);
     const modeledStations = modeledOfficers === null || !officersPerStation
       ? null : Math.ceil(modeledOfficers / officersPerStation);
-    const proposedStations = responseValid && responseMinutes <= responseLimit
-      ? 0 : modeledStations;
+    const stationBalance = creditNearbyCapacity(item,
+      responseValid && responseMinutes <= responseLimit ? 0 : modeledStations,
+      { satisfied: getCapacityEdit(item).satisfiesNearbyCapacity === true });
+    const proposedStations = stationBalance.remaining;
+    const credit = { unit: "služeben", balance: stationBalance };
     const formatStations = (value) => value === null ? null
       : `${formatNumber(value)} ${czechCountUnit(value, "služebna", "služebny", "služeben")}`;
     return estimate([
@@ -7036,7 +9793,7 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
       { label: "Počet obyvatel včetně spádu", value: catchmentPopulation, unit: "obyvatel" },
       { label: "Plocha pro kontrolu dostupnosti", value: context.areaHa, unit: "ha" },
       { label: "Hustota obyvatel po záměru", value: context.populationDensity, unit: "obyvatel/ha" },
-      { label: "Typ území", value: territory, unit: "" },
+      { label: "Typ území (MMR)", value: territory, unit: "" },
       { label: "Scénářový počet policistů k zajištění", value: modeledOfficers, unit: "policistů" },
       { label: "Modelový počet služeben", value: formatStations(modeledStations), unit: "" },
       { label: "Modelová potřeba nových služeben", value: formatStations(proposedStations), unit: "" },
@@ -7055,11 +9812,12 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
         : `Pro návrhovou výměru se uvažuje ${formatNumber(proposedStations)} služeben, každá pro nejvýše ${formatNumber(officersPerStation)} policistů; nejde o závazný služební normativ.`
     ], [
       "Doporučení interních metodik policie: typ A/B – zásah do 10 minut; typ C – do 15 minut; typ D – doba se neměří. Nejde o standard metodiky MMR ani o zákonnou povinnost zřídit služebnu. Zákon č. 273/2008 Sb. nestanoví kvótu policistů ani služeben na obyvatele; poměr obyvatel na policistu a kapacita služebny jsou scénářové předpoklady."
-    ], proposedStations === null || modeledOfficers === null ? null : proposedStations === 0 ? 0 : modeledOfficers, [
+    ], proposedStations === null || modeledOfficers === null ? null : proposedStations === modeledStations
+      ? modeledOfficers : Math.min(modeledOfficers, proposedStations * officersPerStation), [
       catchmentPopulation === null || !populationPerOfficer
         ? "Chybí počet obyvatel nebo poměr obyvatel na policistu; personální potřebu nelze vypočítat."
         : `Modelová personální potřeba = ceil(${formatNumber(catchmentPopulation)} obyvatel ÷ ${formatNumber(populationPerOfficer)} obyvatel/policistu) = ${formatNumber(modeledOfficers)} policistů; orientační počet služeben = ceil(${formatNumber(modeledOfficers)} ÷ ${formatNumber(officersPerStation)} policistů/služebnu) = ${formatNumber(modeledStations)}.`
-    ]);
+    ], stationCredit(credit));
   }
 
   if (item.id === "VYB_17B") {
@@ -7084,7 +9842,7 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
       { label: "Počet obyvatel včetně spádu", value: catchmentPopulation, unit: "obyvatel" },
       { label: "Plocha pro kontrolu dostupnosti", value: context.areaHa, unit: "ha" },
       { label: "Hustota obyvatel po záměru", value: context.populationDensity, unit: "obyvatel/ha" },
-      { label: "Typ území", value: territory, unit: "" },
+      { label: "Typ území (MMR)", value: territory, unit: "" },
       { label: "Ověřená kapacita stávajících úkrytů", value: valid ? capacity : null, unit: "osob" },
       { label: "Nejdelší pěší vzdálenost k započteným úkrytům", value: capacity > 0 ? distance : null, unit: "m" },
       { label: "Kapacita započtená do 500 m", value: usableCapacity, unit: "osob" },
@@ -7096,7 +9854,7 @@ function getTargetedPlanEstimate(item, includeSpatialFloor = false) {
         : `Nejdelší pěší vzdálenost ${formatNumber(distance)} m ${distance <= 500 ? "≤" : ">"} 500 m; započtená kapacita je ${formatNumber(usableCapacity)} osob.`,
       `Nedostatečná kapacita = max(0, ${formatNumber(demand)} osob podle plánu − ${formatNumber(usableCapacity)} osob započtené kapacity) = ${formatNumber(deficit)} osob.`,
       coverage
-        ? `Plošná kontrola dosahu: ${formatNumber(context.areaHa)} ha, typ ${territory}, 500 m pěšky; mřížka ${coverage.columns} × ${coverage.rows} = ${coverage.count} bodů. Počet bodů nastavuje minimální počet úkrytů v návrhu.`
+        ? `Kontrola dosahu pro typ ${territory}: ${describeCoverage(coverage)}. Počet míst nastavuje minimální počet úkrytů v návrhu.`
         : "Plošnou kontrolu 500 m nelze odhadnout bez plochy, tvaru a koeficientu pěší sítě.",
       `Návrhová kapacita se převádí na podzemní stavbu podle upravitelných hodnot ${formatNumber(getTargetedPlanInput(item, "MODEL_AREA_PER_UNIT"))} m²/osobu a ${formatNumber(getTargetedPlanInput(item, "MODEL_CONSTRUCTION_HEIGHT"))} m konstrukční výšky.`
     ] : [
@@ -7123,41 +9881,22 @@ function getTargetedPlanSummaryText(item, estimate) {
         "modelová prodejna", "modelové prodejny", "modelových prodejen")}`;
   }
   if (isHealthcareDemandItem(item)) {
-    const isSpecialistGroup = AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id);
-    if (isSpecialistGroup) {
-      const count = metricValue("Modelový počet specialistických ambulancí");
-      const sum = metricValue("Součet pracovní potřeby specialistických ambulancí");
-      if (count !== null && count !== undefined) {
-        return `${formatNumber(count)} ambulancí (odhad)`;
-      }
-      if (sum !== null && sum !== undefined) {
-        return `${formatNumber(sum)} ambulancí (odhad)`;
-      }
-      return "Počet ambulancí ověřit místně";
+    const { facilities } = estimate.doctors;
+    if (facilities === null) return "není vypočteno";
+    if (AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)) {
+      // Skupiny oborů se liší potřebou v úvazcích, celé ambulance by u malého projektu vyšly všude 1.
+      const remaining = estimate.balance?.remaining ?? 0;
+      return facilities === 0 ? "0 ambulancí" : `${formatNumber(remaining, 2)} úvazku`;
     }
-    const label = item.id === "VYB_09A_4"
-      ? "Poptávka po gynekologii po odečtu ověřené kapacity"
-      : "Poptávka nepokrytá ověřenou kapacitou";
-    const remaining = metricValue(label);
-    const clinics = metrics.find((metric) => metric.label.startsWith("Modelový počet")
-      && (isSpecialistGroup ? metric.label.includes("ambulanc")
-        : metric.label.includes("ordinac")))?.value;
-    if (clinics !== null && clinics !== undefined) {
-      return `${formatNumber(clinics)} ${isSpecialistGroup
-        ? czechCountUnit(clinics, "ambulance", "ambulance", "ambulancí")
-        : czechCountUnit(clinics, "ordinace", "ordinace", "ordinací")}`;
-    }
-    return remaining === null || remaining === undefined
-      ? "není vypočteno"
-      : `${formatNumber(remaining, 2)} ${isSpecialistGroup ? "ambulancí" : "lékařských úvazků"}`;
+    return `${formatNumber(facilities)} ${czechCountUnit(facilities, "ordinace", "ordinace", "ordinací")}`;
   }
   if (["VYB_02C_1", "VYB_02C_2"].includes(item.id)) {
     const newCapacity = metricValue("Nová kapacita k zajištění");
     if (newCapacity !== null && newCapacity !== undefined)
       return `${formatNumber(newCapacity)} míst`;
-    const unmetSeats = metricValue("Poptávka po odečtu ověřené volné kapacity");
-    const verifiedFreeCapacity = metricValue("Ověřená volná kapacita") !== null
-      && metricValue("Ověřená volná kapacita") !== undefined;
+    const unmetSeats = metricValue("Poptávka po odečtu kapacity okolí");
+    const verifiedFreeCapacity = metricValue("Zjištěná kapacita") !== null
+      && metricValue("Zjištěná kapacita") !== undefined;
     const demand = metricValue("Odhadovaná poptávka po místech");
     if (unmetSeats !== null && unmetSeats !== undefined)
       return `${formatNumber(unmetSeats)} ${verifiedFreeCapacity ? "míst k doplnění" : "míst poptávky"}`;
@@ -7191,13 +9930,6 @@ function getTargetedPlanSummaryText(item, estimate) {
     return children === null || children === undefined
       ? "není vypočteno"
       : `${formatNumber(children, 1)} dětí (indikativně)`;
-  }
-  if (item.id === "VYB_09A_4") {
-    const fte = metricValue("Poptávka po gynekologii po odečtu ověřené kapacity")
-      ?? metricValue("Indikativní personální ekvivalent");
-    return fte === null || fte === undefined
-      ? "není vypočteno"
-      : `${formatNumber(fte, 2)} lékařských úvazků`;
   }
   if (item.id === "VYB_17A") {
     const stations = metricValue("Modelová potřeba nových služeben");
@@ -7234,13 +9966,17 @@ function getSupermarketEstimate(item) {
   const capacityVerified = getCapacityEdit(item).satisfiesNearbyCapacity === true;
   const totalPopulationMeetsThreshold = localPopulation !== null
     && localPopulation >= minimumPopulation;
+  const balance = creditNearbyCapacity(item, localPopulation === null || projectIncrement === null
+    ? null
+    : !totalPopulationMeetsThreshold || projectIncrement <= 0
+      ? 0
+      : Math.max(1, Math.ceil(projectIncrement / populationPerStore)), { satisfied: capacityVerified });
   const quantity = localPopulation === null || projectIncrement === null
     ? null
-    : !totalPopulationMeetsThreshold || projectIncrement <= 0 || capacityVerified
-      ? 0
-      : Math.max(1, Math.ceil(projectIncrement / populationPerStore));
+    : balance.remaining;
   const usableAreaPerUnit = numericOrNull(getItemEstimateValue(item, "ITEM_USABLE_AREA_PER_UNIT"));
   const totalFloorFactor = numericOrNull(getItemEstimateValue(item, "ITEM_TOTAL_FLOOR_FACTOR"));
+  const buildingFloorCount = numericOrNull(getItemEstimateValue(item, "ITEM_BUILDING_FLOOR_COUNT"));
   const volumePerArea = numericOrNull(getItemEstimateValue(item, "ITEM_VOLUME_PER_AREA"));
   const siteAreaPerUnit = numericOrNull(getItemEstimateValue(item, "ITEM_SITE_AREA_PER_UNIT"));
   const pavedAreaPerUnit = numericOrNull(getItemEstimateValue(item, "ITEM_PAVED_AREA_PER_UNIT"));
@@ -7252,17 +9988,18 @@ function getSupermarketEstimate(item) {
     ? null : quantity * usableAreaPerUnit;
   const totalFloorArea = usableArea === null || totalFloorFactor === null
     ? null : usableArea * totalFloorFactor;
+  const footprintArea = totalFloorArea === null || !(buildingFloorCount > 0)
+    ? null : totalFloorArea / buildingFloorCount;
   const volume = totalFloorArea === null || volumePerArea === null
     ? null : Math.round(totalFloorArea * volumePerArea);
-  const siteArea = quantity === null || siteAreaPerUnit === null
-    ? null : Math.round(quantity * siteAreaPerUnit);
-  const pavedArea = quantity === null || pavedAreaPerUnit === null
-    ? null : Math.round(quantity * pavedAreaPerUnit);
+  const { siteArea, pavedArea, greenArea, isPavedLimited } = balanceSiteArea(
+    quantity === null || siteAreaPerUnit === null ? null : Math.round(quantity * siteAreaPerUnit), footprintArea, quantity === null || pavedAreaPerUnit === null ? null : Math.round(quantity * pavedAreaPerUnit));
   const costBasis = rateBasis === "volume" ? volume : quantity;
   const zrn = rate === null || costBasis === null || fixedCost === null
     ? null : Math.round(costBasis * rate + fixedCost);
   const rtsRate = getRtsConstructionRate(item);
-  const rateSource = Object.hasOwn(state.itemEstimateValues[item.key] || {}, "ITEM_RTS_RATE")
+  const rateSource = !getRtsBuildingGroup(item)
+    && Object.hasOwn(state.itemEstimateValues[item.key] || {}, "ITEM_RTS_RATE")
     ? "user-estimate"
     : rtsRate !== undefined
     ? rtsRate === null ? "missing" : "RTS"
@@ -7270,6 +10007,7 @@ function getSupermarketEstimate(item) {
   return {
     type: "supermarket",
     quantity,
+    balance: { ...balance, unit: "prodejen" },
     localPopulation,
     projectIncrement,
     minimumPopulation,
@@ -7280,12 +10018,16 @@ function getSupermarketEstimate(item) {
     usableArea,
     totalFloorFactor,
     totalFloorArea,
+    buildingFloorCount,
+    footprintArea,
     volumePerArea,
     volume,
     siteAreaPerUnit,
     siteArea,
+    greenArea,
     pavedAreaPerUnit,
     pavedArea,
+    isPavedLimited,
     rate,
     rateBasis,
     costBasis,
@@ -7321,6 +10063,11 @@ function getProjectPlanningEstimate(item, kind) {
         ? null : Math.round(base.cost * percent)
     };
   }
+  if (item.custom) {
+    const quantity = numericOrNull(adjustedResult(item, kind).remaining);
+    return quantity === null ? null : { type: "custom", quantity, unit: item.unit,
+      unitPrice: item.unitPrice, cost: Math.round(quantity * item.unitPrice) };
+  }
   if (item.id === "VYB_13B") return getSupermarketEstimate(item);
   if (PARKING_SPLIT_ITEM_IDS.has(item.id) && ["legal", "recommended"].includes(kind)) {
     const calc = adjustedResult(item, kind);
@@ -7339,7 +10086,10 @@ function getProjectPlanningEstimate(item, kind) {
     const buildingVolume = buildingStalls * volumePerStall;
     const pavedArea = surfaceStalls * pavedAreaPerStall;
     const buildingRate = numericOrNull(getParkingEstimateValue(item, kind, "PARKING_BUILDING_RATE_M3"));
-    const buildingCost = buildingRate === null ? null : Math.round(buildingVolume * buildingRate);
+    const undergroundShare = Math.min(1, Math.max(0,
+      numericOrNull(getParkingEstimateValue(item, kind, "PARKING_UNDERGROUND_SHARE")) ?? 0));
+    const buildingCost = buildingRate === null ? null
+      : Math.round(buildingVolume * buildingRate * (1 + undergroundShare));
     const surfaceCost = Math.round(pavedArea * surfaceRatePerM2);
     const surcharge = Math.max(0,
       numericOrNull(getParkingEstimateValue(item, kind, "ITEM_COST_SURCHARGE")) ?? 0.08);
@@ -7369,7 +10119,7 @@ function getProjectPlanningEstimate(item, kind) {
   if (isResidentParkingItem(item)) return null;
   if (item.id === "VYB_20" && kind === "recommended") {
     const healthcareItems = [...POLYCLINIC_COMPONENT_ITEM_IDS].flatMap((id) => {
-      const candidates = state.items.filter((clinic) => clinic.id === id);
+      const candidates = state.items.filter((clinic) => clinic.id === id && isHealthcareItem(clinic));
       const recommended = candidates.find((clinic) => clinic.recommendedRules.length > 0);
       if (recommended) return [{ item: recommended, variant: "recommended" }];
       const legal = candidates.find((clinic) => clinic.legalRules.some((rule) =>
@@ -7380,7 +10130,7 @@ function getProjectPlanningEstimate(item, kind) {
     const clinicEstimates = healthcareItems.map(({ item: clinic, variant }) => ({
       item: clinic,
       variant,
-      estimate: getTargetedPlanEstimate(clinic, variant === "recommended")?.facilityPlan ?? null
+      estimate: getPolyclinicPart(clinic, variant)
     }));
     const discountCoefficient = numericOrNull(getProjectEstimateValue(item, "POLY_DISCOUNT_COEFFICIENT"));
     if (clinicEstimates.some((entry) =>
@@ -7393,6 +10143,9 @@ function getProjectPlanningEstimate(item, kind) {
     const grossSiteArea = clinicEstimates.reduce((sum, entry) => sum + entry.estimate.siteArea, 0);
     const grossFootprintArea = clinicEstimates.reduce((sum, entry) => sum + entry.estimate.footprintArea, 0);
     const grossPavedArea = clinicEstimates.reduce((sum, entry) => sum + entry.estimate.pavedArea, 0);
+    const grossGreenArea = clinicEstimates.reduce((sum, entry) => sum + entry.estimate.greenArea, 0);
+    const footprintArea = grossFootprintArea * discountCoefficient;
+    const totalFloorArea = grossTotalFloorArea * discountCoefficient;
     return {
       type: "polyclinic",
       clinicEstimates,
@@ -7408,11 +10161,13 @@ function getProjectPlanningEstimate(item, kind) {
       grossFootprintArea,
       grossPavedArea,
       usableArea: grossUsableArea * discountCoefficient,
-      totalFloorArea: grossTotalFloorArea * discountCoefficient,
+      totalFloorArea,
       volume: grossVolume * discountCoefficient,
       siteArea: grossSiteArea * discountCoefficient,
-      footprintArea: grossFootprintArea * discountCoefficient,
-      pavedArea: grossPavedArea * discountCoefficient
+      footprintArea,
+      buildingFloorCount: footprintArea > 0 ? totalFloorArea / footprintArea : null,
+      pavedArea: grossPavedArea * discountCoefficient,
+      greenArea: grossGreenArea * discountCoefficient
     };
   }
   if ((Object.hasOwn(TARGETED_PLAN_INPUTS, item.id)
@@ -7439,6 +10194,7 @@ function getProjectPlanningEstimate(item, kind) {
       minimumArea,
       pavedShare,
       pavedArea,
+      greenArea: minimumArea - pavedArea,
       pavingRate,
       zrn,
       costSurcharge,
@@ -7447,7 +10203,9 @@ function getProjectPlanningEstimate(item, kind) {
     };
   }
   if (item.id === "VYB_04B" && kind === "recommended") {
-    const parkCount = getSpatialPointRequirement(item, kind) ?? item.modelProposed ?? 1;
+    const balance = creditNearbyCapacity(item,
+      getSpatialPointRequirement(item, kind) ?? item.modelProposed ?? 1);
+    const parkCount = balance.remaining;
     const areaPerParkHa = Math.max(0.5,
       numericOrNull(getItemEstimateValue(item, "PARK_GREEN_AREA_HA")) ?? 0.5);
     const landscapingRate = Math.max(0,
@@ -7459,10 +10217,12 @@ function getProjectPlanningEstimate(item, kind) {
     return {
       type: "public-space",
       isPark: true,
+      balance: { ...balance, unit: "parků" },
       parkCount,
       areaPerParkHa,
       minimumArea,
       pavedArea: 0,
+      greenArea: minimumArea,
       pavingRate: landscapingRate,
       zrn,
       costSurcharge,
@@ -7678,8 +10438,9 @@ function getProjectPlanningEstimate(item, kind) {
   const baseUsableArea = numericOrNull(item.usableArea);
   if (baseUsableArea === null) return null;
   const recommendation = getMmrSchoolRecommendation(item);
-  const targetCapacity = kind === "recommended"
-    ? getPlannedQuantity(item, kind) : numericOrNull(item.demand);
+  const plannedResult = adjustedResult(item, kind);
+  const targetCapacity = plannedResult.hasOverride ? plannedResult.required
+    : plannedResult.remainingCapacity;
   const modelReferenceDemand = recommendation?.modelReferenceDemand;
   if (targetCapacity === null || modelReferenceDemand === null || modelReferenceDemand <= 0) return null;
   const totalFloorFactor = getProjectEstimateValue(item, "K_CELKOVA_PLOCHA");
@@ -7706,11 +10467,15 @@ function getProjectPlanningEstimate(item, kind) {
   const totalFloorArea = usableArea * totalFloorFactor;
   const volume = Math.round(totalFloorArea * volumeFactor);
   const siteArea = Math.round(totalFloorArea * siteAreaFactor);
-  const footprintArea = Math.round(totalFloorArea * footprintFactor);
+  const maximumFootprintArea = Math.round(siteArea * footprintFactor);
+  const footprintArea = Math.min(totalFloorArea, maximumFootprintArea);
+  const buildingFloorCount = maximumFootprintArea > 0
+    ? Math.max(1, Math.ceil(totalFloorArea / maximumFootprintArea)) : null;
   const pavedArea = Math.round(Math.max(0, siteArea - footprintArea) * pavedShare);
+  const greenArea = siteArea - footprintArea - pavedArea;
   const costBasis = costRateBasis === "volume" ? volume : getItemEstimateQuantity(item) * scale;
   const zrn = costRate === null || costBasis === null ? null
-    : Math.round(costBasis * costRate + fixedCost);
+    : targetCapacity === 0 ? 0 : Math.round(costBasis * costRate + fixedCost);
   return {
     type: "school",
     baseUsableArea,
@@ -7726,8 +10491,11 @@ function getProjectPlanningEstimate(item, kind) {
     totalFloorArea,
     volume,
     siteArea,
+    maximumFootprintArea,
     footprintArea,
+    buildingFloorCount,
     pavedArea,
+    greenArea,
     costPerCubicMeter: costRateBasis === "volume" ? costRate : null,
     costRate,
     costRateBasis,
@@ -7745,9 +10513,13 @@ function getProjectPlanningEstimate(item, kind) {
   }
 
   if (item.id === "VYB_07B" || item.manualCoverageCheck) return null;
-  const quantity = getItemEstimateQuantity(item);
+  const needQuantity = getItemEstimateQuantity(item, kind);
+  const balance = creditNearbyCapacity(item, needQuantity, isMmrWasteYard(item) ? { found: null } : {});
+  const quantity = hasActiveUserOverride(state.overrides[item.key])
+    ? needQuantity : balance.remaining;
   const usableAreaPerUnit = numericOrNull(getItemEstimateValue(item, "ITEM_USABLE_AREA_PER_UNIT"));
   const totalFloorFactor = numericOrNull(getItemEstimateValue(item, "ITEM_TOTAL_FLOOR_FACTOR"));
+  const buildingFloorCount = numericOrNull(getItemEstimateValue(item, "ITEM_BUILDING_FLOOR_COUNT"));
   const volumePerArea = numericOrNull(getItemEstimateValue(item, "ITEM_VOLUME_PER_AREA"));
   const siteAreaPerUnit = numericOrNull(getItemEstimateValue(item, "ITEM_SITE_AREA_PER_UNIT"));
   const pavedAreaPerUnit = numericOrNull(getItemEstimateValue(item, "ITEM_PAVED_AREA_PER_UNIT"));
@@ -7758,13 +10530,16 @@ function getProjectPlanningEstimate(item, kind) {
   const usableArea = usableAreaPerUnit === null ? null : quantity * usableAreaPerUnit;
   const totalFloorArea = usableArea === null || totalFloorFactor === null
     ? null : usableArea * totalFloorFactor;
+  const footprintArea = SURFACE_PARKING_IDS.has(item.id) ? 0
+    : totalFloorArea === null || !(buildingFloorCount > 0)
+      ? null : totalFloorArea / buildingFloorCount;
   const volume = totalFloorArea === null || volumePerArea === null
     ? null : Math.round(totalFloorArea * volumePerArea);
-  const siteArea = siteAreaPerUnit === null ? null : Math.round(quantity * siteAreaPerUnit);
-  const pavedArea = pavedAreaPerUnit === null ? null : Math.round(quantity * pavedAreaPerUnit);
+  const { siteArea, pavedArea, greenArea, isPavedLimited } = balanceSiteArea(
+    siteAreaPerUnit === null ? null : Math.round(quantity * siteAreaPerUnit), footprintArea, pavedAreaPerUnit === null ? null : Math.round(quantity * pavedAreaPerUnit));
   const costBasis = rateBasis === "volume" ? volume : quantity;
   const zrn = rate === null || costBasis === null || fixedCost === null
-    ? null : Math.round(costBasis * rate + fixedCost);
+    ? null : quantity === 0 ? 0 : Math.round(costBasis * rate + fixedCost);
   const savedRate = state.itemEstimateValues[item.key]?.ITEM_RTS_RATE;
   const rtsConstructionRate = getRtsConstructionRate(item);
   let rateSource;
@@ -7773,7 +10548,7 @@ function getProjectPlanningEstimate(item, kind) {
     rateSource = "user-estimate";
   } else if (rtsConstructionRate !== undefined) {
     rateSource = rtsConstructionRate === null ? "missing" : "RTS";
-  } else if (item.id === "VYB_04B") {
+  } else if (["VYB_04B", "VYB_18A", "VYB_18B", "VYB_18C"].includes(item.id)) {
     rateSource = "scenario-estimate";
   } else if (["VYB_10B_1", "VYB_10B_3"].includes(item.id)) {
     rateSource = "scenario-estimate";
@@ -7785,7 +10560,7 @@ function getProjectPlanningEstimate(item, kind) {
     rateSource = estimateComparableUnitRate(item) !== null ? "comparable-estimate" : "missing";
   } else if (ITEM_ESTIMATE_SCENARIOS[item.id]) {
     rateSource = "scenario-estimate";
-  } else if (numericOrNull(item.cost) > 0 && getItemEstimateDefaultQuantity(item) > 0) {
+  } else if (numericOrNull(item.cost) > 0 && getSourceEstimateQuantity(item) > 0) {
     rateSource = "workbook-total-cost-derived";
   } else {
     rateSource = estimateComparableUnitRate(item) !== null ? "comparable-estimate" : "missing";
@@ -7793,17 +10568,23 @@ function getProjectPlanningEstimate(item, kind) {
   return {
     type: "item",
     quantity,
+    needQuantity,
+    balance: { ...balance, unit: getCapacityUnit(item) },
     quantityUnit: item.unit,
     usableAreaPerUnit,
     usableArea,
     totalFloorFactor,
     totalFloorArea,
+    buildingFloorCount,
+    footprintArea,
     volumePerArea,
     volume,
     siteAreaPerUnit,
     siteArea,
+    greenArea,
     pavedAreaPerUnit,
     pavedArea,
+    isPavedLimited,
     rate,
     rateSource,
     rateBasis,
@@ -7861,26 +10642,13 @@ function renderProjectEstimateControls(item, kind, estimate, targetedInputScope 
     fields = (TARGETED_PLAN_INPUTS[item.id] || []).filter((field) =>
       isTargetedModelInput(field) === (targetedInputScope === "model")
       && !(item.id === "VYB_17B" && field.code === "SHELTER_PLANNED_DEMAND")
-      && (!HEALTHCARE_DEMAND_ITEM_IDS.has(item.id)
-        || (kind === "legal"
-          ? field.code !== "MODEL_POPULATION_PER_FTE"
-            && field.code !== "MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR"
-            && field.code !== "MODEL_MINIMUM_POPULATION_PER_FTE"
-            && field.code !== "MODEL_MINIMUM_DENSITY_PER_HA"
-            && ![
-              "GYNECOLOGY_WALK_DISTANCE", "GYNECOLOGY_DRIVE_MINUTES", "GYNECOLOGY_ACCESS_SOURCE",
-              "HEALTHCARE_WALK_DISTANCE"
-            ].includes(field.code)
-            && (AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)
-              || !["HEALTHCARE_DRIVE_MINUTES", "HEALTHCARE_ACCESS_SOURCE"].includes(field.code))
-          : field.code !== "MODEL_LEGAL_PATIENTS_PER_DOCTOR"
-            && !(AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)
-              && ["HEALTHCARE_DRIVE_MINUTES", "HEALTHCARE_ACCESS_SOURCE"].includes(field.code))))
+      && (kind === "legal" || !HEALTHCARE_DEMAND_ITEM_IDS.has(item.id)
+        || !["HEALTHCARE_DRIVE_MINUTES", "HEALTHCARE_ACCESS_SOURCE"].includes(field.code))
       && !(targetedInputScope === "model" && field.code === "MODEL_COST_PER_M3"
         && getRtsBuildingGroup(item)));
     note = targetedInputScope === "model"
       ? getRtsBuildingGroup(item)
-        ? `Zvolená konstrukční charakteristika určuje sazbu RTS ${getRtsBuildingGroup(item)} v Kč/m³ OP; změna materiálu okamžitě přepočítá investici. ${item.id === "VYB_02C_2" ? "JKSO 801.4 je pro ZUŠ použito jako náhradní cenový odhad." : ""} Ostatní plošné a kapacitní hodnoty jsou editovatelné scénáře.`
+        ? `Zvolená konstrukční charakteristika určuje sazbu RTS ${getRtsBuildingGroup(item)} – ${getRtsBuildingGroupName(getRtsBuildingGroup(item))} v Kč/m³ OP; změna materiálu okamžitě přepočítá investici. ${item.id === "VYB_02C_2" ? "JKSO 801.4 je pro ZUŠ použito jako náhradní cenový odhad." : ""} Ostatní plošné a kapacitní hodnoty jsou editovatelné scénáře.`
         : item.id === "VYB_17B"
             ? "Předvyplněné výměry a cena jsou editovatelným scénářem: UUR uvádí plochy a kapacitu na straně 102 pro improvizované úkryty, nikoli jako normativ stálého úkrytu. Zadejte plánovanou poptávku a ověřte konkrétní parametry stálého úkrytu."
           : "Upravitelné vstupy návrhové kapacity, výměr a ceny. Výchozí hodnoty jsou scénářové, pokud není výslovně uveden zdroj RTS; nejde o projektový rozpočet."
@@ -7955,8 +10723,10 @@ function renderProjectEstimateControls(item, kind, estimate, targetedInputScope 
   } else if (estimate?.type === "item") {
     fields = ITEM_ESTIMATE_INPUTS.filter((field) =>
       (GENERIC_ITEM_ESTIMATE_CODES.has(field.code)
-        || item.socialDemographic && field.code === "SOCIAL_DEMOGRAPHIC_COEFFICIENT")
+        || item.socialDemographic && field.code === "SOCIAL_DEMOGRAPHIC_COEFFICIENT"
+        || item.id === "VYB_18A" && field.code.startsWith("WASTE_"))
       && !(item.socialDemographic && field.code === "ITEM_QUANTITY")
+      && (field.code !== "ITEM_BUILDING_FLOOR_COUNT" || estimate.rateBasis === "volume")
       && (!getRtsBuildingGroup(item)
         || !["ITEM_RTS_RATE", "ITEM_RTS_RATE_BASIS"].includes(field.code)));
     note = item.id === VETERINARY_CLINIC_ID
@@ -8057,8 +10827,14 @@ function renderObjectAssumptionControls(item, kind) {
   if (!fields.childElementCount) return null;
   section.append(fields);
   if (hasRtsConstructionGroup) {
+    const group = getRtsBuildingGroup(item);
+    const analogyNote = item.id === VETERINARY_CLINIC_ID
+      ? " JKSO 801.1 je pouze cenový analog veterinární ordinace."
+      : item.id === "VYB_12"
+        ? " JKSO 801.6 je odvozený cenový analog pro pobočku pošty a výdejní místo."
+        : "";
     section.append(createElement("p", "project-estimate-input-note object-assumption-note",
-      `Nabídka obsahuje jen konstrukční charakteristiky s cenou v odpovídající skupině RTS 2026; zvolená sazba v Kč/m³ OP se automaticky promítne do výpočtu. (RTS 2026, str. 1, JKSO ${getRtsBuildingGroup(item)})`));
+      `Nabídka obsahuje jen konstrukční charakteristiky s cenou v odpovídající skupině RTS 2026; zvolená sazba v Kč/m³ OP se automaticky promítne do výpočtu.${analogyNote} (RTS 2026, str. ${group === "811.5" ? "3" : "1"}, JKSO ${group} – ${getRtsBuildingGroupName(group)})`));
   }
   return section;
 }
@@ -8073,6 +10849,21 @@ function renderProjectEstimateMetrics(item, kind) {
     metric.append(createElement("strong", "", value === null
       ? "Neuvedeno" : formatValue(value, unit)));
     grid.append(metric);
+  };
+  const addBuildingGeometryMetrics = (buildingEstimate) => {
+    if (buildingEstimate.footprintArea !== null && buildingEstimate.footprintArea !== undefined) {
+      addMetric("Zastavěná plocha", buildingEstimate.footprintArea, "m²");
+    }
+    if (buildingEstimate.buildingFloorCount !== null
+      && buildingEstimate.buildingFloorCount !== undefined) {
+      addMetric(estimate.type === "polyclinic"
+        ? "Průměrný modelový počet podlaží" : "Počet podlaží",
+      buildingEstimate.buildingFloorCount, "podlaží");
+    }
+    if (buildingEstimate.greenArea !== null && buildingEstimate.greenArea !== undefined) {
+      addMetric("Zbytková nezpevněná plocha (potenciální zeleň)",
+        buildingEstimate.greenArea, "m²");
+    }
   };
   if (estimate.type === "targeted") {
     const visibleLabels = TARGETED_RESULT_METRIC_LABELS[item.id] || [];
@@ -8091,6 +10882,14 @@ function renderProjectEstimateMetrics(item, kind) {
     addMetric("Zpevněná plocha venkovního parkování", estimate.pavedArea, "m²");
     addMetric("Modelová investice před VRN a rezervou", estimate.zrn, "Kč");
     addMetric("Modelová investice včetně VRN a rezervy", estimate.cost, "Kč");
+    return grid;
+  }
+  if (estimate.type === "public-space") {
+    addMetric(estimate.isPark ? "Plocha parkové zeleně" : "Plocha veřejného prostranství",
+      estimate.minimumArea, "m²");
+    addMetric("Zpevněná plocha", estimate.pavedArea, "m²");
+    addMetric("Zbytková nezpevněná plocha (potenciální zeleň)", estimate.greenArea, "m²");
+    addMetric("Modelová investice", estimate.cost, "Kč");
     return grid;
   }
   if (estimate.type === "infrastructure-reserve") {
@@ -8118,6 +10917,12 @@ function renderProjectEstimateMetrics(item, kind) {
     if (item.id === "VYB_20B_3") addMetric("Roční elektřina základního bydlení a vybraných vybaveností", estimate.annualElectricity, "kWh");
     if (item.id !== "VYB_20A") addMetric("Délka nové trasy", estimate.networkLength, "m");
     if (estimate.pointCount > 0) addMetric(estimate.pointLabel, estimate.pointCount, "ks");
+    const surface = getAggregateProjectSurfaceMetrics();
+    addMetric("Zastavěná plocha realizovaných budov", surface.roofArea, "m²");
+    addMetric("Zbytková nezpevněná plocha areálů (před samostatnými komunikacemi)",
+      surface.greenArea, "m²");
+    addMetric("Zpevněné plochy včetně zadaných nových komunikací", surface.pavedArea, "m²");
+    addMetric("Plocha nových komunikací", surface.roadArea, "m²");
     addMetric("Odhad ceny realizace mimo RTS", estimate.cost, "Kč");
     return grid;
   }
@@ -8126,12 +10931,12 @@ function renderProjectEstimateMetrics(item, kind) {
     addMetric("Modelová kapacita ordinací a ambulancí celkem", estimate.clinicCount, "ordinací / ambulancí");
     for (const { item: clinic, variant, estimate: clinicEstimate } of estimate.clinicEstimates) {
       addMetric(`${displayItemName(clinic)} – ${variant === "recommended" ? "doporučeno" : "zákonný základ"}`,
-        `${clinicEstimate.metrics[0].value}; ${clinicEstimate.metrics[1].value}`, "");
+        getClinicCountText(clinicEstimate), "");
     }
     addMetric("Součet užitných ploch před koeficientem", estimate.grossUsableArea, "m²");
     addMetric("Užitná plocha polikliniky po koeficientu", estimate.usableArea, "m²");
     addMetric("Celková podlahová plocha po koeficientu", estimate.totalFloorArea, "m²");
-    addMetric("Zastavěná plocha po koeficientu", estimate.footprintArea, "m²");
+    addBuildingGeometryMetrics(estimate);
     addMetric("Obestavěný prostor po koeficientu", estimate.volume, "m³");
     addMetric("Plocha areálu po koeficientu", estimate.siteArea, "m²");
     addMetric("Zpevněná plocha po koeficientu", estimate.pavedArea, "m²");
@@ -8146,10 +10951,21 @@ function renderProjectEstimateMetrics(item, kind) {
     addMetric("Užitná plocha na žákovské místo", estimate.usableAreaPerUnit, "m²/místo");
     addMetric("Užitná plocha školy", estimate.usableArea, "m²");
     addMetric("Celková podlahová plocha", estimate.totalFloorArea, "m²");
+    addBuildingGeometryMetrics(estimate);
     addMetric("Obestavěný prostor", estimate.volume, "m³");
     addMetric("Plocha areálu", estimate.siteArea, "m²");
     addMetric("Zpevněná plocha", estimate.pavedArea, "m²");
     addMetric("Orientační investice", estimate.cost, "Kč");
+    return grid;
+  }
+  if (estimate.type === "supermarket") {
+    addMetric("Počet modelových prodejen", estimate.quantity, "prodejen");
+    addMetric("Celková podlahová plocha", estimate.totalFloorArea, "m²");
+    addBuildingGeometryMetrics(estimate);
+    addMetric("Obestavěný prostor", estimate.volume, "m³");
+    addMetric("Plocha areálu", estimate.siteArea, "m²");
+    addMetric("Zpevněná plocha", estimate.pavedArea, "m²");
+    addMetric("Modelová investice", estimate.cost, "Kč");
     return grid;
   }
   if (estimate.type === "item") {
@@ -8158,6 +10974,7 @@ function renderProjectEstimateMetrics(item, kind) {
         `${formatNumber(estimate.quantity)} ${estimate.quantity === 1 ? "sál" : "sálů"}`, "");
       addMetric("Užitná plocha", estimate.usableArea, "m²");
       addMetric("Celková podlahová plocha", estimate.totalFloorArea, "m²");
+      addBuildingGeometryMetrics(estimate);
       addMetric("Obestavěný prostor", estimate.volume, "m³");
       addMetric("Plocha areálu", estimate.siteArea, "m²");
       addMetric("Zpevněná plocha", estimate.pavedArea, "m²");
@@ -8173,6 +10990,7 @@ function renderProjectEstimateMetrics(item, kind) {
     if (estimate.totalFloorArea !== null && !sameMetricValue(estimate.totalFloorArea, estimate.usableArea)) {
       addMetric("Projektová celková podlahová plocha", estimate.totalFloorArea, "m²");
     }
+    addBuildingGeometryMetrics(estimate);
     if (estimate.volume !== null
       && !sameMetricValue(estimate.volume, getStandardMetricValue(item.volume, scale, "m³"))) {
       addMetric("Projektový obestavěný prostor", estimate.volume, "m³");
@@ -8218,7 +11036,7 @@ function renderProjectEstimateMetrics(item, kind) {
 
 function renderTargetedVerificationMetrics(estimate) {
   const grid = createElement("div", "item-results-grid targeted-verification-metrics");
-  const verificationPattern = /ověřen|skutečná|skutečný|dostupnost|dojezd|započten|pokryt|vzdálenost|volná kapacita|bez doloženého|kontrola dostupnosti|výsledek|poptávka.*(?:nepokryt|odečtu)/i;
+  const verificationPattern = /ověřen|skutečná|skutečný|dostupnost|dojezd|započten|pokryt|vzdálenost|volná kapacita|zjištěná kapacita|kapacit[ou]+ okolí|bez doloženého|kontrola dostupnosti|výsledek|poptávka.*(?:nepokryt|odečtu)/i;
   for (const { label, value, unit } of estimate.metrics) {
     if (!verificationPattern.test(label)) continue;
     const metric = createElement("div", "item-result-metric");
@@ -8259,6 +11077,8 @@ function renderTargetedVerificationSection(item, kind) {
 function appendCalculationLine(parent, label, parts, result, color) {
   const line = createElement("p", "calculation-equation calculation-line");
   line.append(createElement("strong", `estimate-value estimate-color-${color}`, label));
+  // Když se jen dosazuje hotové číslo, stejná hodnota by na řádku stála dvakrát.
+  if (parts.length === 1 && parts[0] === result) parts = [];
   if (parts.length) line.append(document.createTextNode(" = "));
   for (const part of parts) {
     if (typeof part === "string") {
@@ -8299,9 +11119,9 @@ function getCalculationParameterCandidates(item, kind) {
     item.id !== "VYB_17B" || isTargetedModelInput(field));
   const targetedCodes = new Set(targetedFields.map((field) => field.code));
   const isHousingScenario = item.id === "VYB_07B" || RESIDENT_PARKING_IDS.has(item.id);
-  const primaryFields = PRIMARY_INPUTS.filter((field) =>
+  const primaryFields = PRIMARY_INPUTS.filter((field) => !field.informative && (
     isHousingScenario || ["O_celk", "O_sidlo", "O_spad", "BJ_POCET_MANUAL",
-      "PARKING_TOTAL_HPP", "S_uzemi", "S_zastav"].includes(field.code));
+      "PARKING_TOTAL_HPP", "S_uzemi", "S_zastav"].includes(field.code)));
   const itemFields = estimateType === "school"
     ? ITEM_ESTIMATE_INPUTS.filter((field) => [
       "ITEM_VOLUME_PER_AREA", "ITEM_RTS_RATE", "ITEM_RTS_RATE_BASIS",
@@ -8323,6 +11143,7 @@ function getCalculationParameterCandidates(item, kind) {
       ...(item.id === "VYB_07B" ? HOUSING_CONTRIBUTION_INPUTS : [])
     ];
 
+  const ownFields = new Set([...targetedFields, ...itemFields]);
   return fields
     .filter((field) => ["number", "percent"].includes(field.kind))
     .map((field) => {
@@ -8331,32 +11152,53 @@ function getCalculationParameterCandidates(item, kind) {
       const color = field.color || ESTIMATE_FIELD_COLORS[field.code]
         || TARGETED_FIELD_COLORS[field.code] || getEstimateColorForInput(field) || "area";
       const values = field.kind === "percent"
-        ? [formatNumber(inputValue * 100), formatNumber(inputValue)]
-        : [formatNumber(inputValue)];
+        ? [{ text: formatNumber(inputValue * 100), isPercent: true }, { text: formatNumber(inputValue) }]
+        : [{ text: formatNumber(inputValue) }];
       const label = field.label || state.primaryLabels[field.code]
         || inputDescriptor(field.code)[INPUT_HEADERS.name] || field.code;
-      return values.map((text) => ({ text, color, label }));
+      return values.map((value) => ({ ...value, color, label, isOwn: ownFields.has(field) }));
     })
     .filter(Boolean)
     .flat()
-    .filter((candidate) => candidate.text)
+    // Nula, jednička a jiné jednociferné číslo bývá ve vzorci náhodou, popisek vstupu by tam lhal.
+    .filter(({ text, isPercent, isOwn }) => text && (isPercent
+      || !/^[01]$/.test(text) && (isOwn || !/^\d$/.test(text))))
+    .map((candidate) => ({ ...candidate, isUnitBound: !candidate.isPercent && /^\d$/.test(candidate.text) }))
     .sort((left, right) => right.text.length - left.text.length);
 }
 
-function appendCalculationParameterText(parent, value, item, kind, showLabels = true) {
+// Jedna karta vypisuje desítky řádků se stejnými parametry. Seznam platí jen
+// během jednoho vykreslení, po něm se vždy zahodí, aby nezastaral.
+let calculationParameterCache = null;
+
+function getCalculationParameterMatcher(item, kind) {
+  if (calculationParameterCache?.item === item && calculationParameterCache.kind === kind) {
+    return calculationParameterCache;
+  }
   const candidates = getCalculationParameterCandidates(item, kind);
+  const pattern = candidates.length ? new RegExp(`(^|[^\\d.,])(?<!\\d\\s)(${candidates
+    .map((candidate) => candidate.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+      // Jedna číslice patří vstupu jen s jeho poměrovou jednotkou, třeba 3 m³/m².
+      + (candidate.isPercent ? "(?=\\s?%)" : candidate.isUnitBound ? "(?=\\s[^\\s)]+/)" : ""))
+    .join("|")})(?!\\s\\d{3}(?=\\D|$))(?=$|[^\\d.,])`, "g") : null;
+  calculationParameterCache = { item, kind, candidates, pattern };
+  queueMicrotask(() => { calculationParameterCache = null; });
+  return calculationParameterCache;
+}
+
+function appendCalculationParameterText(parent, value, item, kind, showLabels = true) {
+  const { candidates, pattern } = getCalculationParameterMatcher(item, kind);
   if (!candidates.length) {
     parent.append(document.createTextNode(value));
     return;
   }
-  const pattern = new RegExp(`(^|[^\\d.,])(?<!\\d\\s)(${candidates
-    .map((candidate) => candidate.text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
-    .join("|")})(?!\\s\\d{3}(?=\\D|$))(?=$|[^\\d.,])`, "g");
   let position = 0;
   for (const match of value.matchAll(pattern)) {
     const index = match.index ?? 0;
     parent.append(document.createTextNode(value.slice(position, index + match[1].length)));
-    const candidate = candidates.find((entry) => entry.text === match[2]);
+    const isPercent = /^\s?%/.test(value.slice(index + match[0].length));
+    const candidate = candidates.find((entry) => entry.text === match[2]
+      && Boolean(entry.isPercent) === isPercent) || candidates.find((entry) => entry.text === match[2]);
     if (showLabels && candidate?.label) {
       parent.append(createElement("span",
         `calculation-parameter-label estimate-value estimate-color-${candidate.color}`, `${candidate.label}: `));
@@ -8369,47 +11211,52 @@ function appendCalculationParameterText(parent, value, item, kind, showLabels = 
   parent.append(document.createTextNode(value.slice(position)));
 }
 
+/** Barva veličiny podle jejího názvu, stejná jako u vstupních polí. */
+function getCalculationColor(label) {
+  const name = label.toLocaleLowerCase("cs");
+  for (const [color, pattern] of [
+    ["area", /nezpevně/], ["paved", /zpevně/], ["site", /pozem|areál|zastavěn/], ["volume", /obestav|kubatur/],
+    ["floor", /celkov.*ploch/], ["rts", /invest|cena|náklad|zrn/], ["surcharge", /navýšení|rezerv/]
+  ]) if (pattern.test(name)) return color;
+  return "area";
+}
+
+/** Jeden řádek = jeden výpočet: název a výsledek barevně, dosazené vstupy s popiskem. */
 function appendCalculationText(parent, equation, item = null, kind = "recommended") {
-  const content = String(equation).replace(/\.$/, "");
+  const [content, ...others] = String(equation).replace(/\.$/, "")
+    .split(/;\s+(?=\p{L}[^;()\d]* = )/u);
   const firstSeparator = content.indexOf(" = ");
   const lastSeparator = content.lastIndexOf(" = ");
-  if (firstSeparator < 0) {
-    const line = createElement("p", "calculation-equation calculation-line");
-    if (item) appendCalculationParameterText(line, content, item, kind, false);
-    else line.textContent = content;
-    parent.append(line);
-    return;
-  }
-  const label = content.slice(0, firstSeparator);
-  const expression = lastSeparator > firstSeparator
-    ? content.slice(firstSeparator + 3, lastSeparator) : null;
-  const result = expression === null ? content.slice(firstSeparator + 3) : content.slice(lastSeparator + 3);
-  const normalizedLabel = label.toLocaleLowerCase("cs");
-  const color = normalizedLabel.includes("zpevně")
-    ? "paved"
-    : normalizedLabel.includes("pozem") || normalizedLabel.includes("areál") ? "site"
-      : normalizedLabel.includes("obestav") || normalizedLabel.includes("kubatur") ? "volume"
-        : normalizedLabel.includes("celkov") && normalizedLabel.includes("ploch") ? "floor"
-          : normalizedLabel.includes("invest") || normalizedLabel.includes("cena")
-            || normalizedLabel.includes("náklad") || normalizedLabel.includes("zrn") ? "rts"
-              : normalizedLabel.includes("navýšení") || normalizedLabel.includes("rezerv") ? "surcharge"
-                : "area";
   const line = createElement("p", "calculation-equation calculation-line");
-  if (item) {
-    appendCalculationParameterText(line, label, item, kind);
-    if (expression !== null) {
-      line.append(document.createTextNode(" = "));
-      appendCalculationParameterText(line, expression, item, kind);
-    }
-    line.append(document.createTextNode(" = "));
-    appendCalculationParameterText(line, result, item, kind);
+  const appendText = (value, showLabels = true) => item
+    ? appendCalculationParameterText(line, value, item, kind, showLabels) : line.append(value);
+  if (firstSeparator < 0) {
+    const [, title, rest] = /^([^:\d]{3,60}): (.+)$/.exec(content) || [];
+    if (title) line.append(createElement("strong", "estimate-value estimate-color-area", title), ": ");
+    appendText(rest ?? content, false);
   } else {
-    line.append(createElement("strong", `estimate-value estimate-color-${color}`, label));
-    if (expression !== null) line.append(document.createTextNode(` = ${expression}`));
-    line.append(document.createTextNode(" = "),
-      createElement("strong", `estimate-value estimate-color-${color}`, result));
+    const fullLabel = content.slice(0, firstSeparator);
+    // „Bilance ve spádu: 24 400 − 24 400“ má název před dvojtečkou, celá věta názvem není.
+    const [, title, rest] = /^([^:\d]{3,60}): (.+)$/.exec(fullLabel) || [];
+    const label = title ?? fullLabel;
+    const className = `estimate-value estimate-color-${getCalculationColor(label)}`;
+    if (label.length <= 70) line.append(createElement("strong", className, label));
+    else appendText(label);
+    if (rest) {
+      line.append(": ");
+      appendText(rest);
+    }
+    line.append(" = ");
+    if (lastSeparator > firstSeparator) {
+      appendText(content.slice(firstSeparator + 3, lastSeparator));
+      line.append(" = ");
+    }
+    line.append(createElement("strong", className, content.slice(lastSeparator + 3)));
   }
   parent.append(line);
+  for (const other of others) {
+    appendCalculationText(parent, other[0].toLocaleUpperCase("cs") + other.slice(1), item, kind);
+  }
 }
 
 function renderProjectEstimateCalculation(item, kind, openingEquations = [], openingSources = []) {
@@ -8425,7 +11272,7 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
     }
   }
   section.append(createElement("span", "calculation-kicker",
-    estimate?.type === "targeted" ? "NÁVRHOVÝ VÝPOČET KAPACITY A NÁKLADŮ" : "PLOŠNÝ A INVESTIČNÍ VÝPOČET"));
+    estimate?.type === "targeted" ? "Návrhový výpočet kapacity a nákladů" : "Výpočet ploch a investice"));
   const controls = estimate?.type === "infrastructure-reserve"
     ? null : estimate ? renderProjectEstimateControls(item, kind, estimate) : null;
   if (controls) section.append(controls);
@@ -8434,11 +11281,7 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
     if (objectAssumptions) section.append(objectAssumptions);
   }
   openingEquations.forEach((equation) => {
-    if (item.socialDemographic) {
-      section.append(createElement("p", "calculation-equation", equation));
-    } else {
-      appendCalculationText(section, equation, item.id === "VYB_17B" ? null : item, kind);
-    }
+    appendCalculationText(section, equation, item.id === "VYB_17B" ? null : item, kind);
   });
   const sources = [...openingSources];
   if (!estimate) {
@@ -8446,7 +11289,7 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
       section.append(createElement("p", "calculation-source-note",
         `Zdroje výchozích údajů: ${[...new Set(sources)].join(" ") || "hodnota převzatá z pracovního sešitu."}`));
     } else {
-      section.append(createElement("p", "calculation-equation",
+      section.append(createElement("p", "calculation-equation calculation-line",
         "Plošný ani investiční propočet pro tuto položku není automaticky dostupný."));
     }
     return section;
@@ -8500,15 +11343,25 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
         }, " m²/m²"],
         `${formatNumber(values.siteArea)} m²`, "site");
     } else addMissingLine("Plocha areálu", "chybí podkladový koeficient plochy areálu.", "site");
-    if (values.footprintArea !== null) {
-      addLine("Půdorys objektu",
-        [`${formatNumber(values.totalFloorArea)} m² × `, {
-          value: formatNumber(values.footprintFactor), color: getColor("site"),
-          label: "Podíl zastavěné plochy / celkové podlahové plochy"
-        }, " m²/m²"],
-        `${formatNumber(values.footprintArea)} m²`, "site");
+    if (values.maximumFootprintArea !== null) {
+      addLine("Nejvyšší modelová zastavěná plocha podle limitu",
+        [`${formatNumber(values.siteArea)} m² × `, {
+          value: formatNumber(values.footprintFactor * 100), color: getColor("site"),
+          label: "Podíl zastavěné plochy školního areálu"
+        }, " %"],
+        `${formatNumber(values.maximumFootprintArea)} m²`, "site");
     } else if (values.footprintFactor !== undefined) {
       addMissingLine("Půdorys objektu", "chybí podlahová plocha nebo koeficient půdorysu.", "site");
+    }
+    if (values.footprintArea !== null) {
+      addLine("Modelová zastavěná plocha objektu",
+        [`min(${formatNumber(values.totalFloorArea)} m² podlahové plochy, ${formatNumber(values.maximumFootprintArea)} m² limitu zastavění)`],
+        `${formatNumber(values.footprintArea)} m²`, "site");
+    }
+    if (values.buildingFloorCount !== null && values.buildingFloorCount !== undefined) {
+      addLine("Odvozený počet podlaží",
+        [`zaokrouhlení nahoru (${formatNumber(values.totalFloorArea)} m² ÷ ${formatNumber(values.maximumFootprintArea)} m² limitu zastavění)`],
+        `${formatNumber(values.buildingFloorCount)} podlaží`, "floor");
     }
     if (values.pavedArea !== null) {
       addLine("Zpevněná plocha",
@@ -8519,6 +11372,11 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
         }, " %"],
         `${formatNumber(values.pavedArea)} m²`, "paved");
     } else addMissingLine("Zpevněná plocha", "chybí podkladový koeficient zpevnění.", "paved");
+    if (values.greenArea !== null && values.greenArea !== undefined) {
+      addLine("Zbytková nezpevněná plocha (potenciální zeleň)",
+        [`${formatNumber(values.siteArea)} − ${formatNumber(values.footprintArea)} − ${formatNumber(values.pavedArea)} m²`],
+        `${formatNumber(values.greenArea)} m²`, "area");
+    }
   };
 
   if (estimate.type === "targeted") {
@@ -8558,7 +11416,8 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
         formatCost(estimate.cost), "surcharge");
     }
     sources.push(`${RTS_811_5_SOURCE} Konstrukční charakteristika ${getItemEstimateValue(item, JKSO_CONSTRUCTION_INPUT.code)}; sazba ${formatCost(estimate.buildingRate)}/m³.`);
-    sources.push("Venkovní stání: editovatelná sazba 7 500 Kč/m³ z nákladového modelu pracovního sešitu; objem na stání je pouze modelový ekvivalent pro srovnání, nikoli výměra parkoviště ani rozpočet. Podíl je defaultně 20 % pro zákonné a 80 % pro doporučené parkování.");
+    sources.push(`Venkovní stání: upravitelná sazba ${formatCost(estimate.surfaceRatePerM2)}/m² a ${formatNumber(estimate.pavedAreaPerStall)} m² na stání i s příjezdem; pracovní odhad, ne nabídka.`);
+    sources.push("Podíl je ve výchozím stavu 20 % pro zákonné a 80 % pro doporučené parkování.");
     section.append(createElement("p", "calculation-source-note", `Zdroj a povaha odhadu: ${[...new Set(sources)].join(" ")}`));
     return section;
   }
@@ -8566,7 +11425,9 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
   if (estimate.type === "public-space") {
     if (estimate.isPark) {
       addLine("Počet parků podle odhadu pěšího pokrytí",
-        [`${formatNumber(estimate.parkCount)} bodů`],
+        [estimate.balance.applied > 0
+          ? `${formatNumber(estimate.balance.need)} bodů − ${formatNumber(estimate.balance.applied)} započtených parků v území`
+          : `${formatNumber(estimate.parkCount)} bodů`],
         `${formatNumber(estimate.parkCount)} parků`, "site");
       addLine("Plocha parkové zeleně",
         [`${formatNumber(estimate.parkCount)} parků × ${formatNumber(estimate.areaPerParkHa)} ha/park`],
@@ -8577,7 +11438,7 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
       addLine("Orientační investice včetně VRN a rezervy",
         [`${formatCost(estimate.zrn)} × (1 + ${formatNumber(estimate.costSurcharge * 100)} %)`],
         formatCost(estimate.cost), "surcharge");
-      sources.push("TB050MMR01, tabulka 4, tištěná s. 17: parková zeleň v rozsahu 0,5–1 ha; typy A/B/C do 300 m skutečné pěší vzdálenosti, typ D v každém obytném sídle. Počet bodů je geometrický screening, nikoli náhrada GIS.");
+      sources.push("TB050MMR01, tabulka 4, tištěná s. 17: parková zeleň v rozsahu 0,5–1 ha; typy A/B/C do 300 m skutečné pěší vzdálenosti, typ D v každém obytném sídle. Počet parků je nejmenší počet, při kterém má každý obytný dům park v dosahu.");
       sources.push("Sazba parkové úpravy je editovatelný agregovaný scénář mimo RTS, nikoli položkový rozpočet.");
       section.append(createElement("p", "calculation-source-note", `Zdroj a podmínka použití: ${[...new Set(sources)].join(" ")}`));
       return section;
@@ -8623,7 +11484,7 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
         "RTS pro zvolenou konstrukční charakteristiku cenu neuvádí; sazbu lze zadat v předpokladech objektu.", "rts");
     }
     if (estimate.rateSource === "RTS") {
-      sources.push(`${RTS_801_SOURCE} JKSO 801.4, konstrukční charakteristika ${getItemEstimateValue(item, JKSO_CONSTRUCTION_INPUT.code)}.`);
+      sources.push(`${RTS_801_SOURCE} JKSO 801.4 – ${getRtsBuildingGroupName("801.4")}, konstrukční charakteristika ${getItemEstimateValue(item, JKSO_CONSTRUCTION_INPUT.code)}.`);
     } else if (estimate.rateSource === "user-estimate") {
       sources.push("Objemová sazba byla uživatelsky upravena; nejde o výchozí sazbu RTS.");
     } else {
@@ -8646,6 +11507,9 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
     addLine("Plocha oceněná jako zpevněná",
       [`${formatNumber(estimate.minimumArea)} m² × ${formatNumber(estimate.pavedShare * 100)} %`],
       `${formatNumber(estimate.pavedArea)} m²`, "paved");
+    addLine("Zbytková nezpevněná plocha (potenciální zeleň)",
+      [`${formatNumber(estimate.minimumArea)} − ${formatNumber(estimate.pavedArea)} m²`],
+      `${formatNumber(estimate.greenArea)} m²`, "area");
     addLine("Modelová cena zpevněné plochy",
       [`${formatNumber(estimate.pavedArea)} m² × ${formatCost(estimate.pavingRate)}/m²`],
       formatCost(estimate.zrn), "rts");
@@ -8698,6 +11562,25 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
       section.append(createElement("p", "calculation-source-note", `Zdroj a omezení: ${[...new Set(sources)].join(" ")}`));
       return section;
     } else if (item.id === "VYB_20A") {
+      addLine("Zastavěná plocha realizovaných budov", [],
+        `${formatNumber(surface.roofArea)} m²`, "site");
+      if (surface.greenArea === null) {
+        addMissingLine("Zbytková nezpevněná plocha areálů",
+          "chybí plocha areálu, podlažnost nebo zpevněná plocha u realizované položky.", "area");
+      } else {
+        addLine("Zbytková nezpevněná plocha areálů (před samostatnými komunikacemi)", [],
+          `${formatNumber(surface.greenArea)} m²`, "area");
+      }
+      addLine("Zpevněná plocha včetně nových komunikací", [],
+        `${formatNumber(surface.pavedArea)} m²`, "paved");
+      if (surface.roadArea === null) {
+        addMissingLine("Plocha nových komunikací",
+          "zadejte délku a průměrnou šířku komunikací v projektových vstupech.", "paved");
+      } else {
+        addLine("Plocha nových komunikací",
+          [`${formatNumber(getSecondary("ROAD_LENGTH_M"))} m × ${formatNumber(getSecondary("ROAD_AVERAGE_WIDTH_M"))} m`],
+          `${formatNumber(surface.roadArea)} m²`, "paved");
+      }
       addLine("Příspěvek střech k odtoku",
         [`${formatNumber(surface.roofArea)} m² × ${formatNumber(estimate.roofRunoffCoefficient)}`],
         `${formatNumber(estimate.roofRunoffArea)} m²`, "volume");
@@ -8712,6 +11595,7 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
         `${formatNumber(estimate.quantity)} m³`, "area");
       sources.push("Modelová srážka 15 mm odpovídá pracovnímu údaji 150 m³/ha v listu TECH-HYDRO-001. Střechy používají výchozí součinitel 0,95 a zpevněné plochy nižší součinitel 0,65; oba jsou editovatelné odhady.");
       sources.push("Střešní plocha základního bytového fondu se odvozuje z HPP_byty a průměrné podlažnosti. Zpevněné plochy bydlení se odhadují jako 0,7násobek této plochy a poměr lze upravit; další střechy a zpevněné plochy se přičítají z realizovaných vybaveností.");
+      sources.push("Plocha nových komunikací se zadává samostatně jako délka × průměrná zpevněná šířka. Vstup nemá geometrii trasy a nezahrnuje existující komunikace; zkontrolujte, že plocha není již zahrnuta v jiném zpevněném odhadu.");
       sources.push("Sazba 13 600 Kč/m³ je cenový proxy z TECH-COST-001, nikoli ověřená tržní cena konkrétní nádrže. Obsah výkopů, konstrukce a napojení ověřit projektem.");
     } else if (item.id === "VYB_20B_1" || item.id === "VYB_20B_2") {
       addLine("Průměrná denní potřeba vody obyvatel",
@@ -8809,7 +11693,7 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
   } else if (estimate.type === "polyclinic") {
     addLine("Zahrnuté kapacity ordinací",
       [estimate.clinicEstimates.map(({ item: clinic, variant, estimate: clinicEstimate }) =>
-        `${displayItemName(clinic)} (${variant === "recommended" ? "doporučená" : "zákonná"} varianta): ${clinicEstimate.metrics[0].value}; ${clinicEstimate.metrics[1].value}`).join(" + ")],
+        `${displayItemName(clinic)} (${variant === "recommended" ? "doporučená" : "zákonná"} varianta): ${getClinicCountText(clinicEstimate)}`).join(" + ")],
       `${formatNumber(estimate.clinicCount)} ordinací / ambulancí`, "area");
     addLine("Součet investic zahrnutých ordinací",
       [estimate.clinicEstimates.map(({ item: clinic, variant, estimate: clinicEstimate }) =>
@@ -8827,25 +11711,6 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
       `${formatNumber(estimate.usableArea)} m²`, "area");
     sources.push("Pro každý druh péče se započítá právě jedna varianta: doporučená, pokud existuje; jinak zákonná. Kapacita a počet modelových ordinací se sčítají bez snížení koeficientem.");
     sources.push("Koeficient efektivity je editovatelný uživatelský scénář. Uplatňuje se na souhrnné plochy a investice kvůli sdílení prostor; není to sazba RTS ani metodický normativ.");
-    if (estimate.zrn !== null) {
-      addLine("Základní náklady (ZRN)",
-        [`${formatNumber(estimate.volume)} m³ × `, {
-          value: formatNumber(estimate.costPerCubicMeter), color: "rts",
-          label: "ZRN polikliniky na 1 m³ obestavěného prostoru"
-        },
-          ` Kč/m³ + ${formatCost(estimate.fixedCost)} fixních nákladů`],
-        formatCost(estimate.zrn), "rts");
-      addLine("Odhad investice",
-        [`${formatCost(estimate.zrn)} × (1 + `,
-          {
-            value: formatNumber(estimate.costSurcharge * 100), color: "surcharge",
-            label: "Přirážka VRN a rezervy k ZRN"
-          }, " %)"],
-        formatCost(estimate.cost), "surcharge");
-    } else {
-      addMissingLine("Základní náklady (ZRN)",
-        "RTS pro vybranou konstrukční charakteristiku neuvádí cenu; doplňte sazbu v projektových předpokladech.", "rts");
-    }
   } else {
     if (estimate.type === "school") {
       const recommendation = estimate.recommendation;
@@ -8855,26 +11720,30 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
       if (usableAreaSource) sources.push(usableAreaSource);
       if (sourceVolumeSource) sources.push(sourceVolumeSource);
       if (getRtsBuildingGroup(item)) {
-        sources.push(`${RTS_801_SOURCE} JKSO ${getRtsBuildingGroup(item)}, konstrukční charakteristika ${getItemEstimateValue(item, JKSO_CONSTRUCTION_INPUT.code)}.`);
+        sources.push(`${RTS_801_SOURCE} JKSO ${getRtsBuildingGroup(item)} – ${getRtsBuildingGroupName(getRtsBuildingGroup(item))}, konstrukční charakteristika ${getItemEstimateValue(item, JKSO_CONSTRUCTION_INPUT.code)}.`);
       } else if (rtsSource) {
         sources.push(rtsSource);
       }
       if (recommendation) {
-        addLine("Poptávka MMR včetně spádu",
-          [`${formatNumber(recommendation.catchmentPopulation)} obyvatel ÷ ${formatNumber(recommendation.populationPerSeat)} obyvatel/místo`],
+        addLine("Poptávka MMR podle věkové struktury projektu",
+          [`zaokrouhlení nahoru (${formatNumber(recommendation.demographicBasePopulation)} obyvatel × ${formatNumber(recommendation.demographicAdjustmentFactor, 4)} pro věk ${recommendation.demographicAgeBand} ÷ ${formatNumber(recommendation.populationPerSeat)} obyvatel/místo)`],
           `${formatNumber(recommendation.totalDemand)} ${text(getCapacityResultUnit(item), "míst")}`, "area");
         addLine("Ověřená kapacita okolí započtená",
           [recommendation.capacityVerified
             ? `${formatNumber(recommendation.freeCapacity)} volných míst; zdroj doložen; dostupnost ${recommendation.accessRule.summary}`
+            : recommendation.appliedCapacity > 0 ? "celá potřeba, podle stavu v okolí ji kryjí stávající zařízení"
             : "0 míst: chybí doložený zdroj, volná kapacita nebo vyhovující dostupnost"],
           `${formatNumber(recommendation.appliedCapacity)} ${text(getCapacityResultUnit(item), "míst")}`, "fixed");
         if (recommendation.spatialPointCount !== null) {
           addLine("Orientační minimum pro plošné pokrytí",
-            [`${formatNumber(recommendation.spatialPointCount)} bodů × ${formatNumber(recommendation.siteMinimumCapacity)} míst/bod`],
+            [recommendation.spatialCapacityFloor > 0
+              ? `min(${formatNumber(recommendation.spatialPointCount)} bodů × ${formatNumber(recommendation.siteMinimumCapacity)} míst/bod; ${formatNumber(recommendation.localDemand)} míst pro všechny děti v obci)`
+              : `${formatNumber(recommendation.spatialPointCount)} bodů, hustota obyvatel nedosahuje prahu pro plošné pokrytí`],
             `${formatNumber(recommendation.spatialCapacityFloor)} ${text(getCapacityResultUnit(item), "míst")}`, "area");
         }
         addLine("Doporučená nová kapacita k zajištění",
-          [`max(${formatNumber(recommendation.capacityDemand)} míst kapacitní potřeby, ${formatNumber(recommendation.spatialCapacityFloor)} míst plošného minima)`],
+          [estimate.targetCapacity === 0 && recommendation.appliedCapacity > 0 ? "potřebu kryje okolí, nic se nestaví"
+            : `max(${formatNumber(recommendation.capacityDemand)} míst kapacitní potřeby, ${formatNumber(recommendation.spatialCapacityFloor)} míst plošného minima)`],
           `${formatNumber(estimate.targetCapacity)} ${text(getCapacityResultUnit(item), "míst")}`, "area");
         sources.push("TB050MMR01, tabulka 1 (tištěná str. 8) a odůvodnění prahů a hustot (tištěné str. 25–26): MŠ 1 dítě/28 obyvatel a práh 420 obyvatel/15 dětí; ZŠ 1. stupně 1 žák/22 obyvatel a práh 2 000 obyvatel/85 žáků (malotřídka 220/10); úplná ZŠ 1 žák 2. stupně/29 obyvatel a práh 4 000 obyvatel/136 žáků.");
         sources.push(`Dostupnost se posuzuje odděleně podle typu území a skutečné vzdálenosti/času: ${recommendation.accessRule.summary}. Plošná hustota je kontrolní ukazatel, ne náhrada skutečné trasy.`);
@@ -8888,6 +11757,7 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
         [`${formatNumber(estimate.baseUsableArea)} m² × ${formatNumber(estimate.targetCapacity)} / ${formatNumber(estimate.modelReferenceDemand)} míst`],
         `${formatNumber(estimate.usableArea)} m²`, "area");
       sources.push("Plocha, objem, areál a investice jsou škálovány poměrem kapacity k velikosti zdrojového modelu; jde o výměrový odhad, nikoli normový projekt budovy.");
+      sources.push(`Limit zastavění vychází z podílu školního areálu: ${formatNumber(estimate.footprintFactor * 100)} %. Počet podlaží je zaokrouhlen nahoru z celkové podlahové plochy dělené tímto limitem; zpevnění se počítá až ze zbytku areálu. Zbytková plocha není ověřenou výměrou výsadby. (UUR C.4, strana ${item.id === "VYB_01" ? "55" : "56"}; návrh)`);
       addSpatialLines({
         usableArea: estimate.usableArea,
         totalFloorFactor: estimate.totalFloorFactor,
@@ -8897,9 +11767,12 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
         siteAreaFactor: estimate.siteAreaFactor,
         siteArea: estimate.siteArea,
         footprintFactor: estimate.footprintFactor,
+        maximumFootprintArea: estimate.maximumFootprintArea,
         footprintArea: estimate.footprintArea,
+        buildingFloorCount: estimate.buildingFloorCount,
         pavedShare: estimate.pavedShare,
-        pavedArea: estimate.pavedArea
+        pavedArea: estimate.pavedArea,
+        greenArea: estimate.greenArea
       }, (color) => color);
       if (estimate.zrn !== null) {
         addLine("Základní náklady (ZRN)",
@@ -8956,6 +11829,16 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
             }],
           `${formatNumber(estimate.totalFloorArea)} m²`, "floor");
       } else addMissingLine("Celková podlahová plocha", "chybí užitná plocha nebo koeficient.", "floor");
+      if (SURFACE_PARKING_IDS.has(item.id)) {
+        addMissingLine("Zastavěná plocha", "0 m², stání je zpevněná plocha bez budovy.", "site");
+      } else if (estimate.footprintArea !== null) {
+        addLine("Zastavěná plocha",
+          [`${formatNumber(estimate.totalFloorArea)} m² ÷ ${formatNumber(estimate.buildingFloorCount)} podlaží`],
+          `${formatNumber(estimate.footprintArea)} m²`, "site");
+      }
+      if (estimate.buildingFloorCount !== null) {
+        sources.push("Počet podlaží je editovatelný projektový vstup; výchozí hodnota je návrh aplikace, ne norma: u sociálních staveb tolik podlaží, aby stavba zabrala nejvýše 40 % pozemku, jinak jedno.");
+      }
       if (estimate.volume !== null) {
         addLine("Obestavěný prostor",
           [`${formatNumber(estimate.totalFloorArea)} m² × `,
@@ -8982,9 +11865,16 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
             {
               value: formatNumber(estimate.pavedAreaPerUnit), color: "paved",
               label: "Zpevněná plocha na jednotku"
-            }, " m²/jednotku"],
+            }, " m²/jednotku", ...(estimate.isPavedLimited
+              ? [`, nejvýše ${formatNumber(estimate.siteArea)} − ${formatNumber(estimate.footprintArea)} m² volného pozemku`] : [])],
           `${formatNumber(estimate.pavedArea)} m²`, "paved");
       } else addMissingLine("Zpevněná plocha", "chybí podkladový koeficient; lze jej doplnit výše.", "paved");
+      if (estimate.greenArea !== null) {
+        addLine("Zbytková nezpevněná plocha (potenciální zeleň)",
+          [`${formatNumber(estimate.siteArea)} − ${formatNumber(estimate.footprintArea)} − ${formatNumber(estimate.pavedArea)} m²`],
+          `${formatNumber(estimate.greenArea)} m²`, "area");
+        sources.push("Zbytková plocha po odečtu zastavěné a zpevněné plochy je potenciální zeleň; skutečný způsob využití musí potvrdit územní nebo stavební návrh. (návrh)");
+      }
       if (estimate.zrn !== null) {
         const volumeBasis = estimate.rateBasis === "volume";
         addLine(estimate.rateSource === "RTS" ? "Základní náklady (ZRN)" : "Základní náklady (odhad mimo RTS)",
@@ -8994,9 +11884,9 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
           formatCost(estimate.zrn), "rts");
         if (estimate.rateSource === "RTS") {
           if (item.id === VETERINARY_CLINIC_ID) {
-            sources.push("RTS 2026, Cenové ukazatele ve stavebnictví: JKSO 801.1, konstrukční charakteristika 1, 13 645 Kč/m³ OP; statistický analog zdravotnické budovy, nikoli specializovaná veterinární sazba.");
+            sources.push(`RTS 2026, Cenové ukazatele ve stavebnictví: JKSO 801.1 – ${getRtsBuildingGroupName("801.1")}, konstrukční charakteristika 1, 13 645 Kč/m³ OP; statistický analog zdravotnické budovy, nikoli specializovaná veterinární sazba.`);
           } else if (getRtsBuildingGroup(item)) {
-            sources.push(`${RTS_801_SOURCE} JKSO ${getRtsBuildingGroup(item)}, konstrukční charakteristika ${getItemEstimateValue(item, JKSO_CONSTRUCTION_INPUT.code)}.`);
+            sources.push(`${RTS_801_SOURCE} JKSO ${getRtsBuildingGroup(item)} – ${getRtsBuildingGroupName(getRtsBuildingGroup(item))}, konstrukční charakteristika ${getItemEstimateValue(item, JKSO_CONSTRUCTION_INPUT.code)}.`);
           } else {
             const source = calculationSource("Sazba RTS", item.sourceFormulas?.cost);
             if (source) sources.push(source);
@@ -9014,6 +11904,12 @@ function renderProjectEstimateCalculation(item, kind, openingEquations = [], ope
         } else if (estimate.rateSource === "scenario-estimate" && item.id === "VYB_04B") {
           const sourceAddress = item.sourceFormulas?.unitPrice?.sourceAddress;
           sources.push(`RTS v dostupném podkladu cenu veřejné parkové zeleně neuvádí. Orientační sazba ${formatCost(estimate.rate)}/park, tj. ${formatNumber(estimate.rate / estimate.usableAreaPerUnit)} Kč/m² při ${formatNumber(estimate.usableAreaPerUnit)} m²/park, vychází z pracovního scénáře zeleně${sourceAddress ? ` (zdrojová buňka ${sourceAddress})` : ""}; nejde o ověřenou sazbu RTS ani nabídku dodavatele.`);
+        } else if (WASTE_STAND_IDS.has(item.id) || item.id === "VYB_18B") {
+          sources.push(`Sazba ${formatCost(estimate.rate)}/m³ je odhad z pracovního sešitu, v ceníku RTS není. Pro srovnání: samotná zpevněná plocha stojí podle RTS 2026 (JKSO 822.3) průměrně 5 305 Kč/m², zbytek připadá na přístřešek a vybavení.`);
+          const size = item.id === "VYB_18A" ? getWasteStandSize(item) : null;
+          if (size?.residents) {
+            sources.push(`Na jedno nové stanoviště připadá ${formatNumber(Math.round(size.residents))} obyvatel. Při ${formatNumber(size.liters)} l na osobu a den a ${formatNumber(size.collections)} svozu týdně je potřeba ${formatNumber(size.needed)} nádob po 1 100 l; počítá se s ${formatNumber(size.bins)} nádobami po ${formatNumber(WASTE_BIN_AREA_M2)} m². Množství odpadu: doporučení hl. m. Prahy (vyhláška č. 5/2007 Sb.).`);
+          }
         } else if (estimate.rateSource === "scenario-estimate") {
           sources.push("Cenový odhad mimo RTS: orientační objemová sazba 13 645 Kč/m³ je převzata jako srovnávací předpoklad ze scénáře polikliniky v pracovním zdravotnickém clusteru; plošné a objemové koeficienty jsou pracovní odhady upravitelné u této položky.");
         } else if (estimate.rateSource === "comparable-estimate") {
@@ -9044,8 +11940,8 @@ function renderInfrastructureResults(item, kind) {
 }
 
 function renderInfrastructureReserveControls(item) {
-  const disclosure = createElement("details", "project-estimate-controls");
-  addDisclosureSummary(disclosure, "Upravit výpočet rezervy");
+  const disclosure = createElement("section", "project-estimate-controls");
+  disclosure.append(createElement("h4", "project-estimate-control-heading", "Předpoklad rezervy"));
   disclosure.append(createElement("p", "project-estimate-input-note",
     "Rezerva se vypočítá z kapacity a orientační ceny odpovídající základní infrastruktury. Výchozí hodnota 10 % je upravitelný scénářový předpoklad."));
   const fields = createElement("div", "secondary-fields project-estimate-inputs");
@@ -9069,7 +11965,7 @@ function renderHousingContributionCalculation(item, kind) {
   const estimate = getHousingContributionEstimate(item);
   if (!estimate) return null;
   const section = createElement("section", "calculation-numeric housing-contribution-calculation");
-  section.append(createElement("span", "calculation-kicker", "PLOŠNÝ A INVESTIČNÍ VÝPOČET"));
+  section.append(createElement("span", "calculation-kicker", "Výpočet ploch a investice"));
   const controls = renderProjectEstimateControls(item, kind, null);
   if (controls) section.append(controls);
   appendCalculationLine(section, "Byty v bytových domech v záměru",
@@ -9153,7 +12049,7 @@ function getDisplayedCost(item, calc, kind) {
   const housingEstimate = getHousingContributionEstimate(item);
   if (housingEstimate) return housingEstimate.lostMargin;
   if (isResidentParkingItem(item)) {
-    const count = calc.required;
+    const count = calc.hasOverride ? calc.required : calc.remaining;
     const source = state.items.find((candidate) => candidate.id === RESIDENT_PARKING_ID);
     const modelCount = numericOrNull(source?.demand) ?? numericOrNull(source?.proposed);
     if (count === null || count === undefined || modelCount === null || modelCount <= 0
@@ -9175,14 +12071,10 @@ function updateRequirementCardSummary(card, item, calc) {
   if (quantity) {
     const kind = card.dataset.kind || "legal";
     const projectEstimate = getProjectPlanningEstimate(item, kind);
-    if (item.id === "VYB_15B_1" || item.id === "VYB_15B_2") {
-      quantity.textContent = `${formatNumber(getItemEstimateQuantity(item))} stání`;
-    } else if (item.id === "VYB_15A_3") {
-      quantity.textContent = `${formatNumber(getResidentParkingSplit().short)} stání`;
-    } else if (item.id === "VYB_15A_4") {
-      quantity.textContent = `${formatNumber(getResidentParkingSplit().long)} stání`;
+    if (projectEstimate && (item.socialDemographic || PARKING_SHARE_ASSUMPTIONS[item.id])) {
+      quantity.textContent = getEstimateQuantityText(item, projectEstimate);
     } else if (item.id === "VYB_05B") {
-      const hallCount = getItemEstimateQuantity(item);
+      const hallCount = projectEstimate?.quantity ?? 0;
       quantity.textContent = hallCount > 0
         ? `${formatNumber(hallCount)} ${hallCount === 1 ? "hala" : "haly"}`
         : "bez samostatné haly";
@@ -9195,11 +12087,6 @@ function updateRequirementCardSummary(card, item, calc) {
     }
     quantity.textContent = formatRequirementSummaryQuantity(item,
       kind, quantity.textContent);
-  }
-  const capacitySummary = card.querySelector(".requirement-capacity");
-  if (capacitySummary && calc.usesDemandBasedCapacity) {
-    capacitySummary.textContent = getCapacitySummaryText(item, calc);
-    capacitySummary.hidden = !calc.isCapacityVerified;
   }
 }
 
@@ -9218,7 +12105,8 @@ function getStandardComparison(item) {
   }
   const recommended = base === null ? null : base + uplift;
   const reserveCapacity = getAllowedCapacityUse(item, getVerifiedCapacity(item), uplift);
-  const appliedCapacity = Math.min(reserveCapacity, uplift);
+  const appliedCapacity = getCapacityEdit(item).satisfiesNearbyCapacity === true
+    ? uplift : Math.min(reserveCapacity, uplift);
   const delta = Math.max(0, uplift - appliedCapacity);
   const cost = base > 0 && item.cost !== null ? item.cost * delta / base : null;
   return { legal: null, base, recommended, uplift, delta, cost, appliedCapacity };
@@ -9226,7 +12114,8 @@ function getStandardComparison(item) {
 
 function getCapacityUnit(item) {
   if (AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)) return "volných odborných ambulancí";
-  if (isHealthcareStaffingItem(item)) return "modelová souč. zátěž";
+  if (isHealthcareDemandItem(item)) return "lékařských úvazků";
+  if (item.id === "VYB_02C_1" || item.id === "VYB_02C_2") return "žáci";
   return CAPACITY_DEMAND_UNITS[item.id] || item.unit;
 }
 
@@ -9238,23 +12127,17 @@ function usesDemandBasedCapacity(item) {
   return Object.hasOwn(CAPACITY_DEMAND_UNITS, item.id);
 }
 
-function isHealthcareStaffingItem(item) {
-  return isHealthcareDemandItem(item);
-}
-
 function isHealthcareDemandItem(item) {
   return HEALTHCARE_DEMAND_ITEM_IDS.has(item.id) && isHealthcareItem(item);
 }
 
-function isHealthcareItem(item) {
-  return String(item.category ?? "").toLocaleUpperCase("cs").includes("ZDRAVOTNICTVÍ");
+/** Zubní ordinace a sběrný dvůr mají v sešitu stejné ID, proto rozhoduje i skupina. */
+function isPolyclinicComponent(item) {
+  return isHealthcareItem(item) && POLYCLINIC_COMPONENT_ITEM_IDS.has(item.id);
 }
 
-function getHealthcareStaffingBasis(item) {
-  const fallback = HEALTHCARE_POPULATION_PER_FTE[item.id];
-  if (!fallback) return null;
-  const value = numericOrNull(state.healthcarePopulationPerFte?.[item.id]);
-  return { ...fallback, value: value !== null && value > 0 ? value : fallback.value };
+function isHealthcareItem(item) {
+  return String(item.category ?? "").toLocaleUpperCase("cs").includes("ZDRAVOTNICTVÍ");
 }
 
 function isRequirementSatisfied(calc) {
@@ -9268,31 +12151,40 @@ function modelCountUnit(item) {
 
 function getDemandUnit(item) {
   if (DEMAND_LABELS[item.id]) return DEMAND_LABELS[item.id];
-  if (isHealthcareStaffingItem(item)) return getCapacityUnit(item);
+  if (isHealthcareDemandItem(item)) return getCapacityUnit(item);
   if (usesDemandBasedCapacity(item) || CAPACITY_QUANTITY_IDS.has(item.id)) return item.unit;
   return "";
 }
 
 function getDemandLabel(item) {
-  if (isHealthcareStaffingItem(item)) return "Odhadovaný přírůstek personální potřeby";
+  if (isHealthcareDemandItem(item)) return "Odhadovaný přírůstek personální potřeby";
   return "Kapacitní poptávka";
 }
 
 function getCapacityEdit(item) {
-  return state.capacityEdits[item.key] || { quantity: "", source: "", note: "", date: "" };
+  const own = state.capacityEdits[item.key];
+  const poolKey = getCapacityPoolKey(item);
+  const empty = { quantity: "", source: "", note: "", date: "" };
+  if (poolKey === item.key) return own || empty;
+  return { ...empty, ...state.capacityEdits[poolKey],
+    satisfiesNearbyCapacity: own?.satisfiesNearbyCapacity === true };
 }
 
 function isCapacitySatisfiedByEstimate(item, isZero) {
   const capacity = getCapacityEdit(item);
   return capacity.satisfiesNearbyCapacity === true
-    || isZero && numericOrNull(capacity.quantity) > 0;
+    || isZero && (numericOrNull(capacity.quantity) > 0 || item.id === "VYB_16"
+      || isHealthcareDemandItem(item) || ACCESS_SOURCE_ITEMS.has(item.id));
 }
 
-function isItemCapacitySatisfied(item) {
-  return getCapacityEdit(item).satisfiesNearbyCapacity === true
-    || [...document.querySelectorAll(".requirement-card[data-item-key]")]
-      .some((card) => card.dataset.itemKey === item.key
-        && card.classList.contains("is-capacity-satisfied"));
+/** Bez varianty platí položka za splněnou, až když okolí pokryje všechny její varianty. */
+function isItemCapacitySatisfied(item, kind = null) {
+  if (getCapacityEdit(item).satisfiesNearbyCapacity === true) return true;
+  const cards = [...document.querySelectorAll(".requirement-card[data-item-key]")]
+    .filter((card) => card.dataset.itemKey === item.key
+      && (kind ? card.dataset.kind === kind : !card.classList.contains("is-standard-inactive")));
+  return cards.length > 0
+    && cards.every((card) => card.classList.contains("is-capacity-satisfied"));
 }
 
 function getParkingShare(item) {
@@ -9374,13 +12266,16 @@ function adjustedResult(item, kind = "") {
       required,
       remaining: required,
       remainingCapacity: required,
-      capacityDemand: recommendation.totalDemand,
+      need: recommendation.needCapacity,
+      capacityDemand: recommendation.needCapacity,
       capacityUnit: getCapacityUnit(item),
       usesDemandBasedCapacity: true,
       cost: null,
       verifiedCapacity: recommendation.appliedCapacity,
-      availableCapacity: recommendation.capacityVerified ? recommendation.freeCapacity : 0,
-      isCapacityVerified: recommendation.capacityVerified || hasUserOverride,
+      availableCapacity: recommendation.freeCapacity,
+      reserveLimit: recommendation.balance.limit,
+      isCapacityVerified: recommendation.capacityVerified || hasUserOverride
+        || recommendation.freeCapacity !== null,
       hasOverride: hasUserOverride
     };
   }
@@ -9393,9 +12288,14 @@ function adjustedResult(item, kind = "") {
   const capacityVerified = verified !== null && verified >= 0;
   const isManualStandardTarget = getAppliedStandardTarget(item) !== null
     && !hasActiveUserOverride(state.overrides[item.key]);
-  const capacityDemand = usesDemandBasedCapacity(item) && !isManualStandardTarget ? item.demand : required;
-  const availableUse = capacityVerified && capacityDemand !== null
-    ? getAllowedCapacityUse(item, verified, capacityDemand) : 0;
+  const capacityDemand = usesDemandBasedCapacity(item) && !isManualStandardTarget
+    ? getCurrentModelDemand(item) : required;
+  // Lékárnu zákon hlídá jen dojezdem. Když je doložený, nová se nenavrhuje.
+  const isReached = kind === "legal" && item.id === "VYB_16"
+    && getAccessChecks(item, kind).some((check) => check.met === true);
+  const availableUse = isReached ? capacityDemand ?? 0
+    : capacityVerified && capacityDemand !== null
+      ? creditNearbyCapacity(item, capacityDemand).applied : 0;
   const standardBaseFloor = isManualStandardTarget ? getStandardComparison(item).base : null;
   const standardUplift = standardBaseFloor === null ? null : getStandardComparison(item).uplift;
   const applied = standardUplift === null ? availableUse : Math.min(availableUse, standardUplift);
@@ -9417,8 +12317,9 @@ function adjustedResult(item, kind = "") {
     usesDemandBasedCapacity: usesDemandBasedCapacity(item),
     cost: baseUnitCost !== null ? baseUnitCost * (usesDemandBasedCapacity(item) ? remainingCapacity : remaining) : null,
     verifiedCapacity: applied,
+    isReached,
     availableCapacity: capacityVerified ? verified : 0,
-    reserveLimit: getReserveLimit(),
+    reserveLimit: getReserveLimit(item),
     isCapacityVerified: capacityVerified,
     hasOverride: hasActiveUserOverride(state.overrides[item.key])
   };
@@ -9432,6 +12333,10 @@ function renderRequirementList(parent, kind, records) {
     ? items.filter((item) => isRequirementRealizationSelected(item, kind))
     : items;
   const specialParkingEstimate = kind === "legal" && state.items.length
+    && !state.selectedItemKey
+    && (!state.selectedCategory || state.selectedCategory === PARKING_CATEGORY)
+    && "parkování realizovaných specializovaných staveb"
+      .includes(state.search.toLocaleLowerCase("cs").trim())
     ? getSpecialBuildingParkingEstimate() : null;
   const specialParkingSelected = getRealizationPlan().selectedKeys
     .has(SPECIAL_BUILDING_PARKING_REALIZATION_KEY);
@@ -9514,8 +12419,9 @@ function renderRequirementList(parent, kind, records) {
     const groupToggle = createElement("button",
       `requirement-topic-toggle category-${categoryIndex} shape-${categoryShape(category)}`);
     groupToggle.type = "button";
-    groupToggle.dataset.realizationGroupToggle = "";
-    groupToggle.setAttribute("aria-label", `Vybrat všechny položky skupiny ${category}`);
+    groupToggle.dataset.realizationGroupToggle = category;
+    groupToggle.title = FOLLOW_GROUP_HINT;
+    groupToggle.setAttribute("aria-label", `Vybrat všechny položky skupiny ${formatCategoryLabel(category)}`);
     groupToggle.setAttribute("aria-pressed", "false");
     if (category === PARKING_CATEGORY) {
       groupToggle.append(createElement("span", "category-letter category-letter-parking", "P"));
@@ -9526,7 +12432,7 @@ function renderRequirementList(parent, kind, records) {
         `category-dot shape-${categoryShape(category)}`, ""));
     }
     headingRow.append(groupToggle);
-    const topicHeading = createElement("h4", `requirement-topic-heading category-${categoryIndex}`, category);
+    const topicHeading = createElement("h4", `requirement-topic-heading category-${categoryIndex}`, formatCategoryLabel(category));
     headingRow.append(topicHeading);
     group.append(headingRow);
     for (const item of groupedItems.get(category)) {
@@ -9545,7 +12451,7 @@ function renderRequirementList(parent, kind, records) {
     groupToggle.setAttribute("aria-pressed", String(groupSelected));
     groupToggle.classList.toggle("is-selected", groupSelected);
     groupToggle.setAttribute("aria-label",
-    `${groupSelected ? "Odebrat výběr" : "Vybrat všechny položky"} skupiny ${category}`);
+    `${groupSelected ? "Odebrat výběr" : "Vybrat všechny položky"} skupiny ${formatCategoryLabel(category)}`);
     parent.append(group);
   }
   linkedRules.forEach((rule) => parent.append(renderUnlinkedRuleCard(rule, kind)));
@@ -9598,217 +12504,97 @@ function isRequirementReserveItem(item) {
   return item.id === RESIDENT_PARKING_RESERVE_ID || isInfrastructureReserveItem(item);
 }
 
-function getSpecialParkingPurpose(item, estimate, fallbackSaved) {
-  const demand = numericOrNull(item.demand);
-  const modelProposed = numericOrNull(item.modelProposed);
+function getParkingPurposeCode(item) {
+  // Kód VYB_19 má v sešitu zubní lékařství i sběrný dvůr.
+  if (PARKING_PURPOSE_BY_ITEM[item.id] === "8b" && !isHealthcareItem(item)) return null;
+  return PARKING_PURPOSE_BY_ITEM[item.id] ?? null;
+}
+
+function getParkingPurposeAssumption(code) {
+  const saved = numericOrNull(state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY]?.[code]);
+  return saved > 0 ? saved : PARKING_PURPOSE_ASSUMPTIONS.find((field) => field.code === code).value;
+}
+
+/** Účelové jednotky toho, co se má skutečně postavit, a věta, odkud se vzaly. */
+function getParkingPurposeUnits(item, code) {
+  if (code === "none") return [[null, "doplňte podle provozovatele"]];
+  const kind = getRealizationExportKind(item);
+  const estimate = getProjectPlanningEstimate(item, kind);
+  const built = numericOrNull(getRequirementBalance(item, kind)?.remaining)
+    ?? numericOrNull(estimate?.quantity) ?? numericOrNull(adjustedResult(item, kind).remaining);
   const usableArea = numericOrNull(estimate?.usableArea)
-    ?? numericOrNull(estimate?.grossTotalFloorArea)
-    ?? numericOrNull(estimate?.totalFloorArea);
-  if (["VYB_01", "VYB_01_J"].includes(item.id)) {
-    const explicitChildren = numericOrNull(fallbackSaved?.PURPOSE_UNITS);
-    const demandChildren = numericOrNull(demand);
-    const proposedChildren = numericOrNull(modelProposed);
-    const children = explicitChildren !== null && explicitChildren > 0
-      ? explicitChildren
-      : demandChildren !== null && demandChildren > 0
-        ? demandChildren
-        : proposedChildren !== null && proposedChildren > 0
-          ? proposedChildren
-          : 90;
-    return { units: children, unitsPerStall: 20, shortShare: 0.20, longShare: 0.80, purpose: "dětí" };
+    ?? numericOrNull(estimate?.facilityPlan?.usableArea) ?? numericOrNull(estimate?.totalFloorArea);
+  const fromArea = (ratio, text) => usableArea === null ? [null, "karta nemá užitnou plochu"]
+    : [usableArea * ratio, `${formatNumber(usableArea)} m² užitné plochy${text}`];
+  if (code === "8b") {
+    const offices = item.id === "VYB_20" ? numericOrNull(estimate?.clinicCount)
+      : built === null ? null : Math.ceil(built - 0.005);
+    const staff = getParkingPurposeAssumption("OFFICE_STAFF_COUNT");
+    return [[offices, "ordinace k postavení"],
+      [offices === null ? null : offices * staff, `${formatNumber(staff)} na ordinaci`]];
   }
-  if (["VYB_02A", "VYB_02B"].includes(item.id)) {
-    const explicitStudents = numericOrNull(fallbackSaved?.PURPOSE_UNITS);
-    const demandStudents = numericOrNull(demand);
-    const proposedStudents = numericOrNull(modelProposed);
-    const students = explicitStudents !== null && explicitStudents > 0
-      ? explicitStudents
-      : demandStudents !== null && demandStudents > 0
-        ? demandStudents
-        : proposedStudents !== null && proposedStudents > 0
-          ? proposedStudents
-          : item.id === "VYB_02A" ? 500 : 600;
-    return { units: students, unitsPerStall: 30, shortShare: 0.20, longShare: 0.80, purpose: "žáků/studentů" };
-  }
-  if (item.id === "VYB_02C_1") {
-    const explicitStudents = numericOrNull(fallbackSaved?.PURPOSE_UNITS);
-    const demandStudents = numericOrNull(demand);
-    const proposedStudents = numericOrNull(modelProposed);
-    const students = explicitStudents !== null && explicitStudents > 0
-      ? explicitStudents
-      : demandStudents !== null && demandStudents > 0
-        ? demandStudents
-        : proposedStudents !== null && proposedStudents > 0
-          ? proposedStudents
-          : 600;
-    return { units: students, unitsPerStall: 30, shortShare: 0.20, longShare: 0.80, purpose: "středoškolských studentů" };
-  }
-  if (item.id === "VYB_02C_2") {
-    const explicitListeners = numericOrNull(fallbackSaved?.PURPOSE_UNITS);
-    const demandListeners = numericOrNull(demand);
-    const proposedListeners = numericOrNull(modelProposed);
-    const listeners = explicitListeners !== null && explicitListeners > 0
-      ? explicitListeners
-      : demandListeners !== null && demandListeners > 0
-        ? demandListeners
-        : proposedListeners !== null && proposedListeners > 0
-          ? proposedListeners
-          : 200;
-    return { units: listeners, unitsPerStall: 10, shortShare: 0.20, longShare: 0.80, purpose: "posluchačů" };
-  }
-  if (["VYB_13A", "VYB_13B"].includes(item.id)) {
-    return { units: usableArea === null ? null : Math.max(0, usableArea * 0.8), unitsPerStall: 50, shortShare: 0.90, longShare: 0.10, purpose: "m² prodejní plochy nebo plochy pro služby" };
-  }
-  if (["VYB_10B_1", "VYB_10B_3"].includes(item.id)) {
-    const seats = numericOrNull(fallbackSaved?.PURPOSE_UNITS)
-      ?? (usableArea === null ? null : Math.max(0, usableArea / 0.9));
-    return { units: seats, unitsPerStall: 5, shortShare: 0.90, longShare: 0.10, purpose: "sedadel" };
-  }
-  if (item.id === "VYB_10B_2") {
-    const hallArea = numericOrNull(fallbackSaved?.PURPOSE_UNITS)
-      ?? usableArea;
-    return { units: hallArea, unitsPerStall: 8, shortShare: 0.50, longShare: 0.50, purpose: "m² plochy sálu" };
-  }
-  if (item.id === "VYB_11") {
-    return { units: usableArea, unitsPerStall: 30, shortShare: 0.80, longShare: 0.20, purpose: "m² kancelářské plochy" };
-  }
-  if (item.id === "VYB_12") {
-    return { units: 1, unitsPerStall: 30, shortShare: 0.80, longShare: 0.20, purpose: "poboček pošty" };
-  }
-  if (item.id === "VYB_10A") {
-    return { units: 20, unitsPerStall: 1, shortShare: 0.50, longShare: 0.50, purpose: "návštěvníků klubovny" };
-  }
-  if (item.id === "VYB_05B") {
-    const visitors = numericOrNull(fallbackSaved?.PURPOSE_UNITS)
-      ?? (usableArea === null ? null : Math.max(0, usableArea / 1));
-    return { units: visitors, unitsPerStall: 4, shortShare: 0.00, longShare: 1.00, purpose: "míst pro diváky" };
-  }
-  if (["VYB_06A", "VYB_06B", "VYB_07A_1", "VYB_07A_2"].includes(item.id)) {
-    const beds = numericOrNull(fallbackSaved?.PURPOSE_UNITS)
-      ?? numericOrNull(demand)
-      ?? numericOrNull(modelProposed);
-    return { units: beds, unitsPerStall: 5, shortShare: 0.20, longShare: 0.80, purpose: "lůžek nebo míst sociálních služeb" };
-  }
-  if (["VYB_09A_4", "VYB_09B_1", "VYB_09B_2", "VYB_09B_4", "VYB_09B_5", "VYB_16", "VYB_17", "VYB_18", "VYB_19", "VYB_20"].includes(item.id)) {
-    const explicitUnits = numericOrNull(fallbackSaved?.PURPOSE_UNITS);
-    if (AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)) {
-      const estimateOrdinations = numericOrNull(estimate?.quantity)
-        ?? numericOrNull(estimate?.metrics?.find((metric) =>
-          metric.label === "Modelový počet specialistických ambulancí")?.value);
-      const demandOrdinations = numericOrNull(demand);
-      const proposedOrdinations = numericOrNull(modelProposed);
-      const ordinations = explicitUnits !== null && explicitUnits > 0
-        ? explicitUnits
-        : estimateOrdinations !== null
-          ? estimateOrdinations
-          : demandOrdinations !== null && demandOrdinations > 0
-          ? demandOrdinations
-          : proposedOrdinations !== null && proposedOrdinations > 0
-            ? proposedOrdinations
-            : 2;
-      const employeesPerOrdination = numericOrNull(fallbackSaved?.OFFICE_STAFF_COUNT) ?? 2;
-      const employees = Math.max(0, (numericOrNull(ordinations) ?? 0) * employeesPerOrdination);
-      return { units: employees, unitsPerStall: 3, shortShare: 0.00, longShare: 1.00, purpose: "pracovníků ordinace" };
+  if (code === "9") {
+    if (item.id === "VYB_10A") {
+      const visitors = getParkingPurposeAssumption("CLUB_VISITORS");
+      return [[built === null ? null : built * visitors, `${formatNumber(visitors)} na klubovnu`], [0, "bez hlediště"]];
     }
-    if (item.id === "VYB_16") {
-      return { units: explicitUnits ?? 3, unitsPerStall: 3, shortShare: 0.00, longShare: 1.00, purpose: "zaměstnanců lékárny" };
-    }
-    const staff = explicitUnits ?? numericOrNull(demand) ?? numericOrNull(modelProposed) ?? 3;
-    return { units: staff, unitsPerStall: item.id === "VYB_20" ? 3 : 0.5, shortShare: 0.00, longShare: 1.00, purpose: "zaměstnanců nebo ordinací" };
+    const area = getParkingPurposeAssumption("SPORT_VISITOR_AREA_M2");
+    return [fromArea(1 / area, ` ÷ ${formatNumber(area)} m² na osobu`), [0, "bez hlediště"]];
   }
-  return null;
+  if (code === "7a") {
+    const area = getParkingPurposeAssumption("SEAT_AREA_M2");
+    return [fromArea(1 / area, ` ÷ ${formatNumber(area)} m² na sedadlo`)];
+  }
+  if (code === "3a" && item.id !== "VYB_12") {
+    const share = getParkingPurposeAssumption("SALES_AREA_SHARE");
+    return [fromArea(share, ` × ${formatNumber(share * 100)} %`)];
+  }
+  if (["3a", "5a", "5b", "7b"].includes(code)) return [fromArea(1, "")];
+  if (item.id === "VYB_06B") {
+    const beds = numericOrNull(getSecondary("BEDS_PER_FLAT")) ?? 1.5;
+    return [[built === null ? null : built * beds, `${formatNumber(built)} bytů × ${formatNumber(beds)} lůžka`]];
+  }
+  return [[built, "kapacita k postavení"]];
+}
+
+function getSpecialParkingFacility(item) {
+  const saved = state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY] || {};
+  const code = getParkingPurposeCode(item);
+  const modelUnits = getParkingPurposeUnits(item, code);
+  const parts = PARKING_PURPOSES[code].parts.map((part, index) => {
+    const inputCode = `UNITS_${item.key}_${index}`;
+    const own = numericOrNull(saved[inputCode]);
+    const [model, origin] = modelUnits[index];
+    const units = own ?? (model === null ? null : Math.round(model * 10) / 10);
+    const stalls = (units ?? 0) / part.perStall;
+    return { ...part, inputCode, units, origin: own === null ? origin : "vlastní hodnota", isOwn: own !== null,
+      stalls, shortStalls: stalls * part.short };
+  });
+  const sum = (field) => parts.reduce((total, part) => total + part[field], 0);
+  // Příloha č. 1, bod 1.3: zaokrouhluje se až výsledek za celou stavbu, od 0,5 nahoru.
+  const stalls = Math.floor(sum("stalls") + 0.5);
+  const shortStalls = Math.min(stalls, Math.floor(sum("shortStalls") + 0.5));
+  return { item, name: displayItemName(item), code, parts, stalls, shortStalls, longStalls: stalls - shortStalls,
+    isMissing: parts.every((part) => part.units === null) };
 }
 
 function getSpecialBuildingParkingEstimate() {
   const selectedKeys = getRealizationPlan().selectedKeys;
-  const selectedItems = state.items
-    .filter((item) => selectedKeys.has(item.key))
-    .filter((item) => item.id === "VYB_20"
-      || SPECIAL_BUILDING_PARKING_RATES.some((rate) => rate.itemIds.includes(item.id)));
-  const polyclinicSelected = selectedItems.some((item) => item.id === "VYB_20");
-  const nonDuplicatedItems = polyclinicSelected
-    ? selectedItems.filter((item) => !POLYCLINIC_COMPONENT_ITEM_IDS.has(item.id))
-    : selectedItems;
+  const eligibleItems = state.items.filter((item) => selectedKeys.has(item.key) && getParkingPurposeCode(item));
+  const selectedItems = eligibleItems.some((item) => item.id === "VYB_20")
+    ? eligibleItems.filter((item) => !isPolyclinicComponent(item)) : eligibleItems;
   const saved = state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY] || {};
-  const fallbackPurposeUnits = numericOrNull(saved.PURPOSE_UNITS);
-  const purposeUnitsPerStall = numericOrNull(saved.PURPOSE_UNITS_PER_STALL);
-  const value = (code, defaultValue) => {
-    const stored = numericOrNull(saved[code]);
-    return stored === null ? defaultValue : stored;
-  };
-  let totalFloorArea = 0;
-  let totalSalesArea = 0;
-  let unestimatedFacilities = 0;
-  let shortStalls = 0;
-  let longStalls = 0;
-  const facilityCalculations = [];
-  const rateResults = SPECIAL_BUILDING_PARKING_RATES.map((rate) => {
-    const m2PerStall = value(`RATE_${rate.code}`, rate.m2PerStall);
-    const salesAreaShare = value(`SALES_SHARE_${rate.code}`, rate.salesAreaShare ?? 1);
-    let area = 0;
-    let facilityCount = 0;
-    const categoryItems = rate.code === "HEALTH"
-      ? [...nonDuplicatedItems.filter((candidate) => rate.itemIds.includes(candidate.id)),
-        ...nonDuplicatedItems.filter((candidate) => candidate.id === "VYB_20")]
-      : nonDuplicatedItems.filter((candidate) => rate.itemIds.includes(candidate.id));
-    for (const item of categoryItems) {
-      const kind = item.userAdded ? "review"
-        : item.recommendedRules.length || RECOMMENDED_SCENARIO_ITEM_IDS.has(item.id)
-          || MMR_SCHOOL_RECOMMENDED_ITEM_IDS.has(item.id)
-          ? "recommended" : "legal";
-      const estimate = getProjectPlanningEstimate(item, kind);
-      const itemArea = numericOrNull(estimate?.totalFloorArea)
-        ?? numericOrNull(estimate?.grossTotalFloorArea)
-        ?? numericOrNull(estimate?.facilityPlan?.totalFloorArea);
-      const purpose = getSpecialParkingPurpose(item, estimate, saved);
-      let purposeUnits = purpose?.units ?? null;
-      let purposeUnitsPerStall = purpose?.unitsPerStall ?? m2PerStall;
-      if (purposeUnits === null) {
-        unestimatedFacilities += 1;
-        continue;
-      }
-      const itemStalls = purposeUnitsPerStall > 0
-        ? Math.ceil(purposeUnits / purposeUnitsPerStall) : 0;
-      shortStalls += Math.round(itemStalls * (purpose.shortShare ?? 0));
-      longStalls += itemStalls - Math.round(itemStalls * (purpose.shortShare ?? 0));
-      const calculationArea = purposeUnitsPerStall > 0 && purpose?.purpose?.includes("m²")
-        ? purposeUnits : (itemArea ?? 0);
-      area += calculationArea;
-      totalSalesArea += rate.code === "RETAIL" ? calculationArea : 0;
-      totalFloorArea += Math.max(0, itemArea ?? 0);
-      facilityCount += 1;
-      facilityCalculations.push({
-        name: displayItemName(item),
-        code: rate.code,
-        hpp: Math.max(0, itemArea),
-        calculationArea,
-        salesAreaShare,
-        m2PerStall,
-        stalls: itemStalls,
-        purpose: purpose.purpose,
-        purposeUnits
-      });
-    }
-    return {
-      ...rate,
-      m2PerStall,
-      salesAreaShare,
-      area,
-      facilityCount,
-      stalls: facilityCalculations
-        .filter((facility) => facility.code === rate.code)
-        .reduce((sum, facility) => sum + facility.stalls, 0)
-    };
-  });
-  const estimatedStalls = rateResults.reduce((sum, rate) => sum + rate.stalls, 0);
-  const fallbackStalls = unestimatedFacilities > 0
-    && fallbackPurposeUnits !== null && fallbackPurposeUnits >= 0
-    && purposeUnitsPerStall !== null && purposeUnitsPerStall > 0
-      ? Math.ceil(fallbackPurposeUnits / purposeUnitsPerStall) : 0;
-  const modelStalls = estimatedStalls + fallbackStalls;
+  const value = (code, defaultValue) => numericOrNull(saved[code]) ?? defaultValue;
+  const facilities = selectedItems.map(getSpecialParkingFacility);
+  const sum = (field) => facilities.reduce((total, facility) => total + facility[field], 0);
+  const modelStalls = sum("stalls");
   const override = state.overrides[SPECIAL_BUILDING_PARKING_REALIZATION_KEY];
   const overrideQuantity = numericOrNull(override?.quantity);
-  const stalls = hasActiveUserOverride(override) ? overrideQuantity : modelStalls;
+  const hasUserOverride = hasActiveUserOverride(override);
+  const stalls = hasUserOverride ? overrideQuantity : modelStalls;
+  // Vlastní celkový počet se rozdělí stejným poměrem jako vypočtený.
+  const shortStalls = hasUserOverride && modelStalls > 0
+    ? Math.round(stalls * sum("shortStalls") / modelStalls) : Math.min(stalls, sum("shortStalls"));
   const parkingSource = state.items.find((item) => item.id === RESIDENT_PARKING_ID);
   const parkingValue = (code, fallback) => numericOrNull(saved[code]) ?? (parkingSource
     ? numericOrNull(getParkingEstimateValue(parkingSource, "legal", code)) : null) ?? fallback;
@@ -9823,24 +12609,17 @@ function getSpecialBuildingParkingEstimate() {
   const buildingStalls = stalls * buildingShare;
   const surfaceStalls = stalls - buildingStalls;
   const pavedArea = surfaceStalls * surfaceAreaPerStall;
-  const zrn = Math.round(buildingStalls * volumePerStall * buildingRate * (1 + undergroundShare)
-    + pavedArea * surfaceRate);
+  const buildingCost = Math.round(buildingStalls * volumePerStall * buildingRate * (1 + undergroundShare));
+  const surfaceCost = Math.round(pavedArea * surfaceRate);
+  const zrn = buildingCost + surfaceCost;
   return {
-    selectedItems: nonDuplicatedItems,
-    facilityCount: rateResults.reduce((sum, rate) => sum + rate.facilityCount, 0),
-    unestimatedFacilities,
-    totalFloorArea,
-    totalSalesArea,
-    rateResults,
-    facilityCalculations,
-    estimatedStalls,
+    selectedItems,
+    facilities,
+    facilityCount: facilities.length,
     modelStalls,
     shortStalls,
-    longStalls,
-    fallbackStalls,
-    fallbackPurposeUnits,
-    purposeUnitsPerStall,
-    hasUserOverride: hasActiveUserOverride(override),
+    longStalls: stalls - shortStalls,
+    hasUserOverride,
     overrideQuantity,
     stalls,
     buildingShare,
@@ -9852,10 +12631,130 @@ function getSpecialBuildingParkingEstimate() {
     surfaceAreaPerStall,
     undergroundShare,
     pavedArea,
+    buildingCost,
+    surfaceCost,
     surcharge,
     zrn,
     cost: Math.round(zrn * (1 + surcharge))
   };
+}
+
+/** Tabulka, kde jde každé číslo zkontrolovat: jednotky ÷ jednotky na stání = stání. */
+function createParkingTable(rows, totals, caption) {
+  const wrapper = createElement("div", "parking-table-wrap");
+  const table = createElement("table", "parking-table");
+  table.append(createElement("caption", "", caption));
+  const headings = document.createElement("tr");
+  for (const label of ["Stavba", "Účelové jednotky", "Na 1 stání", "Stání", "Krátkodobá", "Dlouhodobá"]) {
+    const cell = createElement("th", "", label);
+    cell.scope = "col";
+    headings.append(cell);
+  }
+  const head = document.createElement("thead");
+  head.append(headings);
+  const body = document.createElement("tbody");
+  for (const row of rows) {
+    const line = document.createElement("tr");
+    const name = document.createElement("th");
+    name.scope = "row";
+    name.append(createElement("strong", "", row.name), createElement("small", "", row.purpose));
+    const units = document.createElement("td");
+    const rates = document.createElement("td");
+    for (const part of row.parts) {
+      const unit = createElement("span", "parking-table-unit");
+      if (part.inputCode) {
+        const input = createElement("input", part.isOwn ? "is-own" : "");
+        input.type = "number";
+        input.min = "0";
+        input.step = "any";
+        input.value = part.units === null ? "" : String(part.units);
+        input.placeholder = "?";
+        input.dataset.specialParkingInput = part.inputCode;
+        input.setAttribute("aria-label", `${row.name}: ${part.unit}`);
+        unit.append(input);
+      } else {
+        unit.append(createElement("b", "", formatNumber(part.units)));
+      }
+      unit.append(createElement("span", "", part.unit), createElement("small", "", part.origin));
+      units.append(unit);
+      rates.append(createElement("span", "parking-table-rate", `÷ ${formatNumber(part.perStall)}`));
+    }
+    line.append(name, units, rates);
+    for (const value of [row.stalls, row.shortStalls, row.longStalls]) {
+      line.append(createElement("td", "is-number", formatNumber(value)));
+    }
+    body.append(line);
+  }
+  const foot = document.createElement("tfoot");
+  for (const { name, values } of totals) {
+    const line = document.createElement("tr");
+    const label = createElement("th", "", name);
+    label.scope = "row";
+    label.colSpan = 3;
+    line.append(label, ...values.map((value) => createElement("td", "is-number",
+      value === null ? "" : formatNumber(value))));
+    foot.append(line);
+  }
+  table.append(head, body, foot);
+  wrapper.append(table);
+  return wrapper;
+}
+
+function getSpecialParkingTableRows(estimate) {
+  return estimate.facilities.map((facility) => ({ ...facility,
+    purpose: facility.code === "none" ? PARKING_PURPOSES.none.label
+      : `${facility.code} · ${PARKING_PURPOSES[facility.code].label}` }));
+}
+
+function getParkingCostEquations(estimate) {
+  return [
+    `Parkovací dům: ${formatNumber(estimate.stalls)} stání × ${formatNumber(estimate.buildingShare * 100)} % = ${formatNumber(estimate.buildingStalls)} stání × ${formatNumber(estimate.volumePerStall)} m³ × ${formatCost(estimate.buildingRate)}/m³ = ${formatCost(estimate.buildingCost)}`,
+    `Venkovní stání: ${formatNumber(estimate.surfaceStalls)} stání × ${formatNumber(estimate.surfaceAreaPerStall)} m² × ${formatCost(estimate.surfaceRate)}/m² = ${formatCost(estimate.surfaceCost)}`,
+    `Celkem: (${formatCost(estimate.buildingCost)} + ${formatCost(estimate.surfaceCost)}) × ${formatNumber(1 + estimate.surcharge)} = ${formatCost(estimate.cost)}`
+  ];
+}
+
+/** Krátkodobá nebo dlouhodobá stání: součet bytů a vybraných staveb, rozepsaný po řádcích. */
+function renderParkingSplitCalculation(item) {
+  const isShort = item.id === "VYB_15A_3";
+  const source = state.items.find((candidate) => candidate.id === RESIDENT_PARKING_ID);
+  const legal = source && getResidentParkingLegalEstimate(source);
+  const resident = source && getResidentParkingRecommendedEstimate(source);
+  const special = getSpecialBuildingParkingEstimate();
+  const section = createElement("div", "parking-calculation");
+  if (!resident) {
+    section.append(createElement("p", "calculation-explanation",
+      "Stání pro byty nelze spočítat. Doplňte počet bytů nebo podlahovou plochu v Novém developmentu."));
+  }
+  const rows = resident ? [{
+    name: "Byty", purpose: "1a a 1b · bydlení",
+    parts: [
+      { units: Math.round(legal.effectiveOrdinaryArea), unit: "m² podlahové plochy", origin: "běžné bydlení", perStall: 120 },
+      ...(legal.affordableRentalArea > 0 ? [{ units: Math.round(legal.affordableRentalArea),
+        unit: "m² podlahové plochy", origin: "dostupné nájemní bydlení", perStall: 240 }] : [])
+    ],
+    stalls: resident.recommendedStalls, shortStalls: resident.shortStalls, longStalls: resident.longStalls
+  }] : [];
+  rows.push(...getSpecialParkingTableRows(special).filter((row) => row.stalls > 0)
+    .map((row) => ({ ...row, parts: row.parts.filter((part) => part.units > 0)
+      .map((part) => ({ ...part, inputCode: "" })) })));
+  const split = getRecommendedParkingSplit();
+  const balance = getRequirementBalance(item, "recommended");
+  const own = (value) => isShort ? [null, value, null] : [null, null, value];
+  const totals = [{ name: "Celkem", values: [split.short + split.long, split.short, split.long] }];
+  if (balance) {
+    totals.push({ name: "Započteno z okolí", values: own(Math.min(balance.need, balance.applied ?? 0)) },
+      { name: "Zbývá zajistit", values: own(balance.remaining) });
+  }
+  section.append(createParkingTable(rows, totals,
+    `${isShort ? "Krátkodobá" : "Dlouhodobá"} stání podle přílohy č. 1 vyhlášky č. 146/2024 Sb.`));
+  if (special.hasUserOverride) {
+    section.append(createElement("p", "calculation-explanation",
+      `U vybraných staveb platí váš vlastní počet ${formatNumber(special.stalls)} stání, proto součet neodpovídá řádkům.`));
+  }
+  section.append(createElement("p", "calculation-explanation",
+    "Jsou to stejná stání jako na kartách Rezidentské parkování a Parkování realizovaných specializovaných staveb, jen rozdělená podle délky. V ceně projektu se proto počítají jednou. Účelové jednotky staveb upravíte na jejich kartě v seznamu Povinné ze zákona."));
+  return section;
 }
 
 function renderSpecialBuildingParkingCard(estimate) {
@@ -9902,8 +12801,14 @@ function renderSpecialBuildingParkingCard(estimate) {
   summary.append(top);
   card.append(summary);
   const content = createElement("div", "special-parking-content");
-  content.append(createElement("p", "special-parking-note",
-    "Odhad sčítá nové parkování pro vybavenosti označené k realizaci podle přílohy č. 1 vyhlášky č. 146/2024 Sb. (hlavní zdroj: 146_2024 Sb. Vyhláška o požadavcích na výstavbu.pdf; online: https://www.zakonyprolidi.cz/cs/2024-146#Sum). Školy používají děti/žáky/posluchače, divadlo a sál sedadla/návštěvníky, obchody prodejní plochu, lékárna 3 zaměstnance a ordinace 2 zaměstnance."));
+  const note = createElement("p", "special-parking-note",
+    "Stání pro stavby vybrané k realizaci, bez bytů. Počítají se z účelových jednotek podle ");
+  const link = createElement("a", "", "přílohy č. 1 vyhlášky č. 146/2024 Sb.");
+  link.href = "https://www.zakonyprolidi.cz/cs/2024-146#Sum";
+  link.target = "_blank";
+  link.rel = "noreferrer";
+  note.append(link, " Předpis žádá stání přímo u stavby, proto se parkování v okolí neodečítá. Když potřebu pokryje okolí a stavba se nestaví, stání nepotřebuje.");
+  content.append(note);
   const results = createElement("section", "special-parking-results");
   results.append(createElement("h4", "", RESULTS_HEADING));
   const metrics = createElement("div", "special-parking-metrics");
@@ -9913,105 +12818,65 @@ function renderSpecialBuildingParkingCard(estimate) {
     metric.append(createElement("strong", "", formatValue(value, unit)));
     metrics.append(metric);
   };
-  addMetric("Realizované budovy s použitelnou výměrou", estimate.facilityCount, "budov");
-  addMetric("Celková HPP realizovaných budov", estimate.totalFloorArea, "m²");
-  addMetric("Započtená HPP prodejní plochy obchodů", estimate.totalSalesArea, "m²");
-  addMetric("Modelová potřeba parkovacích stání", estimate.estimatedStalls, "stání");
-  addMetric("KRÁTKODOBÉ PARKOVÁNÍ (do 2 h trvání)",
-    estimate.shortStalls, "stání");
-  addMetric("DLOUHODOBÉ PARKOVÁNÍ (nad 2 h trvání)",
-    estimate.longStalls, "stání");
-  if (estimate.facilityCalculations.length) {
-    const purposeSummary = estimate.facilityCalculations
-      .filter((facility) => facility.purpose && facility.purposeUnits !== undefined)
-      .map((facility) => `${formatNumber(facility.purposeUnits)} ${facility.purpose}`)
-      .join(" · ");
-    if (purposeSummary) addMetric("Účelové jednotky podle přílohy č. 1", purposeSummary, "");
-  }
-  if (estimate.hasUserOverride) {
-    addMetric("Uživatelský návrh parkovacích stání", estimate.stalls, "stání");
-  }
-  addMetric("Z toho parkovací dům / venkovní", `${formatNumber(estimate.buildingStalls)} / ${formatNumber(estimate.surfaceStalls)}`, "stání");
-  addMetric("Orientační zpevněná plocha", estimate.pavedArea, "m²");
+  addMetric(estimate.hasUserOverride ? "Vlastní počet stání" : "Potřeba stání", estimate.stalls, "stání");
+  addMetric("Krátkodobá / dlouhodobá", `${formatNumber(estimate.shortStalls)} / ${formatNumber(estimate.longStalls)}`, "stání");
+  addMetric("Parkovací dům / venkovní", `${formatNumber(estimate.buildingStalls)} / ${formatNumber(estimate.surfaceStalls)}`, "stání");
+  addMetric("Zpevněná plocha", estimate.pavedArea, "m²");
   addMetric("Orientační investice včetně přirážky", estimate.cost, "Kč");
   results.append(metrics);
   content.append(results);
-  content.append(renderSpecialParkingCapacityEditor(estimate));
+
+  const calculation = createElement("section", "special-parking-calculation");
+  calculation.append(createElement("h4", "", "Postup výpočtu"));
+  if (estimate.facilities.length) {
+    const sum = (field) => estimate.facilities.reduce((total, facility) => total + facility[field], 0);
+    calculation.append(createParkingTable(getSpecialParkingTableRows(estimate),
+      [{ name: "Celkem", values: [estimate.modelStalls, sum("shortStalls"), sum("longStalls")] }],
+      "Účelové jednotky můžete přepsat. Prázdné pole vrátí výpočet."));
+  } else {
+    calculation.append(createElement("p", "special-parking-formula",
+      "Zatím není k realizaci vybraná žádná stavba, která by potřebovala vlastní parkování."));
+  }
+  const missing = estimate.facilities.filter((facility) => facility.isMissing).map(({ name }) => name);
+  if (missing.length) {
+    calculation.append(createElement("p", "special-parking-warning",
+      `Nezapočteno: ${missing.join(", ")}. Doplňte počet v tabulce.`));
+  }
+  for (const equation of getParkingCostEquations(estimate)) {
+    calculation.append(createElement("p", "special-parking-formula", equation));
+  }
+  content.append(calculation);
+
   const rateDetails = createElement("details", "special-parking-inputs");
   addDisclosureSummary(rateDetails, "Koeficienty a cena – editovatelné předpoklady");
   const rateFields = createElement("div", "special-parking-rate-fields");
-  estimate.rateResults.forEach((rate) => {
+  const addField = ({ code, label, value, unit, max }) => {
+    const scale = unit === "%" ? 100 : 1;
     const field = createElement("label", "special-parking-rate");
-    const label = createElement("span", "", `${rate.label} – účelových jednotek na stání`);
-    const input = createElement("input", "");
+    const input = document.createElement("input");
     input.type = "number";
-    input.min = "1";
-    input.step = "1";
-    input.value = String(numericOrNull(state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY]?.[`RATE_${rate.code}`]) ?? rate.m2PerStall);
-    input.dataset.specialParkingInput = `RATE_${rate.code}`;
-    field.append(label, input);
+    input.min = "0";
+    if (max !== undefined) input.max = String(max);
+    input.step = "any";
+    input.value = String(Math.round(value * scale * 1000) / 1000);
+    input.dataset.specialParkingInput = code;
+    input.dataset.specialParkingScale = String(scale);
+    field.append(createElement("span", "", label), input, createElement("small", "", unit));
     rateFields.append(field);
-    if (rate.code === "RETAIL") {
-      const shareField = createElement("label", "special-parking-rate");
-      shareField.append(createElement("span", "", "Podíl prodejní plochy z HPP obchodů"));
-      const shareInput = createElement("input", "");
-      shareInput.type = "number";
-      shareInput.min = "0";
-      shareInput.max = "100";
-      shareInput.step = "1";
-      shareInput.value = String((numericOrNull(state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY]?.SALES_SHARE_RETAIL)
-        ?? rate.salesAreaShare) * 100);
-      shareInput.dataset.specialParkingInput = "SALES_SHARE_RETAIL";
-      shareInput.dataset.specialParkingScale = "100";
-      shareField.append(shareInput, createElement("small", "", "%"));
-      rateFields.append(shareField);
-    }
-  });
-  const costInputs = [
-    { code: "BUILDING_SHARE", label: "Podíl parkovací dům", value: estimate.buildingShare * 100, min: 0, max: 100, step: 1, unit: "%" },
-    { code: "VOLUME_PER_STALL_M3", label: "Objem domu na stání", value: estimate.volumePerStall, min: 0, step: 1, unit: "m³/stání" },
-    { code: "BUILDING_RATE_M3", label: "Sazba parkovacího domu", value: estimate.buildingRate, min: 0, step: 100, unit: "Kč/m³ OP" },
-    { code: "SURFACE_RATE_M3", label: "Sazba venkovního stání", value: estimate.surfaceRate, min: 0, step: 100, unit: "Kč/m³ ekv." },
-    { code: "SURFACE_AREA_PER_STALL_M2", label: "Zpevněná plocha na venkovní stání", value: estimate.surfaceAreaPerStall, min: 0, step: 1, unit: "m²/stání" },
-    { code: "COST_SURCHARGE", label: "VRN a rozpočtová přirážka", value: estimate.surcharge * 100, min: 0, step: 1, unit: "%" }
-  ];
-  costInputs.forEach((fieldData) => {
-    const field = createElement("label", "special-parking-rate");
-    const label = createElement("span", "", fieldData.label);
-    const input = createElement("input", "");
-    input.type = "number";
-    input.min = String(fieldData.min);
-    if (fieldData.max !== undefined) input.max = String(fieldData.max);
-    input.step = String(fieldData.step);
-    input.value = String(fieldData.value);
-    input.dataset.specialParkingInput = fieldData.code;
-    input.dataset.specialParkingScale = fieldData.unit === "%" ? "100" : "1";
-    field.append(label, input, createElement("small", "", fieldData.unit));
-    rateFields.append(field);
-  });
+  };
+  PARKING_PURPOSE_ASSUMPTIONS.forEach((field) => addField({ ...field,
+    value: getParkingPurposeAssumption(field.code), max: field.unit === "%" ? 100 : undefined }));
+  [
+    { code: "BUILDING_SHARE", label: "Podíl stání v parkovacím domě", value: estimate.buildingShare, max: 100, unit: "%" },
+    { code: "VOLUME_PER_STALL_M3", label: "Objem domu na stání", value: estimate.volumePerStall, unit: "m³" },
+    { code: "BUILDING_RATE_M3", label: "Cena parkovacího domu", value: estimate.buildingRate, unit: "Kč/m³" },
+    { code: "SURFACE_RATE_M3", label: "Cena venkovního stání", value: estimate.surfaceRate, unit: "Kč/m²" },
+    { code: "SURFACE_AREA_PER_STALL_M2", label: "Zpevněná plocha na venkovní stání", value: estimate.surfaceAreaPerStall, unit: "m²" },
+    { code: "COST_SURCHARGE", label: "VRN a rozpočtová přirážka", value: estimate.surcharge, unit: "%" }
+  ].forEach(addField);
   rateDetails.append(rateFields);
   content.append(rateDetails);
-  const calculation = createElement("section", "special-parking-calculation");
-  calculation.append(createElement("h4", "", "Postup výpočtu"));
-  calculation.append(createElement("p", "special-parking-formula",
-    "1) Školy používají děti/žáky/posluchače. 2) Divadlo a sál sedadla nebo návštěvníky. 3) Obchody prodejní plochu. 4) Zdravotnictví zaměstnance/lůžka/ordinace. 5) Sport a klubovny kapacitu návštěvníků. Potřeba sečte stání jednotlivých objektů."));
-  const facilityList = createElement("ul", "special-parking-facility-list");
-  estimate.facilityCalculations.forEach((facility) => {
-    const purposeExpression = `${formatNumber(facility.purposeUnits)} ${facility.purpose} ÷ ${formatNumber(facility.m2PerStall)} jednotek/stání`;
-    facilityList.append(createElement("li", "",
-      `${facility.name}: ${purposeExpression} → ${facility.stalls} stání`));
-  });
-  if (!estimate.facilityCalculations.length) {
-    facilityList.append(createElement("li", "", "Zatím není vybraná žádná položka s doloženou účelovou jednotkou."));
-  }
-  calculation.append(facilityList);
-  calculation.append(createElement("p", "special-parking-formula",
-    `Ocenění: ${formatNumber(estimate.buildingStalls)} stání v parkovacím domě × ${formatNumber(estimate.volumePerStall)} m³/stání × ${formatCost(estimate.buildingRate)}/m³ + ${formatNumber(estimate.surfaceStalls)} venkovních stání × ${formatNumber(estimate.volumePerStall)} m³/stání × ${formatCost(estimate.surfaceRate)}/m³; poté přirážka ${formatNumber(estimate.surcharge * 100)} % = ${formatCost(estimate.cost)}.`));
-  content.append(calculation);
-  if (estimate.unestimatedFacilities) {
-    content.append(createElement("p", "special-parking-warning",
-      `${estimate.unestimatedFacilities} realizovaných položek nemá vypočtenou HPP, a proto zatím nejsou do odhadu parkování zahrnuty.`));
-  }
+  content.append(renderSpecialParkingCapacityEditor(estimate));
   content.append(createFeedbackButton(
     "Parkování realizovaných specializovaných staveb (splnění vyhlášky č. 146/2024 Sb.)"
   ));
@@ -10047,25 +12912,6 @@ function renderSpecialParkingCapacityEditor(estimate) {
   };
   addNumberField("Celková ověřená kapacita v okolí (stání)",
     capacity.quantity, "quantity", "Prázdné = neověřeno");
-  const specialSaved = state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY] || {};
-  const officeField = createTextInput("Počet pracovníků na jednu lékařskou ordinaci",
-    specialSaved.OFFICE_STAFF_COUNT ?? 2,
-    { id: SPECIAL_BUILDING_PARKING_REALIZATION_KEY, field: "officeStaffCount", kind: "number" },
-    "Výchozí 2 pracovníci podle přílohy");
-  const officeInput = officeField.querySelector("input");
-  officeInput.type = "number";
-  officeInput.min = "1";
-  officeInput.step = "1";
-  officeInput.addEventListener("change", () => {
-    if (!state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY]) {
-      state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY] = {};
-    }
-    state.itemEstimateValues[SPECIAL_BUILDING_PARKING_KEY].OFFICE_STAFF_COUNT =
-      officeInput.value === "" ? null : Math.max(1, Number(officeInput.value));
-    saveScenario();
-    renderRequirements();
-  });
-  controls.append(officeField);
   controls.append(createTextInput("Zdroj / ověření (nepovinné)",
     capacity.source, { id: SPECIAL_BUILDING_PARKING_REALIZATION_KEY, field: "source" },
     "Např. GIS, plán nebo správce"));
@@ -10680,7 +13526,8 @@ function displayItemName(item) {
       .trim();
     return `${conciseSourceName} – navýšení kapacity`;
   }
-  let name = cleanDisplayName(ITEM_DISPLAY_NAMES[item.id] || item.name)
+  // Kód VYB_19 mají v sešitu dvě položky: zubní lékařství a sběrný dvůr.
+  let name = cleanDisplayName(isMmrWasteYard(item) ? item.name : ITEM_DISPLAY_NAMES[item.id] || item.name)
     .replace(/\s*\(NV č\. 307\/2012 Sb\.\)/gi, "")
     .trim();
   if (AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)) {
@@ -10700,6 +13547,8 @@ function displayItemName(item) {
     ? `${name} (odhad pro ${formatNumber(getParkingShare(item))} % obyvatel)`
     : name;
 }
+
+const DOCTOR_RULE_TEXT = "Cílem je, aby území s novou zástavbou drželo průměrnou kapacitu lékařů podle Zprávy o síti VZP.";
 
 function getItemBriefRule(item, kind, rules) {
   const volunteerVariant = VOLUNTEER_FIRE_STATION_VARIANTS.find((variant) => variant.id === item.id);
@@ -10729,7 +13578,7 @@ function getItemBriefRule(item, kind, rules) {
     return "Doporučení interních metodik policie (nikoli MMR ani zákonný standard): typ A/B – zásah hlídky do 10 minut; typ C – do 15 minut; typ D – požadavek se neměří. Modelový počet policistů a služeben je pouze scénářový a musí se ověřit podle stávajícího pokrytí.";
   }
   if (item.id === "VYB_18A") {
-    return "Počet stanovišť je kruhový síťový odhad, nikoli zákonná kvóta.";
+    return "Nejmenší počet stanovišť, při kterém má každý obytný dům stanoviště do 50 m chůze. Jde o doporučení MMR, ne o zákonnou povinnost.";
   }
   if (item.id === "VYB_18B") {
     return "Vzdálenost 150 m je scénářový předpoklad; počet hnízd ověřte s obcí a svozovou společností.";
@@ -10772,13 +13621,13 @@ function getItemBriefRule(item, kind, rules) {
   if (kind === "recommended" && SCHOOL_CAPACITY_ITEM_IDS.has(item.id)) {
     const standard = MMR_SCHOOL_STANDARDS[item.id];
     if (item.id === "VYB_02B") {
-      return `Doporučení MMR – ZÁKLADNÍ ŠKOLA – ÚPLNÁ (I. a II. stupeň): ${formatNumber(standard.populationPerSeat)} obyvatel na místo; běžný práh ${formatNumber(standard.minimumPopulation)} obyvatel / ${formatNumber(standard.minimumCapacity)} míst. Typy A, B, C při více než 5 000 obyvatelích v sídle: fyzická dostupnost – skutečná pěší docházka 800 m. Typy B, C pod 5 000 obyvatel: časová dostupnost s VHD do 30 minut. Typ D nemá v této tabulkové větvi uvedený pravidelný standard. (Metodika MMR ČR, tabulka 1, tištěná str. 8, pozn. 3.)`;
+      return `Doporučení MMR – úplná základní škola (I. a II. stupeň): ${formatNumber(standard.populationPerSeat)} obyvatel na místo; běžný práh ${formatNumber(standard.minimumPopulation)} obyvatel / ${formatNumber(standard.minimumCapacity)} míst. Typy A, B, C při více než 5 000 obyvatelích v sídle: fyzická dostupnost – skutečná pěší docházka 800 m. Typy B, C pod 5 000 obyvatel: časová dostupnost s VHD do 30 minut. Typ D nemá v této tabulkové větvi uvedený pravidelný standard. (Metodika MMR ČR, tabulka 1, tištěná str. 8, pozn. 3.)`;
     }
     if (item.id === "VYB_02A") {
-      return `Doporučení MMR – ZÁKLADNÍ ŠKOLA – I. STUPEŇ: ${formatNumber(standard.populationPerSeat)} obyvatel na místo; orientační minimum ${formatNumber(standard.minimumPopulation)} obyvatel / ${formatNumber(standard.minimumCapacity)} míst. Typ A: fyzická dostupnost – skutečná pěší docházka 600 m. Typy B, C, D při více než 2 000 obyvatelích v sídle: skutečná pěší docházka 800 m. Typy B, D pod 2 000 obyvatel: časová dostupnost s VHD do 30 minut. Typ C pod 2 000 obyvatel ani typ D při přesně 2 000 obyvatelích nemá tabulkou stanovenou aktivní větvi. (Metodika MMR ČR, tabulka 1, pozn. 3.)`;
+      return `Doporučení MMR – základní škola, I. stupeň: ${formatNumber(standard.populationPerSeat)} obyvatel na místo; orientační minimum ${formatNumber(standard.minimumPopulation)} obyvatel / ${formatNumber(standard.minimumCapacity)} míst. Typ A: fyzická dostupnost – skutečná pěší docházka 600 m. Typy B, C, D při více než 2 000 obyvatelích v sídle: skutečná pěší docházka 800 m. Typy B, D pod 2 000 obyvatel: časová dostupnost s VHD do 30 minut. Typ C pod 2 000 obyvatel ani typ D při přesně 2 000 obyvatelích nemá tabulkou stanovenou aktivní větvi. (Metodika MMR ČR, tabulka 1, pozn. 3.)`;
     }
     if (item.id === "VYB_01") {
-      return `Doporučení MMR – MATEŘSKÁ ŠKOLA: ${formatNumber(standard.populationPerSeat)} obyvatel na místo; orientační minimum ${formatNumber(standard.minimumPopulation)} obyvatel / ${formatNumber(standard.minimumCapacity)} míst. Při více než 1 000 obyvatelích v sídle platí fyzická dostupnost – skutečná pěší docházka 400 m v kompaktní zástavbě nebo 600 m mimo ni. Typ D pod 1 000 obyvatel používá časovou dostupnost s VHD do 30 minut. (Metodika MMR ČR, tabulka 1, pozn. 3.)`;
+      return `Doporučení MMR – mateřská škola: ${formatNumber(standard.populationPerSeat)} obyvatel na místo; orientační minimum ${formatNumber(standard.minimumPopulation)} obyvatel / ${formatNumber(standard.minimumCapacity)} míst. Při více než 1 000 obyvatelích v sídle platí fyzická dostupnost – skutečná pěší docházka 400 m v kompaktní zástavbě nebo 600 m mimo ni. Typ D pod 1 000 obyvatel používá časovou dostupnost s VHD do 30 minut. (Metodika MMR ČR, tabulka 1, pozn. 3.)`;
     }
     return `Doporučení MMR: ${formatNumber(standard.populationPerSeat)} obyvatel na místo; orientační minimum ${formatNumber(standard.minimumPopulation)} obyvatel/${formatNumber(standard.minimumCapacity)} míst.`;
   }
@@ -10788,53 +13637,30 @@ function getItemBriefRule(item, kind, rules) {
       if (AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)) {
         const specialties = HEALTH_SPECIALTIES[item.id] || [];
         const specialistNames = specialties.map((entry) => entry.profession).join("\n");
-        const population = numericOrNull(derivedValues().O_celk);
-        const demographicCoefficient = numericOrNull(getTargetedPlanInput(item, "MODEL_DEMOGRAPHIC_COEFFICIENT")) ?? 1;
-        const eligiblePopulation = population === null
-          ? null : population * demographicCoefficient;
-        const populationPerDoctor = numericOrNull(getTargetedPlanInput(item, kind === "recommended"
-          ? "MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR"
-          : "MODEL_LEGAL_PATIENTS_PER_DOCTOR")) ?? 1700;
-        const clinics = eligiblePopulation === null
-          ? 0 : Math.ceil(eligiblePopulation / populationPerDoctor) * specialties.length;
-        const staff = clinics * 2;
-        const formula = population === null
-          ? ""
-          : `Přírůstek obyvatel ${formatNumber(population)} × demografický koeficient ${formatNumber(demographicCoefficient)} = ${formatNumber(eligiblePopulation)} započtených obyvatel; ceil(${formatNumber(eligiblePopulation)} ÷ ${formatNumber(populationPerDoctor)} obyvatel na lékaře) × ${specialties.length} oborů = ${formatNumber(clinics)} ambulancí; ${formatNumber(staff)} pracovníků při min. 2 pracovnících na ambulance.`;
         const group = item.id === "VYB_09B_1" ? "2" : item.id === "VYB_09B_2" ? "3" : item.id === "VYB_09B_4" ? "4" : "5";
-        const access = item.id === "VYB_09B_1" ? "dojezd nejvýše 45 min" : item.id === "VYB_09B_2" ? "dojezd nejvýše 60 min" : "sídelní přítomnost podle MMR";
-        return `Právní dostupnost hrazené péče: ${access}; nejde o povinnost zřídit ordinaci (NV č. 307/2012 Sb., příloha č. 1).\nObory skupiny ${group}:\n${specialistNames}${formula ? `\n${formula}` : ""}`;
+        return `Zákon žádá dojezd k hrazené péči nejvýše ${getHealthcareLegalDriveLimit(item)} min, nikoli stavbu ordinace (NV č. 307/2012 Sb., příloha č. 1). ${DOCTOR_RULE_TEXT}\nObory skupiny ${group}:\n${specialistNames}`;
       }
       const specialty = HEALTH_SPECIALTIES[item.id] || [];
       const limits = [...new Set(specialty.map((entry) => entry.limitMinutes).filter(Number.isFinite))];
       const limitText = limits.length === 1 ? `${limits[0]} min` : limits.length > 1
         ? `${Math.min(...limits)}–${Math.max(...limits)} min podle odbornosti`
         : "podle konkrétní hrazené služby";
-      return `Právní dostupnost hrazené péče: dojezd nejvýše ${limitText}; nejde o povinnost zřídit ordinaci (NV č. 307/2012 Sb., příloha č. 1).`;
+      return `Právní dostupnost hrazené péče: dojezd nejvýše ${limitText}; nejde o povinnost zřídit ordinaci (NV č. 307/2012 Sb., příloha č. 1).${isHealthcareDemandItem(item) ? ` ${DOCTOR_RULE_TEXT}` : ""}`;
     }
     if (kind === "recommended" && item.recommendedRules.length) {
       if (["VYB_09A_4", "VYB_16", "VYB_17", "VYB_18", "VYB_19", "VYB_20"].includes(item.id)) {
-        return "Doporučený standard: Typ A/B/C, obce > 2 000 obyvatel – sídelně-strukturální přítomnost v obci a skutečná pěší dostupnost 600 m; typ D – dojezdová doba do 35 minut. (Metodika MMR ČR, tabulka 1, tištěná str. 9; dojezd dle NV č. 307/2012 Sb.)";
+        return "Doporučený standard: Typ A/B/C, obce > 2 000 obyvatel – sídelně-strukturální přítomnost v obci a skutečná pěší dostupnost 600 m; typ D – dojezdová doba do 35 minut. (Metodika MMR ČR, tabulka 1, tištěná str. 9; dojezd dle NV č. 307/2012 Sb.)"
+          + (isHealthcareDemandItem(item) ? ` ${DOCTOR_RULE_TEXT}` : "");
       }
       if (AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)) {
         const group = item.id === "VYB_09B_1" ? "2" : item.id === "VYB_09B_2" ? "3" : item.id === "VYB_09B_4" ? "4" : "5";
         const specialties = HEALTH_SPECIALTIES[item.id] || [];
         const specialistNames = specialties.map((entry) => entry.profession).join("\n");
-        const population = numericOrNull(derivedValues().O_celk);
-        const demographicCoefficient = numericOrNull(getTargetedPlanInput(item, "MODEL_DEMOGRAPHIC_COEFFICIENT")) ?? 1;
-        const eligiblePopulation = population === null ? null : population * demographicCoefficient;
-        const populationPerDoctor = numericOrNull(getTargetedPlanInput(item,
-          "MODEL_RECOMMENDED_PATIENTS_PER_DOCTOR")) ?? 1700;
-        const clinics = eligiblePopulation === null
-          ? 0 : Math.ceil(eligiblePopulation / populationPerDoctor) * specialties.length;
-        const formula = population === null
-          ? ""
-          : `Vzorec: ceil(přírůstek obyvatel × demografický koeficient ÷ ${formatNumber(populationPerDoctor)} obyvatel na lékaře) × ${specialties.length} oborů = ${formatNumber(clinics)} ambulancí; každá ambulance má minimálně 2 pracovníky.`;
         const presence = group === "4" || group === "5"
           ? "Typ A – sídelně-strukturální přítomnost v obci."
           : "Typ A – sídelně-strukturální přítomnost; typ B při více než 5 000 obyvatelích – doporučená přítomnost v obci.";
         const page = group === "4" || group === "5" ? 11 : 10;
-        return `Doporučený standard: ${presence} MMR neurčuje populační kvótu ambulancí; poměr na lékaře je samostatný upravitelný pracovní odhad (metodika MMR ČR, tabulka 1, skupina ${group}, tištěná str. ${page}).\nObory:\n${specialistNames}${formula ? `\n${formula}` : ""}`.trim();
+        return `Doporučený standard: ${presence} (Metodika MMR ČR, tabulka 1, skupina ${group}, tištěná str. ${page}.) ${DOCTOR_RULE_TEXT}\nObory:\n${specialistNames}`;
       }
     }
   }
@@ -10958,6 +13784,26 @@ function getRecommendedParkingSplit() {
   };
 }
 
+/* Kde aplikace spočítá hodnotu projektu, údaj vzorového sešitu by jen mátl. */
+const WORKBOOK_METRIC_REPLACEMENTS = {
+  "Užitná plocha": ["Projektová užitná plocha", "Užitná plocha školy"],
+  "Plocha pozemku": ["Projektová plocha pozemku", "Projektová plocha areálu", "Plocha areálu"],
+  "Obestavěný prostor": ["Projektový obestavěný prostor", "Obestavěný prostor"],
+  "Odhad zpevněné plochy areálu": ["Projektová zpevněná plocha", "Zpevněná plocha"],
+  "Odhad investice pro zvolený výsledek": ["Projektová investice", "Orientační investice"]
+};
+
+/** Vloží do výsledků hodnoty projektu místo stejných hodnot ze sešitu. */
+function mergeProjectMetrics(grid, projectMetrics) {
+  const label = (metric) => metric.firstElementChild?.textContent;
+  const calculated = new Set([...projectMetrics.children].map(label));
+  const replaced = [...grid.children].filter((metric) =>
+    WORKBOOK_METRIC_REPLACEMENTS[label(metric)]?.some((name) => calculated.has(name)));
+  replaced.forEach((metric) => metric.remove());
+  grid.append(...projectMetrics.childNodes);
+  return replaced.length > 0;
+}
+
 function renderItemMetrics(item, kind, isDelta = false) {
   const metrics = createElement("section", "item-results");
   const calc = adjustedResult(item, kind);
@@ -10971,14 +13817,16 @@ function renderItemMetrics(item, kind, isDelta = false) {
       metric.append(createElement("strong", "", formatValue(value, "stání")));
       grid.append(metric);
     };
-    if (item.id === "VYB_15A_3") {
-      addMetric("KRÁTKODOBÉ PARKOVÁNÍ (do 2 h trvání)", split.short);
-    } else {
-      addMetric("DLOUHODOBÉ PARKOVÁNÍ (nad 2 h trvání)", split.long);
-    }
+    const isShort = item.id === "VYB_15A_3";
+    const parts = getParkingSplitParts(item);
+    addMetric("Potřeba celkem", isShort ? split.short : split.long);
+    addMetric("Z toho pro byty", parts.resident);
+    addMetric("Z toho pro vybrané stavby", parts.special);
+    const projectMetrics = renderProjectEstimateMetrics(item, kind);
+    if (projectMetrics) grid.append(...projectMetrics.childNodes);
     metrics.append(grid);
     metrics.append(createElement("p", "item-results-note",
-      "Součet rezidentského a specializovaného parkování; krátkodobé/dlouhodobé podíly jsou odděleně. Pěší síťové pokrytí je krátkodobé 200 m a dlouhodobé 300 m."));
+      `Docházka k ${isShort ? "krátkodobým stáním má být do 200" : "dlouhodobým stáním má být do 300"} m.`));
     return metrics;
   }
   const housingEstimate = getHousingContributionEstimate(item);
@@ -11046,8 +13894,8 @@ function renderItemMetrics(item, kind, isDelta = false) {
         metric.append(createElement("strong", "", formatValue(value, unit)));
         grid.append(metric);
       };
-      addMetric("KRÁTKODOBÉ PARKOVÁNÍ (do 2 h trvání)", recommended.shortStalls, "stání");
-      addMetric("DLOUHODOBÉ PARKOVÁNÍ (nad 2 h trvání)", recommended.longStalls, "stání");
+      addMetric("Krátkodobé parkování (do 2 h trvání)", recommended.shortStalls, "stání");
+      addMetric("Dlouhodobé parkování (nad 2 h trvání)", recommended.longStalls, "stání");
       metrics.append(grid);
       return metrics;
     }
@@ -11073,17 +13921,23 @@ function renderItemMetrics(item, kind, isDelta = false) {
       grid.append(metric);
     };
     const population = numericOrNull(derivedValues().O_prah);
+    const ageBand = getItemDemographicAgeBand(item);
+    const demographicPopulation = getDemographicAdjustedPopulation(population, ageBand);
     const coefficient = numericOrNull(getItemEstimateValue(item,
       "SOCIAL_DEMOGRAPHIC_COEFFICIENT"));
-    const unroundedCapacity = population === null || coefficient === null ? null
-      : population * coefficient;
+    const unroundedCapacity = demographicPopulation === null || coefficient === null ? null
+      : demographicPopulation * coefficient;
     addMetric("Současní + noví + spádoví obyvatelé", population, "obyvatel");
+    if (ageBand !== "all") {
+      addMetric(`Demograficky upravená populace (${ageBand} let)`,
+        demographicPopulation, "obyvatel");
+    }
     addMetric(`Demografický koeficient (${item.socialDemographic.unitLabel} / obyvatele)`,
       coefficient === null ? null : formatNumber(coefficient, 6));
     addMetric("Demografická potřeba před zaokrouhlením", unroundedCapacity,
       item.socialDemographic.unitLabel);
-    addMetric("Návrhová kapacita", projectEstimate.quantity,
-      czechCountUnit(projectEstimate.quantity, ...item.socialDemographic.unitForms));
+    addMetric("Návrhová kapacita", projectEstimate.needQuantity,
+      czechCountUnit(projectEstimate.needQuantity, ...item.socialDemographic.unitForms));
     addMetric("Užitná plocha", projectEstimate.usableArea, "m²");
     addMetric("Celková podlahová plocha", projectEstimate.totalFloorArea, "m²");
     addMetric("Obestavěný prostor", projectEstimate.volume, "m³");
@@ -11125,7 +13979,7 @@ function renderItemMetrics(item, kind, isDelta = false) {
     const projectMetrics = renderProjectEstimateMetrics(item, kind);
     if (projectMetrics) metrics.append(projectMetrics);
     const rateNote = projectEstimate.rateSource === "RTS"
-      ? `${RTS_801_SOURCE} Cena se vybírá podle konstrukční charakteristiky JKSO 801.4.`
+      ? `${RTS_801_SOURCE} Cena se vybírá podle konstrukční charakteristiky JKSO 801.4 – ${getRtsBuildingGroupName("801.4")}.`
       : projectEstimate.rateSource === "missing"
         ? "RTS pro zvolenou konstrukční charakteristiku sazbu neuvádí; předpoklad lze doplnit ručně."
         : "Uživatelsky zadaná sazba není ověřenou cenou RTS.";
@@ -11159,13 +14013,16 @@ function renderItemMetrics(item, kind, isDelta = false) {
     const recommendation = getMmrSchoolRecommendation(item);
     if (!recommendation) return metrics;
     metrics.append(createElement("h4", "", RESULTS_HEADING));
-    addMetric("Obyvatelé včetně spádu", recommendation.catchmentPopulation, "obyvatel");
-    addMetric("Poptávka dle MMR před odečtem okolí", recommendation.totalDemand, getCapacityResultUnit(item));
-    addMetric("Ověřená volná kapacita v dosahu", recommendation.capacityVerified
+    addMetric("Současní, noví a spádoví obyvatelé", recommendation.catchmentPopulation, "obyvatel");
+    addMetric(`Koeficient výhledové věkové skupiny ${recommendation.demographicAgeBand}`,
+      recommendation.demographicAdjustmentFactor);
+    addMetric("Poptávka dle MMR po úpravě věkové struktury",
+      recommendation.totalDemand, getCapacityResultUnit(item));
+    addMetric("Zjištěná kapacita v dosahu", recommendation.capacityVerified
       ? recommendation.appliedCapacity : 0, getCapacityResultUnit(item));
     addMetric("Orientační minimum bodů podle pěšího dosahu",
       recommendation.spatialPointCount, "bodů");
-    addMetric("Kapacita pro plošné pokrytí (scénář MMR × minima zařízení)",
+    addMetric("Kapacita pro plošné pokrytí (nejvýš pro všechny děti v obci)",
       recommendation.spatialCapacityFloor, getCapacityResultUnit(item));
     addMetric("Doporučená kapacita k zajištění", recommendation.requiredCapacity, getCapacityResultUnit(item));
     addMetric("Populační práh jedné standardní jednotky", recommendation.minimumPopulation, "obyvatel");
@@ -11191,6 +14048,11 @@ function renderItemMetrics(item, kind, isDelta = false) {
         recommendation.densityMeets === null ? "" : recommendation.densityMeets ? "vyhovuje" : "nevyhovuje");
     }
     metrics.append(grid);
+    const schoolPlanningMetrics = renderProjectEstimateMetrics(item, kind);
+    if (schoolPlanningMetrics) {
+      metrics.append(createElement("h4", "", "Základní navrhovací parametry"));
+      metrics.append(schoolPlanningMetrics);
+    }
     metrics.append(createElement("p", "item-results-note",
       "Doporučená poptávka vychází z MMR poměru obyvatel na dítě/žáka a zahrnuje řešené území po záměru i spád. Prahová hodnota popisuje minimální velikost standardní jednotky, nikoli podmínku pro nulovou potřebu. Volná kapacita se odečte pouze po doložení jejího zdroje a skutečné dostupnosti."));
     return metrics;
@@ -11300,13 +14162,9 @@ function renderItemMetrics(item, kind, isDelta = false) {
     addMetric("Počet obyvatel řešeného území pro standard MMR",
       numericOrNull(derivedValues().O_uzemi_cil), "obyvatel");
   } else if (item.demand !== null) {
+    const modelDemand = getCurrentModelDemand(item);
     addMetric(DEMAND_LABELS[item.id] ? "Počet uživatelů / míst" : getDemandLabel(item),
-      getStandardMetricValue(item.demand, scale, getCapacityUnit(item)), getDemandUnit(item));
-  }
-  if (isHealthcareStaffingItem(item)) {
-    const staffingBasis = getHealthcareStaffingBasis(item);
-    metrics.append(createElement("p", "item-results-note",
-      `Jde o modelový přírůstek personální potřeby, nikoli o kapacitu budovy ani „přírůstek z původní kapacity“. Sešit pro ${staffingBasis.label} dělí přírůstek O_celk poměrem ${formatNumber(staffingBasis.value)} obyvatel na jednotku souč. zátěže; rozdílné hodnoty VPL, PLDD a stomatologie proto vycházejí z různých jmenovatelů. Výchozí hodnoty a jejich indikativní povaha jsou popsány v pracovním zdravotnickém clusteru a číselníku; nejde o právní kvótu. U PLDD se používá celá populace, nikoli věkově vymezená dětská skupina.`));
+      getStandardMetricValue(modelDemand, scale, getCapacityUnit(item)), getDemandUnit(item));
   }
   if (["VYB_09B_1", "VYB_09B_2"].includes(item.id)) {
     metrics.append(createElement("p", "item-results-note",
@@ -11333,9 +14191,9 @@ function renderItemMetrics(item, kind, isDelta = false) {
     if (showSpatialRequirementMetric) {
       addMetric(usesModelCountAsReference
         ? "Počet podle dostupové vzdálenosti (základní model)" : accessDistanceLabel,
-      usesModelCountAsReference ? item.modelProposed
+      getLiveModelCount(item)?.count ?? (usesModelCountAsReference ? item.modelProposed
         : Number.isFinite(spatialPointRequirement) ? spatialPointRequirement
-          : getStandardMetricValue(item.modelProposed, scale, modelCountUnit(item)), modelCountUnit(item));
+          : getStandardMetricValue(item.modelProposed, scale, modelCountUnit(item))), modelCountUnit(item));
     }
   }
   addMetric("Užitná plocha", getStandardMetricValue(item.usableArea, scale), "m²");
@@ -11352,9 +14210,11 @@ function renderItemMetrics(item, kind, isDelta = false) {
       : scale === 1
       ? "Plochy a kubatura jsou převzaté z propojených listů clusterů v pracovním sešitu. „Neuvedeno“ znamená, že pro položku není hodnota v sešitu; aplikace ji nedopočítává z neověřené výšky ani konstrukčního předpokladu."
       : `Zobrazené modelové hodnoty jsou přepočteny koeficientem f = ${formatNumber(scale, 3)} podle základního množství, doporučeného navýšení a kapacity započtené z okolí. Jde o proporční projektový odhad, ne o novou kalkulaci RTS.`;
-  metrics.append(createElement("p", "item-results-note", sourceMetricsNote));
   const projectMetrics = renderProjectEstimateMetrics(item, kind);
-  if (projectMetrics) grid.append(...projectMetrics.childNodes);
+  const isProjectBased = projectMetrics && mergeProjectMetrics(grid, projectMetrics);
+  metrics.append(createElement("p", "item-results-note", isProjectBased
+    ? "Projektové plochy a investici počítá aplikace z množství a předpokladů této karty. Ostatní plochy jsou z pracovního sešitu."
+    : sourceMetricsNote));
   return metrics;
 }
 
@@ -11409,7 +14269,7 @@ function renderItemCalculation(item, kind) {
     ]);
     content.append(calculation);
     const explanation = createElement("div", "calculation-explanation");
-    explanation.append(createElement("span", "calculation-kicker", "SLOVNÍ POPIS"));
+    explanation.append(createElement("span", "calculation-kicker", "Slovní popis"));
     explanation.append(createElement("p", "",
       "Pěší dosah ani modelový středový bod neurčuje potřebu nové stanice. Prověřte kategorii JPO, skutečné dojezdové časy, výjezduschopnost a požární poplachový plán Jihomoravského kraje. HZS (profesionální JPO I) a JSDH obce jsou odlišné jednotky; případnou investici lze zadat až po doloženém závěru."));
     content.append(explanation);
@@ -11427,33 +14287,33 @@ function renderItemCalculation(item, kind) {
     const legal = getResidentParkingLegalEstimate(item);
     const recommended = getResidentParkingRecommendedEstimate(item);
     const parkingEstimate = getProjectPlanningEstimate(item, kind);
-    if (item.id === RESIDENT_PARKING_RESERVE_ID) {
-      const reserveControls = renderResidentParkingReserveControls(item);
-      if (reserveControls) content.append(reserveControls);
-    }
     const calculation = createElement("div", "calculation-numeric");
+    const addEquations = (equations) => equations.forEach((equation) => appendCalculationText(calculation, equation));
     if (item.id === RESIDENT_PARKING_ID) {
-      calculation.append(createElement("span", "calculation-kicker", "VÝPOČET DLE VYHLÁŠKY Č. 146/2024 SB."));
-      const baseEquation = legal.requiredStalls === null
-        ? "Zákonný počet nelze vypočítat: doplňte počet jednotek, HPP nebo ruční zákonnou plochu."
-        : `${formatNumber(legal.floorArea)} m² celkem; běžná plocha ${formatNumber(legal.floorArea - legal.affordableRentalArea)} m² ÷ 120 + dostupná plocha ${formatNumber(legal.affordableRentalArea)} m² ÷ 240, násobeno korekcí ${formatNumber(legal.minimumFactor)} = ${formatNumber(legal.baseStalls)}; zaokrouhlení 0,5 nahoru = ${formatNumber(legal.requiredStalls)} stání.`;
-      calculation.append(createElement("code", "calculation-equation",
-        baseEquation));
-      calculation.append(createElement("code", "calculation-equation",
-        `Výsledek první parkovací varianty: ${formatNumber(legal.requiredStalls)} stání.`));
+      calculation.append(createElement("span", "calculation-kicker", "Výpočet podle vyhlášky č. 146/2024 Sb."));
+      const ordinaryArea = formatNumber(legal.floorArea - legal.affordableRentalArea);
+      const rentalArea = formatNumber(legal.affordableRentalArea);
+      addEquations(legal.requiredStalls === null
+        ? ["Zákonný počet nelze vypočítat: doplňte počet jednotek, HPP nebo ruční zákonnou plochu."]
+        : [`Posuzovaná plocha = ${ordinaryArea} m² běžné + ${rentalArea} m² dostupné nájemní = ${formatNumber(legal.floorArea)} m²`,
+          `Stání před zaokrouhlením = (${ordinaryArea} m² ÷ 120 + ${rentalArea} m² ÷ 240) × korekce ${formatNumber(legal.minimumFactor)} = ${formatNumber(legal.baseStalls)} stání`,
+          `Zákonný počet stání = ${formatNumber(legal.baseStalls)} zaokrouhleno, polovina nahoru = ${formatNumber(legal.requiredStalls)} stání`]);
       content.append(calculation);
       content.append(createElement("p", "calculation-explanation",
         "Plocha je ručním přepisem dle právní definice nebo aproximací z HPP a průměrných ploch. Zvýhodněnou sazbu dostupného nájemního bydlení použijte jen při splnění podmínek zákona č. 283/2021 Sb."));
     } else if ([RESIDENT_PARKING_LAW_ID, RESIDENT_PARKING_RECOMMENDED_ID].includes(item.id)) {
       const isModelRecommendation = item.id === RESIDENT_PARKING_RECOMMENDED_ID;
       calculation.append(createElement("span", "calculation-kicker",
-        isModelRecommendation ? "ÚPLNÁ DOPORUČENÁ VARIANTA" : "ÚPLNÁ ZÁKONNÁ VARIANTA"));
-      calculation.append(createElement("code", "calculation-equation",
-        recommended === null
-          ? "Variantu nelze vypočítat bez počtu jednotek a zákonného základu."
-          : isModelRecommendation
-            ? `Příloha č. 1: běžné bydlení ${formatNumber(legal.effectiveOrdinaryArea)} m² ÷ 120 m²/stání = ${formatNumber(legal.ordinaryStalls)} stání; dostupné nájemní bydlení 1b ${formatNumber(legal.affordableRentalArea)} m² ÷ 240 m²/stání = ${formatNumber(legal.affordableRentalStalls)} stání; celkem ${formatNumber(recommended.recommendedStalls)} stání, z toho krátkodobých ${formatNumber(recommended.shortStalls)} (10 %) a dlouhodobých ${formatNumber(recommended.longStalls)} (90 %).`
-            : `Zákonná potřeba dle vyhlášky č. 146/2024 Sb. = ${formatNumber(legal.baseStalls)} před zaokrouhlením → ${formatNumber(legal.requiredStalls)} stání.`));
+        isModelRecommendation ? "Úplná doporučená varianta" : "Úplná zákonná varianta"));
+      addEquations(recommended === null
+        ? ["Variantu nelze vypočítat bez počtu jednotek a zákonného základu."]
+        : isModelRecommendation
+          ? [`Běžné bydlení = ${formatNumber(legal.effectiveOrdinaryArea)} m² ÷ 120 m²/stání = ${formatNumber(legal.ordinaryStalls)} stání`,
+            `Dostupné nájemní bydlení = ${formatNumber(legal.affordableRentalArea)} m² ÷ 240 m²/stání = ${formatNumber(legal.affordableRentalStalls)} stání`,
+            `Doporučený počet stání = ${formatNumber(legal.ordinaryStalls)} + ${formatNumber(legal.affordableRentalStalls)}, zaokrouhleno = ${formatNumber(recommended.recommendedStalls)} stání`,
+            `Z toho krátkodobá = 10 % z ${formatNumber(recommended.recommendedStalls)} = ${formatNumber(recommended.shortStalls)} stání`,
+            `Z toho dlouhodobá = 90 % z ${formatNumber(recommended.recommendedStalls)} = ${formatNumber(recommended.longStalls)} stání`]
+          : [`Zákonný počet stání = ${formatNumber(legal.baseStalls)} podle vyhlášky č. 146/2024 Sb., zaokrouhleno = ${formatNumber(legal.requiredStalls)} stání`]);
       content.append(calculation);
       content.append(createElement("p", "calculation-explanation",
         recommended === null || legal.requiredStalls === null
@@ -11462,13 +14322,12 @@ function renderItemCalculation(item, kind) {
           ? `Doporučená varianta se počítá přímo z HPP nebo ručního přepisu podle přílohy č. 1: 1a 120 m²/stání a 1b 240 m²/stání. Krátkodobých je 10 % a dlouhodobých 90 %. Jde o celou alternativu, nikoli o rozdíl k zákonné položce.`
           : "Jde o úplnou zákonnou alternativu. Zvolte ji místo doporučené varianty; množství se nesčítají."));
     } else {
-      calculation.append(createElement("span", "calculation-kicker", "REZERVA NAD RÁMEC ZVOLENÉ VARIANTY"));
-      calculation.append(createElement("code", "calculation-equation",
-        recommended === null
-          ? "Rezervu nelze spočítat bez zákonného minima a modelové potřeby."
-          : recommended.selectedBaseStalls === null
-            ? "Vyberte jednu základní variantu parkování; rezerva se odvodí pouze z jejího počtu."
-            : `Zvolená základní varianta = ${formatNumber(recommended.selectedBaseStalls)} stání; rezerva = zaokrouhlení nahoru (${formatNumber(recommended.selectedBaseStalls)} × ${formatNumber(recommended.reservePercent * 100)} %) = ${formatNumber(recommended.reserveStalls)} stání.`));
+      calculation.append(createElement("span", "calculation-kicker", "Rezerva nad rámec zvolené varianty"));
+      addEquations([recommended === null
+        ? "Rezervu nelze spočítat bez zákonného minima a modelové potřeby."
+        : recommended.selectedBaseStalls === null
+          ? "Vyberte jednu základní variantu parkování; rezerva se odvodí pouze z jejího počtu."
+          : `Rezerva = ${formatNumber(recommended.selectedBaseStalls)} stání zvolené varianty × ${formatNumber(recommended.reservePercent * 100)} %, zaokrouhleno nahoru = ${formatNumber(recommended.reserveStalls)} stání`]);
       content.append(calculation);
       content.append(createElement("p", "calculation-explanation",
         "Rezerva se realizuje jako samostatná položka navíc k právě zvolené zákonné nebo doporučené variantě. Základní varianty se nesčítají. Procento upravíte tlačítkem „Upravit výpočet“."));
@@ -11479,30 +14338,43 @@ function renderItemCalculation(item, kind) {
     section.append(content);
     return section;
   }
+  if (DEDICATED_PARKING_IDS.has(item.id)) {
+    content.append(renderParkingSplitCalculation(item));
+    if (getProjectPlanningEstimate(item, kind)?.type === "parking") {
+      content.append(renderProjectEstimateCalculation(item, kind));
+    }
+    section.append(content);
+    return section;
+  }
   const projectEstimate = getProjectPlanningEstimate(item, kind);
   if (item.socialDemographic) {
     const population = numericOrNull(derivedValues().O_prah);
+    const ageBand = getItemDemographicAgeBand(item);
+    const demographicPopulation = getDemographicAdjustedPopulation(population, ageBand);
+    const adjustmentFactor = getDemographicAdjustmentFactor(ageBand);
     const coefficient = numericOrNull(getItemEstimateValue(item,
       "SOCIAL_DEMOGRAPHIC_COEFFICIENT"));
-    const rawCapacity = population === null || coefficient === null
-      ? null : population * coefficient;
+    const rawCapacity = demographicPopulation === null || coefficient === null
+      ? null : demographicPopulation * coefficient;
     const populationParts = ["O_sidlo", "O_celk", "O_spad"]
       .map((code) => numericOrNull(getPrimary(code)));
     const populationFormula = populationParts.some((value) => value === null)
-      ? `O_prah = současní obyvatelé řešeného území + přírůstek záměru + obyvatelé spádu = ${formatValue(population, "obyvatel")}.`
-      : `O_prah = ${populationParts.map((value) => formatNumber(value)).join(" + ")} = ${formatNumber(population)} obyvatel.`;
+      ? `Obyvatelé pro posouzení (O_prah) = současní obyvatelé řešeného území + přírůstek záměru + obyvatelé spádu = ${formatValue(population, "obyvatel")}.`
+      : `Obyvatelé pro posouzení (O_prah) = ${populationParts.map((value) => formatNumber(value)).join(" + ")} = ${formatNumber(population)} obyvatel.`;
     const socialEquations = [
       populationFormula,
+      ageBand === "all" ? null
+        : `Cílová populace ${ageBand} let = ${formatNumber(population)} × poměr výhledového a současného podílu (${formatNumber(adjustmentFactor, 4)}) = ${formatNumber(demographicPopulation)} obyvatel.`,
       rawCapacity === null
         ? "Demografická potřeba = nelze vypočítat bez úplných vstupů."
-        : `Demografická potřeba = ${formatNumber(population)} obyvatel × ${formatNumber(coefficient, 6)} ${item.socialDemographic.unitLabel} / obyvatele = ${formatNumber(rawCapacity)} ${item.socialDemographic.unitLabel}.`,
+        : `Demografická potřeba = ${formatNumber(demographicPopulation)} obyvatel × ${formatNumber(coefficient, 6)} ${item.socialDemographic.unitLabel} / obyvatele = ${formatNumber(rawCapacity)} ${item.socialDemographic.unitLabel}.`,
       rawCapacity === null
         ? "Návrhová kapacita = nelze vypočítat."
-        : `Návrhová kapacita = zaokrouhlení nahoru (${formatNumber(rawCapacity)}) = ${formatNumber(projectEstimate.quantity)} ${czechCountUnit(projectEstimate.quantity, ...item.socialDemographic.unitForms)}.`
-    ];
+        : `Návrhová kapacita = zaokrouhlení nahoru (${formatNumber(rawCapacity)}) = ${formatNumber(projectEstimate.needQuantity)} ${czechCountUnit(projectEstimate.needQuantity, ...item.socialDemographic.unitForms)}.`
+    ].filter(Boolean);
     content.append(renderProjectEstimateCalculation(item, kind, socialEquations));
     content.append(createElement("p", "calculation-explanation",
-      `Prah dostupnosti používá stejný součet současných, nových a spádových obyvatel. Výměrové předpoklady jsou orientační, nikoli právní kvóta. ${item.socialDemographic.source}`));
+      `Výpočet zachovává koeficient služby a násobí jej cílovou populací odvozenou z upravitelné věkové struktury; populační prahy dostupnosti se nadále posuzují podle celkového počtu obyvatel. Výměrové předpoklady jsou orientační, nikoli právní kvóta. ${item.socialDemographic.source}`));
     section.append(content);
     return section;
   }
@@ -11561,10 +14433,14 @@ function renderItemCalculation(item, kind) {
 
   if (item.demand !== null && !isMmrWasteYard(item)
     && !(kind === "recommended" && MMR_SCHOOL_RECOMMENDED_ITEM_IDS.has(item.id))) {
-    const demandCalculation = formatWorkbookCalculation(
-      item.sourceFormulas?.demand, getDemandLabel(item), item.demand, getDemandUnit(item)
+    const modelDemand = getCurrentModelDemand(item);
+    const demandSource = item.sourceFormulas?.demand;
+    const modelDemandCalculation = getCurrentModelDemandCalculation(item);
+    const demandCalculationText = formatWorkbookCalculation(
+      demandSource ? { ...demandSource, calculation: modelDemandCalculation } : demandSource,
+      getDemandLabel(item), modelDemand, getDemandUnit(item)
     );
-    equations.push(demandCalculation || `${getDemandLabel(item)} = ${formatNumber(item.demand)} ${text(getDemandUnit(item), "")}.`);
+    equations.push(demandCalculationText || `${getDemandLabel(item)} = ${formatNumber(modelDemand)} ${text(getDemandUnit(item), "")}.`);
     const citation = calculationSource("Kapacitní poptávka", item.sourceFormulas?.demand);
     if (citation) sources.push(citation);
   }
@@ -11576,7 +14452,7 @@ function renderItemCalculation(item, kind) {
     }
     const verifiedCapacity = getVerifiedCapacity(item);
     const usableReserve = getAllowedCapacityUse(item, verifiedCapacity, comparison.uplift);
-    equations.push(`Kapacita okolí započtená do doporučení = menší z doporučeného navýšení a ověřené kapacity × limit využití = min(${formatStandardComparisonAmount(item, comparison.uplift)}, ${formatStandardComparisonAmount(item, verifiedCapacity)} × ${formatNumber(getReserveLimit() * 100)} %) = ${formatStandardComparisonAmount(item, comparison.appliedCapacity)}.`);
+    equations.push(`Kapacita okolí započtená do doporučení = menší z doporučeného navýšení a ověřené kapacity × limit využití = min(${formatStandardComparisonAmount(item, comparison.uplift)}, ${formatStandardComparisonAmount(item, verifiedCapacity)} × ${formatNumber(getReserveLimit(item) * 100)} %) = ${formatStandardComparisonAmount(item, comparison.appliedCapacity)}.`);
     if (isStandardDelta) {
       equations.push(`Navýšení, které je třeba pokrýt = doporučené navýšení − započtená kapacita okolí = ${formatStandardComparisonAmount(item, comparison.uplift)} − ${formatStandardComparisonAmount(item, comparison.appliedCapacity)} = ${formatStandardComparisonAmount(item, comparison.delta)}.`);
     } else {
@@ -11587,7 +14463,9 @@ function renderItemCalculation(item, kind) {
     }
   }
 
-  if (item.capacityCount !== null) {
+  const liveCount = getLiveModelCount(item);
+  if (liveCount) equations.push(liveCount.text);
+  if (item.capacityCount !== null && !liveCount) {
     const calculation = formatWorkbookCalculation(
       item.sourceFormulas?.capacityCount, "Kapacitní potřeba", item.capacityCount, modelCountUnit(item)
     );
@@ -11595,7 +14473,7 @@ function renderItemCalculation(item, kind) {
     const citation = calculationSource("Kapacitní potřeba", item.sourceFormulas?.capacityCount);
     if (citation) sources.push(citation);
   }
-  if (item.spatialCount !== null) {
+  if (item.spatialCount !== null && !liveCount) {
     const calculation = formatWorkbookCalculation(
       item.sourceFormulas?.spatialCount, "Prostorová potřeba", item.spatialCount, modelCountUnit(item)
     );
@@ -11603,7 +14481,9 @@ function renderItemCalculation(item, kind) {
     const citation = calculationSource("Prostorová potřeba", item.sourceFormulas?.spatialCount);
     if (citation) sources.push(citation);
   }
-  if (item.capacityCount !== null && item.spatialCount !== null && item.modelProposed !== null) {
+  if (liveCount) {
+    // Počet pro zadané území už je napsaný výše.
+  } else if (item.capacityCount !== null && item.spatialCount !== null && item.modelProposed !== null) {
     equations.push(`Počet zařízení v návrhu = větší z kapacitní a prostorové potřeby = max(${formatNumber(item.capacityCount)}, ${formatNumber(item.spatialCount)}) = ${formatNumber(item.modelProposed)} ${text(modelCountUnit(item), "")}.`);
   } else if (item.modelProposed !== null) {
     equations.push(`Návrhový počet převzatý z modelu = ${formatNumber(item.modelProposed)} ${text(modelCountUnit(item), "")}.`);
@@ -11623,9 +14503,10 @@ function renderItemCalculation(item, kind) {
   const algorithms = renderCalculationAlgorithms(item);
   if (algorithms) content.append(algorithms);
   const explanation = createElement("div", "calculation-explanation");
-  explanation.append(createElement("span", "calculation-kicker", "SLOVNÍ POPIS"));
+  explanation.append(createElement("span", "calculation-kicker", "Slovní popis"));
   explanation.append(createElement("p", "",
-    item.capacityCount !== null && item.spatialCount !== null
+    liveCount ? "Počet se počítá ze zadaného území a obyvatel. Z něj vycházejí plochy a z nich cena."
+      : item.capacityCount !== null && item.spatialCount !== null
       ? `Výsledný počet zařízení se určí porovnáním kapacitní potřeby (${formatNumber(item.capacityCount)}) a prostorové potřeby (${formatNumber(item.spatialCount)}); použije se vyšší hodnota. Kapacitní část předchází plošným a investičním mezikrokům ve společném výpočtu.`
       : "Kapacitní část výpočtu předchází plošným a investičním mezikrokům ve společném bloku."));
   content.append(explanation);
@@ -11714,21 +14595,22 @@ function renderSocialAvailabilityFields(standard, item, kind) {
   section.append(createElement("strong", "", standard.thresholdText));
   if (item.socialDemographic) {
     const population = numericOrNull(derivedValues().O_prah);
+    const demographicPopulation = getDemographicAdjustedPopulation(population,
+      getItemDemographicAgeBand(item));
     const coefficient = numericOrNull(getItemEstimateValue(item,
       "SOCIAL_DEMOGRAPHIC_COEFFICIENT"));
-    const required = getProjectPlanningEstimate(item, kind)?.quantity;
+    const required = getProjectPlanningEstimate(item, kind)?.needQuantity;
     const verifiedCapacity = numericOrNull(getCapacityEdit(item).quantity);
     const check = createElement("div", "social-capacity-check");
     check.append(createElement("strong", "", "Demografická potřeba k porovnání s kapacitou okolí"));
-    check.append(createElement("p", "calculation-equation",
-      population === null || coefficient === null
+    appendCalculationText(check, population === null || coefficient === null
         || required === null || required === undefined
         ? "Potřebu nelze vypočítat bez populačních vstupů a demografického koeficientu."
-        : `${formatNumber(population)} obyvatel × ${formatNumber(coefficient, 6)} ${item.socialDemographic.unitLabel} / obyvatele = ${formatNumber(required)} ${czechCountUnit(required, ...item.socialDemographic.unitForms)} k zajištění.`));
+        : `Potřeba k zajištění = ${formatNumber(demographicPopulation)} demograficky upravených obyvatel × ${formatNumber(coefficient, 6)} ${item.socialDemographic.unitLabel} / obyvatele = ${formatNumber(required)} ${czechCountUnit(required, ...item.socialDemographic.unitForms)}`);
     check.append(createElement("p", "item-results-note",
       verifiedCapacity === null
-        ? "Doplňte níže ověřenou volnou kapacitu okolních zařízení; výpočet zatím neurčuje zůstatek."
-        : `Zadaná ověřená kapacita okolí: ${formatNumber(verifiedCapacity)} ${item.socialDemographic.unitLabel}.`));
+        ? "Doplňte níže kapacitu okolních zařízení; zatím se nic neodečítá."
+        : `Zjištěná kapacita okolí: ${formatNumber(verifiedCapacity)} ${item.socialDemographic.unitLabel}; odečítá se nejvýše ${formatNumber(getReserveLimit(item) * 100)} %.`));
     section.append(check);
   }
   if (standard.details) {
@@ -11787,14 +14669,7 @@ function renderItemCard(item, kind) {
     .includes(projectEstimate?.type);
   const isPublicSpaceEstimate = projectEstimate?.type === "public-space";
   const isCulturalHallEstimate = ["VYB_10B_1", "VYB_10B_3"].includes(item.id) && projectEstimate?.type === "item";
-  const targetedHealthcareRemaining = isTargetedEstimate && isHealthcareDemandItem(item)
-    ? projectEstimate.metrics.find((metric) => metric.label.startsWith(
-      item.id === "VYB_09A_4"
-        ? "Poptávka po gynekologii po odečtu ověřené kapacity"
-        : "Poptávka nepokrytá ověřenou kapacitou"))?.value
-    : null;
-  const isZero = isTargetedEstimate ? isHealthcareDemandItem(item)
-    ? targetedHealthcareRemaining === 0 : false
+  const isZero = isTargetedEstimate ? projectEstimate.balance?.remaining === 0
     : isSupermarketEstimate ? projectEstimate.quantity === 0
     : item.socialDemographic ? projectEstimate?.quantity === 0
     : housingEstimate ? housingEstimate.municipalApartments === 0
@@ -11847,17 +14722,12 @@ function renderItemCard(item, kind) {
   const targetedCost = isTargetedEstimate
     ? projectEstimate.metrics.find((metric) => metric.label.includes("investice"))?.value
     : null;
-  const parkingSplit = isResidentParkingItem(item) ? getResidentParkingSplit() : null;
-  const dedicatedSplit = item.id === "VYB_15A_3" || item.id === "VYB_15A_4"
-    ? getRecommendedParkingSplit() : null;
-  const summaryQuantityText = item.id === "VYB_15A_3"
-    ? `${formatNumber(dedicatedSplit?.short ?? 0)} stání`
-    : item.id === "VYB_15A_4"
-      ? `${formatNumber(dedicatedSplit?.long ?? 0)} stání`
+  const summaryQuantityText = item.socialDemographic || PARKING_SHARE_ASSUMPTIONS[item.id]
+    ? getEstimateQuantityText(item, projectEstimate)
+    : DEDICATED_PARKING_IDS.has(item.id)
+    ? `${formatNumber(calc.hasOverride ? calc.required : calc.remaining ?? 0)} stání`
     : isResidentParkingItem(item)
-    ? `${formatNumber((parkingSplit?.short ?? 0) + (parkingSplit?.long ?? 0))} stání`
-    : item.socialDemographic
-    ? `${formatNumber(projectEstimate.quantity)} ${czechCountUnit(projectEstimate.quantity, ...item.socialDemographic.unitForms)}`
+    ? `${formatNumber(calc.hasOverride ? calc.required : calc.remaining ?? 0)} stání`
     : calc.hasOverride
     ? formatRequirementSummaryAmount(item, calc.required)
     : isTargetedEstimate
@@ -11868,7 +14738,7 @@ function renderItemCard(item, kind) {
         "modelová prodejna", "modelové prodejny", "modelových prodejen")}`
     : item.id === "VYB_13A"
     ? calc.required === null ? "není vypočteno"
-      : `${formatNumber(calc.required)} ${czechCountUnit(calc.required,
+      : `${formatNumber(calc.remaining)} ${czechCountUnit(calc.remaining,
         "maloobchodní prodejna", "maloobchodní prodejny", "maloobchodních prodejen")}`
     : item.manualCoverageCheck
     ? "ověřit pokrytí"
@@ -11877,13 +14747,13 @@ function renderItemCard(item, kind) {
     : ["infrastructure", "infrastructure-reserve"].includes(projectEstimate?.type)
     ? `${formatNumber(projectEstimate.quantity)} ${projectEstimate.unit}`
     : isPublicSpaceEstimate ? `${formatNumber(projectEstimate.minimumArea)} m²`
-    : isCulturalHallEstimate ? projectEstimate.quantity > 0 ? `${formatNumber(projectEstimate.quantity)} sál` : "prověřit podle populace"
+    : isCulturalHallEstimate ? projectEstimate.quantity > 0 ? `${formatNumber(projectEstimate.quantity)} sál` : item.id === "VYB_10B_3" ? "jen pro města nad 30 000 obyvatel" : "prověřit podle populace"
     : isSchoolRecommendation ? getMmrSchoolSummaryText(item)
     : isDelta ? comparison.delta === null ? "navýšení nezadáno"
       : `${formatStandardComparisonAmount(item, comparison.delta)} navíc`
       : reserveUnavailable ? "nejprve vyberte variantu"
-      : item.id === "VYB_05B" ? getItemEstimateQuantity(item) > 0
-        ? `${formatNumber(getItemEstimateQuantity(item))} ${getItemEstimateQuantity(item) === 1 ? "hala" : "haly"}`
+      : item.id === "VYB_05B" ? projectEstimate?.quantity > 0
+        ? `${formatNumber(projectEstimate.quantity)} ${projectEstimate.quantity === 1 ? "hala" : "haly"}`
         : "bez samostatné haly"
       : getSummaryRequirementQuantity(calc) === null ? "bez počtu"
         : formatRequirementSummaryAmount(item, getSummaryRequirementQuantity(calc));
@@ -11891,12 +14761,7 @@ function renderItemCard(item, kind) {
     formatRequirementSummaryQuantity(item, kind, summaryQuantityText));
   const summaryMetrics = createElement("span", "requirement-summary-metrics");
   summaryMetrics.append(summaryQuantity);
-  if (calc.usesDemandBasedCapacity && !isDelta) {
-    const capacitySummary = createElement("small", "requirement-capacity", getCapacitySummaryText(item, calc));
-    capacitySummary.hidden = !calc.isCapacityVerified;
-    summaryMetrics.append(capacitySummary);
-  }
-  const investmentCost = (item.manualCoverageCheck && !isTargetedEstimate)
+  const investmentCost = calc.isReached ? 0 : (item.manualCoverageCheck && !isTargetedEstimate)
     || (isTargetedEstimate && (targetedCost === null || targetedCost === undefined))
     ? null
     : isTargetedEstimate ? targetedCost
@@ -11915,6 +14780,16 @@ function renderItemCard(item, kind) {
   details.append(summary);
 
   const body = createElement("div", "requirement-body");
+  if (item.custom) {
+    body.append(createElement("p", "item-brief-rule",
+      `Vlastní položka scénáře: ${formatNumber(item.proposed)} ${item.unit} × ${formatCost(item.unitPrice)} = ${formatCost(item.cost)}. Nevychází ze zákona ani z metodiky.`));
+    const edit = createElement("button", "text-button", "Upravit položky scénáře");
+    edit.type = "button";
+    edit.addEventListener("click", openUserItemsDialog);
+    body.append(edit);
+    details.append(body);
+    return details;
+  }
   body.append(createElement("p", "item-brief-rule", getItemBriefRule(item, kind, rules)));
   const applicabilityConditions = renderApplicabilityConditions(item, kind);
   if (applicabilityConditions) body.append(applicabilityConditions);
@@ -11924,7 +14799,12 @@ function renderItemCard(item, kind) {
         ? "Doporučení interních metodik policie se na typ D nevztahuje; modelovaná potřeba zůstává uvedena a o zařazení do realizace rozhoduje uživatel."
         : "Mimo práh doporučení MMR pro zvolený typ území nebo počet obyvatel. Modelovaná potřeba zůstává uvedena; o zařazení do realizace rozhoduje uživatel."));
   }
-  const parkingLegalInputs = renderResidentParkingLegalInputs(item, kind);
+  const capacityBalance = renderCapacityBalance(item, kind, calc, projectEstimate);
+  if (capacityBalance) body.append(capacityBalance);
+  const accessChecks = renderAccessChecks(item, kind);
+  if (accessChecks) body.append(accessChecks);
+  const parkingLegalInputs = renderResidentParkingLegalInputs(item, kind)
+    || renderResidentParkingRecommendedInputs(item, kind);
   body.append(isInfrastructureEstimate
     ? renderInfrastructureResults(item, kind)
     : renderItemMetrics(item, kind, isDelta));
@@ -11936,12 +14816,14 @@ function renderItemCard(item, kind) {
       if (verification) healthEditor.querySelector(".health-check-editor")?.append(verification);
     }
   }
-  body.append(renderItemCalculation(item, kind));
-  const assumptions = isSocialServiceItem ? null : renderObjectAssumptionControls(item, kind);
-  if (assumptions) body.append(assumptions);
   if (isInfrastructureReserveItem(item)) {
     body.append(renderInfrastructureReserveControls(item));
   }
+  const parkingReserveControls = renderResidentParkingReserveControls(item);
+  if (parkingReserveControls) body.append(parkingReserveControls);
+  body.append(renderItemCalculation(item, kind));
+  const assumptions = isSocialServiceItem ? null : renderObjectAssumptionControls(item, kind);
+  if (assumptions) body.append(assumptions);
   const availabilitySection = renderCapacityEditor(item, kind);
   if (parkingLegalInputs) availabilitySection.append(parkingLegalInputs);
   if (isDelta || isSchoolRecommendation
@@ -11950,7 +14832,7 @@ function renderItemCard(item, kind) {
   }
   if (item.quantityBasis && !isResidentParkingItem(item) && !isMmrWasteYard(item)) {
     availabilitySection.append(createElement("p", "quantity-basis-note",
-      `Počet je převzat z „${MODEL_HEADERS.demand}“ (${formatNumber(item.demand)} ${text(getDemandUnit(item), "")}); hodnota N_navrh v modelu byla ${formatNumber(item.sourceModelQuantity)} a představovala počet zařízení/bodů, nikoli kapacitu uvedenou v jednotce položky.`));
+      `Počet je převzat z „${MODEL_HEADERS.demand}“ (${formatNumber(getCurrentModelDemand(item))} ${text(getDemandUnit(item), "")}); hodnota N_navrh v modelu byla ${formatNumber(item.sourceModelQuantity)} a představovala počet zařízení/bodů, nikoli kapacitu uvedenou v jednotce položky.`));
   }
   if (healthEditor) availabilitySection.append(healthEditor);
   if (item.socialAvailabilityStandard) {
@@ -11982,7 +14864,7 @@ function renderItemCard(item, kind) {
     `${item.category} / ${displayName} [${item.id}] · seznam: ${kind}`
   ));
   details.append(body);
-  return details;
+  return applyDemandWording(details);
 }
 
 function renderStandardComparison(item) {
@@ -12184,6 +15066,13 @@ function calculateSpatialEstimate(item) {
       distanceMeters = null;
     }
   }
+  if (distanceMeters === null && SETTLEMENT_PRESENCE_ITEM_IDS.has(item.id)
+    && territory === "D" && getAccessAreaCode() === "ZASTAVBA") {
+    return {
+      rule, mode: "settlement", count: getSettlementModel().settlements,
+      note: `Pro typ D metodika požaduje zařízení v každém sídle. Za samostatné sídlo se počítá zástavba vzdálená od ostatní víc než ${SETTLEMENT_GAP_M} m, kde žije aspoň ${SETTLEMENT_MINIMUM_RESIDENTS} obyvatel.`
+    };
+  }
   if (distanceMeters === null) {
     return {
       rule,
@@ -12198,38 +15087,9 @@ function calculateSpatialEstimate(item) {
       note: note || "Metodika nestanoví číselnou pěší vzdálenost použitelnou pro plošný odhad."
     };
   }
-  const areaCode = getSecondary("Plocha pro odhad dostupnosti") || "S_zastav";
-  const areaHa = numericOrNull(getPrimary(areaCode));
-  const shapeCode = getPrimary("KOD_TVAR");
-  const shape = GEOMETRY_EXTENTS[shapeCode];
-  const overlap = numericOrNull(getSecondary(COVERAGE_OVERLAP_INPUT.code));
-  const detour = numericOrNull(state.pedestrianDetourFactor);
-  if (areaHa === null || areaHa <= 0 || !shape || overlap === null || !detour || detour <= 0) {
-    return { rule, distanceMeters, note: "Doplňte platnou plochu, geometrický tvar a koeficient pěší sítě." };
-  }
-  const boundingArea = areaHa * 10000 * shape.areaFactor;
-  const longSide = Math.sqrt(boundingArea * shape.aspect);
-  const shortSide = Math.sqrt(boundingArea / shape.aspect);
-  const radius = distanceMeters / detour;
-  const spacing = Math.SQRT2 * radius * (1 - overlap);
-  const columns = Math.max(1, Math.ceil(longSide / spacing));
-  const rows = Math.max(1, Math.ceil(shortSide / spacing));
-  return {
-    rule,
-    count: columns * rows,
-    columns,
-    rows,
-    areaHa,
-    areaCode,
-    shapeCode,
-    distanceMeters,
-    overlap,
-    detour,
-    radius,
-    spacing,
-    longSide,
-    shortSide
-  };
+  const coverage = estimateCoverage(distanceMeters, item);
+  return coverage ? { rule, ...coverage }
+    : { rule, distanceMeters, note: "Doplňte zastavitelnou plochu a tvar území, nebo přeneste zástavbu z mapy." };
 }
 
 function renderSocialServiceAvailability(item) {
@@ -12369,6 +15229,9 @@ function renderSpatialAccessControls(item, kind) {
     if (estimate.mode === "population") {
       wrapper.append(createElement("p", "spatial-access-guidance",
         `Standard MMR: orientačně 1 zařízení na ${formatNumber(estimate.populationPerFacility)} obyvatel; skutečný počet ověřte podle sídel a spádů.`));
+    } else if (estimate.mode === "settlement") {
+      wrapper.append(createElement("p", "spatial-access-guidance",
+        "Standard MMR pro typ D: zařízení v každém obytném sídle."));
     } else if (Number.isFinite(estimate.distanceMeters)) {
       wrapper.append(createElement("p", "spatial-access-guidance",
         `Standard MMR: skutečná pěší vzdálenost nejvýše ${formatNumber(estimate.distanceMeters)} m.`));
@@ -12489,26 +15352,38 @@ function renderSpatialEstimate(item) {
   }
   const result = createElement("p", "spatial-estimate-result");
   const countUnit = estimate.mode === "population"
-    ? "zařízení" : czechCountUnit(estimate.count, "bod", "body", "bodů");
+    ? "zařízení" : czechCountUnit(estimate.count, "místo", "místa", "míst");
   result.append(createElement("strong", "", `${formatNumber(estimate.count)} ${countUnit}`));
-  if (estimate.mode !== "population") {
-    result.append(createElement("span", "", `Mřížka ${estimate.columns} × ${estimate.rows} bodů`));
+  if (estimate.basis) {
+    result.append(createElement("span", "", estimate.basis === "settlement"
+      ? estimate.existing ? `nejméně, z toho ${formatNumber(estimate.existing)} už stojí` : "nejméně, podle skutečné zástavby a cest"
+      : "nejméně, podle rozložení domů"));
   }
   section.append(result);
+  const addNote = (content) => section.append(createElement("p", "spatial-estimate-note", content));
   if (estimate.mode === "population") {
     section.append(createElement("code", "spatial-estimate-formula",
       `N = ceil(${formatNumber(estimate.population)} obyvatel ÷ ${formatNumber(estimate.populationPerFacility)} obyvatel/zařízení) = ${formatNumber(estimate.count)} zařízení`));
-    section.append(createElement("p", "spatial-estimate-note", estimate.note));
+    addNote(estimate.note);
+    addNote("Výsledek neodečítá existující zařízení ani ověřenou kapacitu; ověřte obecní či meziobecní službu. Doporučený standard není zákonná povinnost.");
+  } else if (estimate.mode === "settlement") {
+    addNote(estimate.note);
   } else {
-    const formula = createElement("code", "spatial-estimate-formula",
-      `R = ${formatNumber(estimate.distanceMeters)} / ${formatNumber(estimate.detour)} = ${formatNumber(estimate.radius)} m; d = √2 × R × (1 − ${formatNumber(estimate.overlap * 100)} %) = ${formatNumber(estimate.spacing)} m; N = ceil(L/d) × ceil(W/d)`);
-    section.append(formula);
-    section.append(createElement("p", "spatial-estimate-note",
-      `Vychází z plochy ${formatNumber(estimate.areaHa)} ha (${estimate.areaCode}), tvaru ${displayShapeName(estimate.shapeCode)} a dosahu ${formatNumber(estimate.distanceMeters)} m po pěší síti. Kružnice jsou převedeny na vzdušný poloměr koeficientem uliční sítě ${formatNumber(estimate.detour)}; překrytí ${formatNumber(estimate.overlap * 100)} % zkracuje rozteč mřížky, nejde o doslovný podíl překryté plochy kruhů.`));
+    const { today, planned, distanceMeters, overlap } = estimate;
+    const count = (value) => formatNumber(value);
+    const reachText = `do ${count(distanceMeters)} m${overlap ? ` (kvůli zadanému překrytí ${count(overlap * 100)} % se počítá s ${count(Math.round(distanceMeters * (1 - overlap)))} m)` : ""}`;
+    if (today) {
+      section.append(renderCoverageMap(today, getExistingPlaces(item)));
+      addNote(`Dnešní zástavba: docházka se měří po cestách z mapy a každý obytný dům musí mít zařízení ${reachText}. ${today.existing
+        ? `Stávající zařízení (${count(today.existing)}) obsluhují ${count(Math.round(today.served / today.objects * 100))} % domů. Pro zbytek stačí přidat ${count(today.missing)}.`
+        : `Stačí na to ${count(today.missing)} ${czechCountUnit(today.missing, "místo", "místa", "míst")}.`} Přesnost je ${count(state.settlement.cell)} m.`);
+    }
+    if (planned) {
+      if (!today) section.append(renderCoverageMap(planned));
+      addNote(`${today ? "Nové bydlení" : "Výpočet"}: domy se rozloží rovnoměrně po ${count(today ? numericOrNull(getPrimary("S_zastav")) : estimate.areaHa)} ha (${displayShapeName(getPrimary("KOD_TVAR")).toLowerCase()}). Chůze po ulicích je ${count(estimate.detour)}× delší než vzdušná čára. Aby měl každý dům zařízení ${reachText}, je potřeba nejméně ${count(planned.missing)} ${czechCountUnit(planned.missing, "místo", "místa", "míst")}.`);
+    }
+    addNote("Výpočet neověřuje pozemky, bariéry ani kapacitu zařízení. Doporučený standard není zákonná povinnost.");
   }
-  section.append(createElement("p", "spatial-estimate-note", estimate.mode === "population"
-    ? "Výsledek neodečítá existující zařízení ani ověřenou kapacitu; ověřte obecní či meziobecní službu. Doporučený standard není zákonná povinnost."
-    : "Konzervativní odhad pokrytí obalového obdélníku zvoleného tvaru při rovnoměrném rozmístění. Neumisťuje body do skutečné uliční sítě ani neověřuje bariéry, vstupy, existující zařízení či kapacitu; polohy musí potvrdit GIS. Doporučený standard není zákonná povinnost."));
   const spatialFloorIsApplied = hasSpatialPointFloor(item)
     && getSpatialCapacityPerPoint(item) !== null;
   if (!spatialFloorIsApplied
@@ -12549,10 +15424,10 @@ function useSpatialEstimate(event) {
   quantityInput.value = String(estimateQuantity);
   const outputUnit = CAPACITY_QUANTITY_IDS.has(item.id) ? getDemandUnit(item) : item.unit;
   const estimateCountUnit = estimate.mode === "population"
-    ? "zařízení" : czechCountUnit(pointCount, "bod", "body", "bodů");
+    ? "zařízení" : czechCountUnit(pointCount, "místo", "místa", "míst");
   const estimateBasis = estimate.mode === "population"
     ? `${formatNumber(estimate.population)} obyvatel při limitu ${formatNumber(estimate.populationPerFacility)} obyvatel/zařízení`
-    : `mřížka ${estimate.columns} × ${estimate.rows}, dosah ${estimate.distanceMeters} m, překrytí ${formatNumber(estimate.overlap * 100)} %`;
+    : estimate.mode === "settlement" ? "jedno zařízení v každém sídle" : describeCoverage(estimate);
   note.value = `Plošný odhad (${estimate.rule?.[RULE_HEADERS.id] || "bez metodického pravidla"}): ${pointCount} ${estimateCountUnit}; návrhové množství ${formatNumber(estimateQuantity)} ${text(outputUnit, "zařízení/bodů")} podle kapacity základního modelu; ${estimateBasis}. Nutné potvrdit GIS.`;
   updateCapacityEdit({ target: quantityInput });
   updateCapacityEdit({ target: note });
@@ -12616,7 +15491,7 @@ function renderMmrSchoolAccessControls(item, kind) {
 
 function renderCapacityEditor(item, kind) {
   const disclosure = createElement("details", "item-section capacity-section");
-  addDisclosureSummary(disclosure, "Ověřený stav v okolí a uživatelský návrh");
+  addDisclosureSummary(disclosure, "Zjištěný stav v okolí a uživatelský návrh");
   disclosure.append(renderAvailabilitySearch(item));
 
   const editor = createElement("section", "capacity-editor");
@@ -12630,17 +15505,21 @@ function renderCapacityEditor(item, kind) {
   const capacityUnit = getCapacityUnit(item);
   const schoolRecommendation = MMR_SCHOOL_RECOMMENDED_ITEM_IDS.has(item.id)
     && kind === "recommended";
-  if (!schoolRecommendation) {
+  const poolKey = getCapacityPoolKey(item);
+  {
     const capLabel = capacityUnit
-      ? `Celková ověřená kapacita v okolí (${capacityUnit})`
-      : "Celková ověřená kapacita v okolí";
-    const capWrap = createTextInput(capLabel, capacity.quantity, { id: item.key, field: "quantity", kind: "number" }, "Prázdné = neověřeno");
+      ? `Celková zjištěná kapacita v okolí (${capacityUnit})`
+      : "Celková zjištěná kapacita v okolí";
+    const capWrap = createTextInput(capLabel, capacity.quantity, { id: poolKey, field: "quantity", kind: "number" }, "Prázdné = neověřeno");
     const capInput = capWrap.querySelector("input");
     capInput.type = "number";
     capInput.min = "0";
     capInput.step = "any";
     capInput.setAttribute("aria-label", `${capLabel} pro ${displayItemName(item)}`);
     controls.append(capWrap);
+    if (item.id === "VYB_06B") {
+      controls.append(createProjectParameter("BEDS_PER_FLAT", `${item.id}-${kind}`));
+    }
   }
   const guidance = createElement("p", "capacity-search-guide", capacitySearchGuide(item));
   editor.append(guidance);
@@ -12661,13 +15540,14 @@ function renderCapacityEditor(item, kind) {
   }
   const schoolAccessControls = schoolRecommendation ? null : renderMmrSchoolAccessControls(item, kind);
   if (schoolAccessControls) editor.append(schoolAccessControls);
-  if (!schoolRecommendation) {
-    controls.append(createTextInput("Zdroj / ověření (nepovinné)", capacity.source, { id: item.key, field: "source" }, "Např. GIS, plán nebo správce"));
-    controls.append(createTextInput("Datum (doplní se automaticky)", capacity.date, { id: item.key, field: "date" }, "Vyplní se při zadání kapacity"));
-    controls.append(createTextInput("Poznámka k ověření", capacity.note, { id: item.key, field: "note" }, "Rozsah, kapacita a omezení"));
-  } else {
+  {
+    controls.append(createTextInput("Zdroj / ověření (nepovinné)", capacity.source, { id: poolKey, field: "source" }, "Např. GIS, plán nebo správce"));
+    controls.append(createTextInput("Datum (doplní se automaticky)", capacity.date, { id: poolKey, field: "date" }, "Vyplní se při zadání kapacity"));
+    controls.append(createTextInput("Poznámka k ověření", capacity.note, { id: poolKey, field: "note" }, "Rozsah, kapacita a omezení"));
+  }
+  if (schoolRecommendation) {
     editor.append(createElement("p", "capacity-search-guide",
-      "Počet míst a plošné pokrytí se navrhuje automaticky z přírůstku obyvatel a prahů MMR. Potvrďte zde, zda skutečná kapacita a dostupnost v okolí tuto potřebu pokrývá."));
+      "Počet míst a plošné pokrytí se navrhuje automaticky z přírůstku obyvatel a prahů MMR. Zjištěná kapacita je společná se zákonnou kartou a odečte se nejvýše do nastaveného limitu. Tlačítkem výše lze potvrdit, že okolí potřebu pokrývá celou."));
   }
   const parkingDemand = renderParkingDemand(item);
   if (parkingDemand) editor.append(parkingDemand);
@@ -12732,6 +15612,9 @@ function renderResidentParkingLegalInputs(item, kind) {
   factorInput.min = "0";
   factorInput.step = "any";
   fields.append(factor);
+  fields.append(
+    createProjectParameter(`PARKING_APARTMENT_SHARE_${getResidentParkingTerritoryType()}`, "parking-legal"),
+    createProjectParameter("PARKING_1B_QUALIFIED", "parking-legal"));
   section.append(fields);
   if (legal.floorArea === null) {
     section.append(createElement("p", "result-note result-warning",
@@ -12740,10 +15623,21 @@ function renderResidentParkingLegalInputs(item, kind) {
   return section;
 }
 
+function renderResidentParkingRecommendedInputs(item, kind) {
+  if (!isResidentParkingBaseItem(item) || kind !== "recommended") return null;
+  const section = createElement("section", "parking-legal-inputs");
+  section.append(createElement("h4", "", "Vstupy doporučeného výpočtu"));
+  const fields = createElement("div", "parking-legal-fields");
+  fields.append(...["PARKING_APARTMENT_RATE", "PARKING_FAMILY_HOME_RATE"]
+    .map((code) => createProjectParameter(code, "parking-recommended")));
+  section.append(fields);
+  return section;
+}
+
 function renderResidentParkingReserveControls(item) {
   if (item.id !== RESIDENT_PARKING_RESERVE_ID) return null;
-  const disclosure = createElement("details", "project-estimate-controls parking-reserve-controls");
-  addDisclosureSummary(disclosure, "Upravit výpočet");
+  const disclosure = createElement("section", "project-estimate-controls parking-reserve-controls");
+  disclosure.append(createElement("h4", "project-estimate-control-heading", "Předpoklad rezervy"));
   disclosure.append(createElement("p", "project-estimate-input-note",
     "Zadejte procento navíc z právě zvolené zákonné nebo doporučené varianty. Rezerva se přičítá jako samostatná položka."));
   const fields = createElement("div", "secondary-fields project-estimate-inputs");
@@ -12795,7 +15689,7 @@ function renderAvailabilitySearch(item) {
   searchRow.append(createElement("p", "item-results-note availability-search-note",
     "Odkaz otevře webové vyhledávání podle názvu vybavenosti a lokality. Výsledky nejsou samy o sobě ověřením kapacity; zaznamenejte konkrétní zařízení a ověřený zdroj."));
   section.append(searchRow);
-  const inventoryImport = state.inventoryImports[item.id];
+  const inventoryImport = getInventoryImport(item);
   if (inventoryImport) {
     const foundCount = numericOrNull(inventoryImport.foundCount);
     const importedCapacity = numericOrNull(inventoryImport.appliedCapacity);
@@ -12807,7 +15701,7 @@ function renderAvailabilitySearch(item) {
           ? `${formatNumber(foundCount)} ${czechCountUnit(foundCount, "lékárnu", "lékárny", "lékáren")}`
           : SCHOOL_CAPACITY_ITEM_IDS.has(item.id)
             ? `počet nalezených škol: ${formatNumber(foundCount)}`
-            : `${formatNumber(foundCount)} zařízení`;
+            : formatFoundCount(item, foundCount);
         analysisNote.textContent = `Automatizovaná analýza zaznamenala ${foundDescription}; kapacita nebyla přenesena: ${inventoryImport.notAppliedReason} Žádná hodnota se proto neodečítá.`;
       } else {
         analysisNote.textContent = `Automatizovaná analýza kapacity neproběhla: ${inventoryImport.notAppliedReason} Žádná hodnota se proto nepřenáší ani neodečítá.`;
@@ -12815,10 +15709,7 @@ function renderAvailabilitySearch(item) {
     } else {
       const details = [];
       if (foundCount !== null) {
-        const foundUnit = item.id === "VYB_16"
-          ? czechCountUnit(foundCount, "lékárna", "lékárny", "lékáren")
-          : "zařízení";
-        details.push(`počet nalezených: ${formatNumber(foundCount)} ${foundUnit}`);
+        details.push(`nalezeno: ${formatFoundCount(item, foundCount)}`);
       }
       if (importedCapacity !== null) {
         const capacityUnit = item.id === "VYB_16"
@@ -12858,6 +15749,12 @@ function renderCapacitySatisfactionButton(itemKey, satisfied) {
   return button;
 }
 
+function getTargetedPlanCost(estimate) {
+  return numericOrNull(estimate.metrics.find((metric) =>
+    metric.label.toLocaleLowerCase("cs").includes("investic"))?.value
+    ?? estimate.facilityPlan?.cost);
+}
+
 function updateCapacityResultText(target, item, calc, kind) {
   target.replaceChildren();
   const line = createElement("div", "result-line");
@@ -12866,80 +15763,35 @@ function updateCapacityResultText(target, item, calc, kind) {
   const isDelta = kind === "recommended" && !isCompleteStandardMode()
     && hasStandardComparison(item) && !isSchoolRecommendation;
   const comparison = isDelta ? getStandardComparison(item) : null;
-  if (projectEstimate?.type === "targeted" && isHealthcareDemandItem(item)) {
-    const metricValue = (prefix) => projectEstimate.metrics.find((metric) =>
-      metric.label.startsWith(prefix))?.value;
-    const isSpecialistGroup = AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id);
-    const demandLabel = item.id === "VYB_09A_4"
-      ? "Poptávka po gynekologii po odečtu ověřené kapacity"
-      : "Poptávka nepokrytá ověřenou kapacitou";
-    const requiredFte = metricValue("Požadovaná modelová potřeba")
-      ?? metricValue("Indikativní počet lékařských úvazků");
-    const clinics = metricValue("Modelový počet ordinací")
-      ?? metricValue("Modelový počet odborných ambulancí")
-      ?? metricValue("Modelový počet ambulancí")
-      ?? metricValue("Modelový počet specialistických ambulancí");
-    const doctorUnit = isSpecialistGroup ? "ambulancí" : "lékařských úvazků";
-    if (isSpecialistGroup) {
-      line.append(createElement("span", "", "MMR/TB050MMR01 nestanovuje kvótu specialistických ambulancí."));
-      line.append(createElement("strong", "", clinics === null || clinics === undefined
-        ? "Počet ambulancí ověřit podle místní nabídky a dostupnosti."
-        : `Pracovní proxy: ${formatNumber(clinics)} specialistických ambulancí.`));
-    } else {
-    line.append(createElement("span", "", `Modelová potřeba: ${formatValue(requiredFte, doctorUnit)}`));
-    line.append(createElement("span", "", `Ověřená volná kapacita: ${formatValue(metricValue("Ověřená volná kapacita v okolí") ?? metricValue("Ověřená volná kapacita"), doctorUnit)}`));
-    line.append(createElement("strong", "", `Zbývající modelová potřeba: ${formatValue(metricValue(demandLabel), doctorUnit)}`));
-    line.append(createElement("strong", "", `${formatNumber(clinics)} ${isSpecialistGroup
-      ? czechCountUnit(clinics, "ambulance", "ambulance", "ambulancí")
-      : czechCountUnit(clinics, "ordinace", "ordinace", "ordinací")}`));
-    }
-  } else if (projectEstimate?.type === "supermarket") {
-    line.append(createElement("strong", "", projectEstimate.quantity === null
-      ? "Počet modelových prodejen nelze vypočítat."
-      : `Modelová potřeba: ${formatNumber(projectEstimate.quantity)} ${czechCountUnit(
-        projectEstimate.quantity, "prodejna", "prodejny", "prodejen")}`));
-  } else if (item.id === "VYB_13A") {
-    line.append(createElement("strong", "", calc.required === null
-      ? "Počet maloobchodních prodejen nelze vypočítat."
-      : `Modelový počet: ${formatNumber(calc.required)} ${czechCountUnit(
-        calc.required, "prodejna", "prodejny", "prodejen")}`));
-  } else if (isSchoolRecommendation) {
-    line.append(createElement("strong", "", `Doporučená kapacita: ${getMmrSchoolSummaryText(item)}`));
-  } else if (isDelta) {
-    if (comparison.delta === null) {
-      line.append(createElement("strong", "", "Doporučené navýšení nebylo zadáno."));
-    } else {
-      line.append(createElement("span", "", `Doporučený přírůstek: ${formatStandardComparisonAmount(item, comparison.uplift)}`));
-      line.append(createElement("span", "", `Kapacita okolí započtená do limitu: ${formatStandardComparisonAmount(item, comparison.appliedCapacity)}`));
-      line.append(createElement("strong", "", `Zbývá pokrýt: ${formatStandardComparisonAmount(item, comparison.delta)}`));
-    }
-  } else if (item.id === RESIDENT_PARKING_ID && kind === "legal") {
-    line.append(createElement("span", "", calc.required === null
-      ? "Zákonné minimum: chybí podlahová plocha podle právní definice."
-      : `Zákonné minimum: ${formatValue(calc.required, item.unit)}`));
-    if (calc.required !== null) {
-      line.append(createElement("span", "", `Ověřená kapacita v okolí: ${formatValue(calc.availableCapacity, item.unit)}`));
-      line.append(createElement("strong", "", `Zbývá pokrýt: ${formatValue(calc.remaining, item.unit)}`));
-    }
-  } else if (calc.usesDemandBasedCapacity) {
-    const resultUnit = getCapacityResultUnit(item);
-    line.append(createElement("span", "", `Kapacitní potřeba: ${formatValue(calc.capacityDemand, resultUnit)}`));
-    line.append(createElement("span", "", `Ověřená kapacita v okolí: ${formatValue(calc.availableCapacity, resultUnit)}`));
-    line.append(createElement("span", "", `Započteno do výpočtu: ${formatValue(calc.verifiedCapacity, resultUnit)}`));
-    line.append(createElement("strong", "", `Zbývá pokrýt: ${formatValue(calc.remainingCapacity, resultUnit)}`));
+  const balance = getRequirementBalance(item, kind, calc, projectEstimate);
+  if (!balance) {
+    line.append(createElement("strong", "", comparison && comparison.delta === null
+      ? "Doporučené navýšení nebylo zadáno."
+      : calc.required === null || calc.required === undefined
+        ? "Potřebu nelze vypočítat."
+        : `Potřeba: ${formatValue(calc.required, item.unit)}`));
   } else {
-    line.append(createElement("span", "", `Návrh: ${formatValue(calc.required, item.unit)}`));
-    line.append(createElement("span", "", `Ověřená kapacita v okolí: ${formatValue(calc.availableCapacity, item.unit)}`));
-    line.append(createElement("span", "", `Započteno do výpočtu: ${formatValue(calc.verifiedCapacity, item.unit)}`));
-    line.append(createElement("strong", "", `Zbývá: ${formatValue(calc.remaining, item.unit)}`));
+    line.append(createElement("span", "", `Potřeba: ${balance.need === null
+      ? "nelze vypočítat" : formatBalanceValue(balance.need, balance.unit)}`));
+    line.append(createElement("span", "", `Zjištěno v území: ${formatBalanceValue(balance.found, balance.unit)}`));
+    line.append(createElement("span", "", `${projectEstimate?.doctors ? "Započteno nad průměrem"
+      : `Započteno (limit ${formatNumber(balance.limit * 100)} %)`}: ${formatBalanceValue(balance.applied, balance.unit)}`));
+    line.append(createElement("strong", "", `Zbývá: ${balance.remaining === null
+      ? "nelze vypočítat" : formatBalanceValue(balance.remaining, balance.unit)}`));
+    if (projectEstimate?.type === "targeted" && isHealthcareDemandItem(item)
+      && !AMBULATORY_SPECIALIST_ITEM_IDS.has(item.id)) {
+      line.append(createElement("strong", "", `K zajištění: ${getTargetedPlanSummaryText(item, projectEstimate)}`));
+    }
   }
-  const displayedCost = projectEstimate?.cost ?? getDisplayedCost(item, calc, kind);
+  const displayedCost = projectEstimate?.type === "targeted"
+    ? getTargetedPlanCost(projectEstimate)
+    : projectEstimate?.cost ?? getDisplayedCost(item, calc, kind);
   line.append(createElement("strong", "result-investment", formatCost(displayedCost)));
   target.append(line);
   if (item.id === RESIDENT_PARKING_ID && kind === "legal" && calc.required === null) {
     target.append(createElement("p", "result-note",
       "Doplňte počet bytových jednotek, celkovou HPP, nebo ruční přepis podlahové plochy dle právní definice."));
-  } else if (!isDelta && !isSchoolRecommendation && calc.required === null) {
+  } else if (!balance && !isDelta && !isSchoolRecommendation && calc.required === null) {
     target.append(createElement("p", "result-note", "Excel pro tuto položku nemá číselný výsledný návrh; cenu proto nelze bezpečně přepočítat."));
   } else if (item.id === "VYB_16" && displayedCost === null) {
     target.append(createElement("p", "result-note",
@@ -12948,15 +15800,15 @@ function updateCapacityResultText(target, item, calc, kind) {
     target.append(createElement("p", "result-note", "V Excelu není číselná celková cena a množství, ze kterých by šla odvodit jednotková cena."));
   } else if (calc.hasOverride) {
     target.append(createElement("p", "result-note", "Uživatelský návrh je aktivní. Jde o váš projektový přepis, nikoli změnu právního nebo metodického zdroje."));
-  } else if (calc.isCapacityVerified) {
-    target.append(createElement("p", "result-note", "Ověřená kapacita se odečetla od potřeby ve stejné jednotce. Přepočet ceny je poměrný scénář podle součtu v Excelu, nikoli nová kalkulace RTS."));
+  } else if (balance?.applied > 0) {
+    target.append(createElement("p", "result-note", "Zjištěná kapacita se odečetla od potřeby ve stejné jednotce. Přepočet ceny je poměrný scénář podle součtu v Excelu, nikoli nová kalkulace RTS."));
     if (!getCapacityEdit(item).source?.trim()) {
       target.append(createElement("p", "result-note result-warning", "Kapacita je započtena jako uživatelský údaj, ale není doložena zdrojem."));
     }
   }
-  if (calc.isCapacityVerified || isDelta && comparison?.delta !== null) {
+  if (balance) {
     target.append(createElement("p", "result-note",
-      `Započtení je omezeno nejvýše na ${formatNumber(getReserveLimit() * 100)} % zadané kapacity okolí a nepřekročí potřebu; u doporučeného standardu nesníží zákonné minimum.`));
+      `Započtení je omezeno nejvýše na ${formatNumber(balance.limit * 100)} % zadané kapacity okolí a nepřekročí potřebu; u doporučeného standardu nesníží zákonné minimum.`));
   }
 }
 
@@ -13259,8 +16111,7 @@ function getBrnoUseHpp(kind, use) {
     && !isInfrastructureItem(item) && !REALIZATION_NON_BUILDING_IDS.has(item.id)
     && !REALIZATION_OUTDOOR_IDS.has(item.id));
   if (candidates.some((item) => item.id === "VYB_20")) {
-    candidates = candidates.filter((item) =>
-      !POLYCLINIC_COMPONENT_ITEM_IDS.has(item.id));
+    candidates = candidates.filter((item) => !isPolyclinicComponent(item));
   }
   const facilities = [];
   const unestimated = [];
@@ -13641,7 +16492,7 @@ function appendBrnoCostCalculation(parent, item) {
       : item.type === "bikes"
         ? "Cena čeká na vypočtený počet míst pro jízdní kola."
         : "Zadejte počet venkovních stání, nebo nejprve dokončete automobilový propočet.";
-    parent.append(createElement("p", "calculation-equation",
+    parent.append(createElement("p", "calculation-equation calculation-line",
       estimate?.incomplete || missingInputs));
     return;
   }
@@ -13721,7 +16572,7 @@ function createBrnoCostControls(item) {
   const details = createElement("details", "item-section bsp-cost-details");
   addDisclosureSummary(details, "Orientační výměry a cena — upravitelné předpoklady");
   const section = createElement("section", "calculation-numeric project-estimate-calculation");
-  section.append(createElement("span", "calculation-kicker", "NÁVRHOVÝ ODHAD INVESTICE"));
+  section.append(createElement("span", "calculation-kicker", "Návrhový odhad investice"));
   const controls = createElement("details", "project-estimate-controls");
   addDisclosureSummary(controls, "Upravit předpoklady tohoto propočtu");
   const fields = createElement("div", "bsp-project-fields project-estimate-inputs");
@@ -13847,7 +16698,7 @@ function renderBrnoRequirementResult(card, item) {
   }
   if (item.type === "cars") {
     summary.textContent = `${formatValue(estimate.minimum, "stání")} minimum${estimate.proposedQuantity !== estimate.minimum
-      ? ` · návrh ${formatValue(estimate.proposedQuantity, "stání")}` : ""} · ${formatCost(estimate.cost?.cost)}`;
+      ? ` · návrh ${formatValue(estimate.proposedQuantity, "stání")}` : ""}${hidesCosts() ? "" : ` · ${formatCost(estimate.cost?.cost)}`}`;
     addLine("Minimální počet stání", formatValue(estimate.minimum, "stání"));
     addLine("Základ bydlení před zónovým minimem",
       `${formatNumber(estimate.housingBase, 2)} = ${formatNumber(estimate.housingBoundBase, 2)} vázaná + ${formatNumber(estimate.housingVisitorBase, 2)} návštěvnická (90/10; nejvýše 2 stání/byt)`);
@@ -13881,7 +16732,7 @@ function renderBrnoRequirementResult(card, item) {
     addHppBreakdown();
   } else if (item.type === "bikes") {
     summary.textContent = `${formatValue(estimate.total, "míst")} celkem${estimate.proposedQuantity !== estimate.total
-      ? ` · návrh ${formatValue(estimate.proposedQuantity, "míst")}` : ""} · ${formatCost(estimate.cost?.cost)}`;
+      ? ` · návrh ${formatValue(estimate.proposedQuantity, "míst")}` : ""}${hidesCosts() ? "" : ` · ${formatCost(estimate.cost?.cost)}`}`;
     addLine("Vázaná místa", formatValue(estimate.bound, "míst"));
     addLine("Návštěvnická místa", formatValue(estimate.visitor, "míst"));
     if (estimate.dwellingMinimum !== null) {
@@ -13894,7 +16745,7 @@ function renderBrnoRequirementResult(card, item) {
     }
     addHppBreakdown();
   } else if (item.type === "trees") {
-    summary.textContent = `${formatValue(estimate.spaces, "stromových prostorů")} · ${formatCost(estimate.cost?.cost)}`;
+    summary.textContent = `${formatValue(estimate.spaces, "stromových prostorů")}${hidesCosts() ? "" : ` · ${formatCost(estimate.cost?.cost)}`}`;
     addLine("Venkovní parkovací stání", formatValue(estimate.stalls, "stání"));
     addLine("Prostory pro růst stromů",
       `${formatNumber(estimate.stalls)} ÷ 8${estimate.manuallyEntered ? " (ručně zadaná venkovní stání)" : " (převzato z výpočtu automobilových stání)"}, zaokrouhleno nahoru = ${formatValue(estimate.spaces, "prostorů")}`);
@@ -13913,7 +16764,7 @@ function renderBrnoRequirementResult(card, item) {
 function createBrnoZoneControl() {
   const section = createElement("section",
     "calculation-numeric project-estimate-calculation bsp-zone-control");
-  section.append(createElement("span", "calculation-kicker", "DŮLEŽITÝ VÝPOČTOVÝ VSTUP"));
+  section.append(createElement("span", "calculation-kicker", "Důležitý vstup výpočtu"));
   const field = createElement("div", "project-field");
   field.dataset.estimateColor = "area";
   const label = createElement("label", "project-field-label",
@@ -13984,7 +16835,7 @@ function createBrnoRequirementCard(item) {
   const inputSection = createElement("section",
     "calculation-numeric project-estimate-calculation bsp-input-calculation");
   inputSection.append(createElement("span", "calculation-kicker",
-    "NÁVRHOVÝ VÝPOČET KAPACITY"));
+    "Návrhový výpočet kapacity"));
   const inputs = createElement("details", "project-estimate-controls");
   addDisclosureSummary(inputs, "Upravit předpoklady tohoto propočtu");
   const fields = createElement("div", "bsp-project-fields project-estimate-inputs");
@@ -14154,7 +17005,835 @@ function updateBrnoRequirementInputs(event) {
   updateScenarioStatus();
 }
 
+// ---- Metodika ÚÚR: kategorie centra, katalog z kapitoly 5 a kontrola okolí. ----
+function isUurByCapacity() {
+  return state.secondaryValues[UUR_RIGOR_CODE] !== "list";
+}
+
+function isUurWholeCity() {
+  return state.secondaryValues[UUR_TERRITORY_CODE] === "city";
+}
+
+/** Úrovně, které se sledují: projekt, městská část nebo obec a nejbližší vyšší centrum Brno. */
+function getUurContext() {
+  const settlement = getProjectSettlement();
+  const unit = settlement?.isPart && isUurWholeCity() ? UUR_SETTLEMENTS.brno : settlement;
+  if (!unit) return null;
+  const { TIERS, categoryByPopulation } = window.UurSettlement;
+  const { brno } = UUR_SETTLEMENTS;
+  const tierOf = (category) => TIERS[category?.[0]] || 0;
+  const people = numericOrNull(getPrimary("O_celk")) ?? 0;
+  const projectCategory = categoryByPopulation(people);
+  const category = getSettlementCategory(unit);
+  const projectTier = tierOf(projectCategory);
+  const unitTier = Math.max(projectTier, tierOf(category));
+  const levels = [{ key: "project", title: "Projekt", category: projectCategory, people, place: unit,
+    checks: UUR_SETTLEMENTS.checkUnit(unit, 0, projectTier) }];
+  if (unit !== brno) {
+    levels.push({ key: "unit", title: unit.name, category, people: unit.people, place: unit,
+      checks: UUR_SETTLEMENTS.checkUnit(unit, projectTier, unitTier) });
+  }
+  // Brno není úkolem projektu v jiné obci, dokládá se jen dostupnost vyšší vybavenosti.
+  levels.push({ key: "city", title: unit.isPart || unit === brno ? "Město Brno" : "Vyšší centrum Brno",
+    category: brno.category, people: brno.people, place: brno, access: UUR_SETTLEMENTS.cityAccess(unit),
+    isInformative: !unit.isPart && unit !== brno,
+    checks: UUR_SETTLEMENTS.checkUnit(brno, unit === brno ? projectTier : unitTier, TIERS.A) });
+  return { unit, category, projectCategory, levels };
+}
+
+function getUurEntryItems(entry) {
+  return state.items.filter((item) => entry.items?.includes(item.id) && !isHiddenDuplicate(item)
+    && (item.id !== "VYB_19" || isHealthcareItem(item)));
+}
+
+function getUurItemKind(item) {
+  return ["recommended", "legal", "review"].find((kind) => getRequirementItems([item], kind).length) || null;
+}
+
+/** Potřeba projektu podle téže položky v ostatních seznamech; null, když nic nepotřebuje. */
+function getUurBaseEntry(item) {
+  for (const kind of ["recommended", "legal", "review"]) {
+    if (!getRequirementItems([item], kind).length) continue;
+    const entry = getOverviewEntry(item, kind);
+    if (entry) return entry;
+  }
+  return null;
+}
+
+/**
+ * Kapacita celého sídla proti všem, které obsluhuje. Vyšší vybavenost slouží i spádu
+ * (kapitola 5 metodiky), základní jen vlastnímu sídlu. Projekt využije, co zbude.
+ */
+function getUurAreaCapacity(item, kind, check, level) {
+  const projectBalance = getRequirementBalance(item, kind);
+  const projectNeed = projectBalance?.need;
+  if (!(projectNeed > 0)) return null;
+  const { catchment, added, people } = getUurServedPeople(check, level);
+  // Registr uvádí lůžka, potřeba domovů pro seniory je v bytech.
+  const isInFlats = item.id === "VYB_06B";
+  const capacity = isInFlats ? Math.round(check.capacity / getBedsPerFlat()) : check.capacity;
+  const need = Math.max(projectNeed, withPopulation(people, () => getRequirementBalance(item, kind)?.need) ?? 0);
+  const spare = capacity - (need - projectNeed);
+  const applied = Math.max(0, Math.min(projectNeed, spare));
+  return { people, catchment, added, need, capacity, projectNeed, applied,
+    beds: isInFlats ? check.capacity : null, remaining: projectNeed - applied, unit: projectBalance.unit };
+}
+
+/** Všichni, komu zařízení slouží: sídlo, jeho spád a nový projekt. */
+function getUurServedPeople(check, level, hasCatchment = check.entry.tier > 1 || check.entry.servesCatchment) {
+  const { place } = level;
+  const catchment = hasCatchment ? UUR_SETTLEMENTS.catchment(place, place === UUR_SETTLEMENTS.brno
+    ? place.category : getSettlementCategory(place)).people : 0;
+  const added = isAnalysisMode() ? 0 : numericOrNull(getPrimary("O_celk")) ?? 0;
+  return { catchment, added, people: place.people + catchment + added };
+}
+
+/**
+ * Přísnější posouzení: potřeba podle norem ÚÚR, u provozoven podle průměru okolí.
+ * Null, když se posuzuje jen seznam nebo pro zařízení není pravidlo.
+ */
+function getUurMeasure(check, level, count = check.count || 0, isInArea = false) {
+  const { NEEDS, measureNeed } = window.UurSettlement;
+  const { entry } = check;
+  const rule = NEEDS[entry.key];
+  if (!isUurByCapacity() || !rule || level.isInformative) return null;
+  const project = numericOrNull(getPrimary("O_celk")) ?? 0;
+  const served = isInArea ? { catchment: 0, added: 0, people: project }
+    : getUurServedPeople(check, level, entry.tier > 1 && rule.basis !== "average");
+  const average = rule.basis === "average" ? UUR_SETTLEMENTS.average(entry) : null;
+  const area = measureNeed(entry, { served: served.people, project, count, average });
+  if (!area) return null;
+  const rate = rule.rts ? getUurRate(rule) : 0;
+  const measured = { ...served, ...area, average, count, rate };
+  return { ...measured, cost: getUurAreaCost(measured, area.remaining) };
+}
+
+/** Cena zadaného množství zařízení, které měří metodika ÚÚR. */
+function getUurAreaCost({ rule, rate }, amount) {
+  return Math.round(amount * ((rule.floor || 0) * (rule.factor || 0) * rate
+    + (rule.ground ? (rule.groundArea || 1) * rule.ground : 0)) * 1.08);
+}
+
+function getUurRate(rule) {
+  return RTS_801_CONSTRUCTION_RATES[rule.rts]["1"];
+}
+
+/** Zařízení a provozovny se dělí mezi všechny obyvatele, lůžka a metry ne. */
+function isUurShareUnit(unit) {
+  return Array.isArray(unit) && ["zařízení", "provozovna"].includes(unit[0]);
+}
+
+/** Množství v jednotce požadavku; díl zařízení menší než jedna se píše desetinně. */
+function formatUurAmount(value, unit) {
+  const isShare = isUurShareUnit(unit);
+  if (!isShare) value = Math.max(0, Math.ceil(value - 1e-9));
+  if (!Array.isArray(unit)) return formatBalanceValue(value, unit);
+  const digits = Number.isInteger(value) ? 0 : value < .1 ? 3 : value < 10 ? 2 : 0;
+  const shown = Number(value.toFixed(digits));
+  return `${formatNumber(shown, digits)} ${Number.isInteger(shown) ? czechCountUnit(shown, ...unit) : unit[1]}`;
+}
+
+/** Co z požadavku připadá na projekt; u podílu na zařízení je srozumitelnější plocha. */
+function formatUurShare(area) {
+  return isUurShareUnit(area.unit) && area.floor > 0
+    ? `díl ${formatNumber(Math.ceil(area.floor))} m²` : formatUurAmount(area.remaining, area.unit);
+}
+
+/**
+ * Komerční vybavení je splněné, až když ho najde analýza území v mapě. Základní
+ * a nižší vybavenost se pak hledá v řešeném území, vyšší na celém území sídla.
+ */
+function evaluateUurCommercial(check, level) {
+  const { entry } = check;
+  const counts = state.commercial?.counts;
+  const isWaiting = !counts && !level.isInformative;
+  const isInArea = Boolean(counts) && level.key === "project" && entry.tier <= 2;
+  const count = isWaiting ? null : isInArea ? counts[entry.commercial] ?? 0 : check.count;
+  const area = getUurMeasure(check, level, count || 0, isInArea);
+  const isDone = !isWaiting && count >= (entry.minimum || 1) && !(area?.remaining > 1e-9);
+  return { check, level, item: null, base: null, area, nearby: isDone ? 1 : getUurMeasuredShare(area),
+    status: isDone ? "done" : "open", count, isWaiting, isInArea };
+}
+
+/** Část dílu projektu, kterou pokryje volná kapacita sídla. */
+function getUurMeasuredShare(area) {
+  return area?.projectNeed > 0 ? Math.min(.99, area.applied / area.projectNeed) : 0;
+}
+
+/** Jeden požadavek proti skutečnosti: splněno, zbývá doplnit, nebo to data neukážou. */
+function evaluateUurCheck(check, level, item) {
+  if (check.entry.commercial) return evaluateUurCommercial(check, level);
+  const base = item ? getUurBaseEntry(item) : null;
+  const result = { check, level, item, base, area: null, nearby: 0 };
+  if (item && (!base || base.nearby >= .995)) return { ...result, nearby: 1, status: "done" };
+  if (item && check.entry.local) return { ...result, nearby: base.nearby, status: "open" };
+  const measured = check.status === "unknown" ? null : getUurMeasure(check, level);
+  if (check.status !== "present") {
+    return { ...result, area: measured, nearby: base?.nearby ?? 0,
+      status: check.status === "unknown" ? "unknown" : "open" };
+  }
+  const area = measured || (isUurByCapacity() && !level.isInformative && base && check.capacity
+    ? getUurAreaCapacity(item, base.kind, check, level) : null);
+  const nearby = area?.projectNeed > 0 ? Math.max(base?.nearby ?? 0, area.applied / area.projectNeed) : 1;
+  return { ...result, area, nearby, status: nearby >= .995 ? "done" : "open" };
+}
+
+/**
+ * Karty metodiky ÚÚR. Položka aplikace má jednu kartu, i když ji katalog uvádí víckrát;
+ * platí pak nejhorší výsledek. Komerční vybavení má vlastní seznam.
+ */
+let uurPlanCache = null;
+function getUurPlan() {
+  if (uurPlanCache) return uurPlanCache;
+  const context = getUurContext();
+  if (!context) return null;
+  const seen = new Map();
+  const rank = { done: 0, unknown: 1, open: 2 };
+  const order = (first, second) => rank[second.status] - rank[first.status];
+  const levels = context.levels.map((level) => {
+    const cards = [];
+    const commercial = [];
+    for (const check of level.checks) {
+      const { entry } = check;
+      if (entry.commercial) {
+        commercial.push({ key: UUR_COMMERCIAL_PREFIX + entry.key, ...evaluateUurCheck(check, level, null), entries: [entry] });
+        continue;
+      }
+      for (const item of entry.items ? getUurEntryItems(entry) : [null]) {
+        const result = evaluateUurCheck(check, level, item);
+        const known = item && seen.get(item.key);
+        if (known) {
+          known.entries.push(entry);
+          if (!level.isInformative && rank[result.status] > rank[known.status]) Object.assign(known, result);
+          continue;
+        }
+        const card = { key: item ? item.key : UUR_COMMERCIAL_PREFIX + entry.key, ...result, entries: [entry] };
+        if (item) seen.set(item.key, card);
+        cards.push(card);
+      }
+    }
+    return { level, cards, commercial: commercial.sort(order) };
+  });
+  levels.forEach(({ cards }) => cards.sort(order));
+  uurPlanCache = { context, levels };
+  queueMicrotask(() => { uurPlanCache = null; });
+  return uurPlanCache;
+}
+
+/** Položky aplikace, které metodika pro projekt a jeho sídlo uvádí, včetně splněných. */
+function getUurItemCards() {
+  return (getUurPlan()?.levels || []).filter(({ level }) => !level.isInformative)
+    .flatMap(({ cards }) => cards).filter(({ item }) => item);
+}
+
+function getUurTargetItems() {
+  return getUurItemCards().map(({ item }) => item);
+}
+
+/** Požadavky bez vlastní položky aplikace: komerční vybavení a zařízení bez ceny. */
+function getUurPlainCards() {
+  return (getUurPlan()?.levels || []).filter(({ level }) => !level.isInformative)
+    .flatMap(({ cards, commercial }) => [...cards.filter(({ item }) => !item), ...commercial]);
+}
+
+/** Zařízení bez vlastní položky patří do skupiny nejpodobnější položky aplikace. */
+function getUurEntryCategory(entry) {
+  return entry.commercial ? UUR_COMMERCIAL_CATEGORY
+    : state.items.find(({ id }) => id === entry.like)?.category || state.categories[0];
+}
+
+/** Cíl přehledu plnění: cena odpovídá jen části, kterou nepokryje sídlo. */
+function getUurOverviewEntries() {
+  const own = getUurItemCards().filter(({ base }) => base)
+    .map(({ base, nearby }) => {
+      const cost = nearby >= .995 ? 0 : getUurCardCost(base, nearby);
+      const fullCost = (base.nearby >= .995 ? 0 : base.cost ?? 0) + base.nearbyCost;
+      return { ...base, nearby, cost, nearbyCost: Math.max(0, fullCost - (cost ?? 0)) };
+    });
+  return [...own, ...getUurPlainCards().map(({ key, nearby, area, check: { entry } }) => ({ key, item: null,
+    category: getUurEntryCategory(entry), name: entry.name, nearby, nearbyCost: area ? getUurAreaCost(area, area.applied) : 0, quantity: area ? formatUurShare(area) : "",
+    cost: area ? nearby >= .995 ? 0 : area.cost : entry.commercial ? 0 : null }))];
+}
+
+function isUurCardSelected({ key, item, base }) {
+  return item ? isRequirementRealizationSelected(item, base?.kind || getUurItemKind(item))
+    : Number(state.realizationSelections[key]) === 1;
+}
+
+function getUurCardCost(base, nearby) {
+  if (base.cost === null || nearby <= base.nearby || nearby >= .995) return base.cost;
+  return Math.round(base.cost * (1 - nearby) / (1 - base.nearby));
+}
+
+function createUurSelectButton(key, kind, label, category) {
+  const selected = kind ? isRequirementRealizationSelected(
+    state.items.find((item) => item.key === key), kind) : Number(state.realizationSelections[key]) === 1;
+  const button = createElement("button", `category-dot-control${selected ? " is-selected" : ""}`);
+  button.type = "button";
+  button.dataset.realizationItemKey = key;
+  if (kind) button.dataset.realizationKind = kind;
+  button.setAttribute("aria-pressed", String(selected));
+  button.setAttribute("aria-label", `${selected ? "Zrušit výběr" : "Vybrat"} k realizaci: ${label}`);
+  button.title = selected ? "Odebrat z realizace" : "Vybrat k realizaci";
+  button.append(createCategorySymbol(category || UUR_COMMERCIAL_CATEGORY).firstChild);
+  return button;
+}
+
+function formatUurCategory(category) {
+  return category ? `centrum ${category}` : "není centrem";
+}
+
+const UUR_COMMERCIAL_LABELS = { food: "restaurace, kavárny a občerstvení", grocery: "prodejny potravin",
+  shop: "ostatní obchody", services: "služby a řemesla", lodging: "ubytování", finance: "banky a pojišťovny" };
+const UUR_LIST_LABELS = { legal: "Povinné ze zákona", recommended: "Metodika MMR", review: "Nadstandard" };
+
+/** Pravá strana karty: množství a cena, stejně jako u ostatních seznamů. */
+function getUurCardFigures(card) {
+  const { check, level, item, base, status, nearby, area } = card;
+  const { entry } = check;
+  const place = card.isInArea ? "v území" : level.place === UUR_SETTLEMENTS.brno ? "v Brně" : "v sídle";
+  if (area && !item && status !== "done") return [formatUurShare(area), formatCost(area.cost)];
+  if (entry.commercial) {
+    const missing = Math.max(1, (entry.minimum || 1) - (card.count || 0));
+    return [status === "done" ? `${formatNumber(card.count)}× ${place}`
+      : `${formatNumber(missing)} ${entry.key === "retailZone" ? "zóna"
+        : czechCountUnit(missing, "provozovna", "provozovny", "provozoven")}`, formatCost(0)];
+  }
+  if (status === "done") {
+    return [check.count && !entry.local ? `${formatNumber(check.count)}× ${place}`
+      : item && !base ? "bez další potřeby" : "pokryje okolí", "0 Kč"];
+  }
+  if (status === "unknown") return ["data neukážou", "ověřte na místě"];
+  if (level.isInformative && !base) {
+    return [check.count ? `${formatNumber(check.count)}× ${place}, kapacita nestačí všem` : `${place} není v datech`, "bez ceny"];
+  }
+  if (base) {
+    const quantity = area && !area.rule ? formatBalanceValue(Math.ceil(area.remaining - 1e-9), area.unit)
+      : getRealizationExportRow(item, base.kind)?.quantityText;
+    return [quantity || "bez počtu", base.cost === null ? "bez ceny" : formatCost(getUurCardCost(base, nearby))];
+  }
+  const count = Math.max(1, (entry.minimum || 1) - (check.count || 0));
+  return [`${formatNumber(count)} zařízení`, "bez ceny"];
+}
+
+function createUurCard(card) {
+  const { key, item, check, base, status, level } = card;
+  const { entry } = check;
+  const kind = item ? base?.kind || getUurItemKind(item) : null;
+  const name = item ? displayItemName(item) : entry.name;
+  const isDone = status === "done";
+  const category = entry.commercial ? null : item ? item.category : getUurEntryCategory(entry);
+  // I vyšší vybavenost, kterou projekt doplnit nemusí, jde vybrat; je to volba uživatele.
+  const isSelectable = Boolean(kind || !item);
+  const isSelected = isSelectable && isUurCardSelected(card);
+  const details = createElement("details", `requirement-card uur-card ${category
+    ? `category-${categoryIndex(category) % CATEGORY_COLORS.length} shape-${categoryShape(category)}`
+    : "category-6"}${isDone ? " is-zero is-capacity-satisfied" : ""}${isSelected ? " is-realization-selected" : ""}`);
+  details.dataset.uurCard = key;
+  details.dataset.kind = "uur";
+  const top = createElement("div", "requirement-card-summary");
+  if (isSelectable) {
+    const select = createUurSelectButton(key, kind, name, category);
+    if (isDone && (item || !isSelected)) {
+      select.disabled = true;
+      select.dataset.uurDone = "";
+    }
+    top.append(select);
+  } else {
+    const mark = createElement("span", "category-dot-control uur-card-mark");
+    mark.append(createCategorySymbol(category || UUR_COMMERCIAL_CATEGORY).firstChild);
+    top.append(mark);
+  }
+  const title = createElement("span", "requirement-title");
+  const label = createElement("strong", "", kind ? "" : name);
+  if (kind) {
+    const link = createElement("button", "uur-link uur-title-link", name);
+    link.type = "button";
+    link.dataset.uurOpen = item.key;
+    link.dataset.uurKind = kind;
+    link.title = `Ukázat zdrojovou položku v seznamu ${UUR_LIST_LABELS[kind]}`;
+    label.append(link);
+  }
+  title.append(label);
+  const figures = createElement("span", "requirement-summary-metrics");
+  const [quantity, cost] = getUurCardFigures(card);
+  figures.append(createElement("span", "requirement-quantity", quantity),
+    createElement("small", "requirement-investment", cost));
+  top.append(title, figures, createElement("span", "expand-mark", "＋"));
+  const summary = document.createElement("summary");
+  summary.append(top);
+  details.append(summary, renderUurCardBody(card, kind));
+  return details;
+}
+
+/** Čísla, ze kterých výsledek karty vychází; poslední buňka je to, co zbývá. */
+function getUurCardMetrics({ item, check, base, area, status, count, isWaiting, isInArea }, kind) {
+  const { entry } = check;
+  const draw = (applied, found) => ["Čerpání z okolí", found > 0 && numericOrNull(applied) !== null
+    ? `${formatNumber(Math.max(0, applied) / found * 100, 1)} %` : "není z čeho"];
+  if (area?.rule && !isWaiting) {
+    const { rule, unit } = area;
+    return [[rule.basis === "average" ? "Průměr okolí pro tolik lidí" : "Potřeba všech obsluhovaných",
+      formatUurAmount(area.need, unit)],
+    [rule.basis === "norm" ? "Odhad kapacity v sídle" : isInArea ? "Nalezeno v řešeném území" : "Nalezeno v sídle",
+      formatUurAmount(area.capacity, unit)],
+    ["Potřeba projektu", formatUurAmount(area.projectNeed, unit)],
+    draw(area.projectNeed - area.remaining, area.capacity),
+    ["Zbývá zajistit", formatUurAmount(area.remaining, unit)]];
+  }
+  if (entry.commercial) {
+    const minimum = entry.minimum || 1;
+    return [["Metodika žádá", `nejméně ${formatNumber(minimum)}`],
+      [isInArea ? "Nalezeno v řešeném území" : "Nalezeno v sídle", isWaiting ? "čeká na analýzu" : formatNumber(count)],
+      ["Zbývá zajistit", formatNumber(Math.max(0, minimum - (count || 0)))]];
+  }
+  if (area) {
+    return [["Potřeba všech obsluhovaných", formatBalanceValue(area.need, area.unit)],
+      ["Kapacita všech zařízení v sídle", formatBalanceValue(area.capacity, area.unit)],
+      draw(area.applied, area.capacity),
+      ["Využije projekt", formatBalanceValue(area.applied, area.unit)],
+      ["Zbývá zajistit", formatBalanceValue(area.remaining, area.unit)]];
+  }
+  const balance = item && kind && base && (entry.local || status === "open")
+    ? getRequirementBalance(item, kind) : null;
+  if (balance) {
+    const show = (value) => value === null || value === undefined
+      ? "nelze vypočítat" : formatBalanceValue(value, balance.unit);
+    return [["Potřeba projektu", show(balance.need)], ["Zjištěno v území", formatBalanceValue(balance.found, balance.unit)],
+      ["Čerpání z okolí", getCapacityDraw(balance).value],
+      ["Započteno", formatBalanceValue(balance.applied, balance.unit)], ["Zbývá zajistit", show(balance.remaining)]];
+  }
+  if (entry.local || check.count === null) return [];
+  const minimum = entry.minimum || 1;
+  return [["Metodika žádá", `nejméně ${formatNumber(minimum)}`], ["Nalezeno", formatNumber(check.count)],
+    ["Zbývá zajistit", formatNumber(Math.max(0, minimum - check.count))]];
+}
+
+/** Čím je výsledek doložený: zařízení v sídle, v řešeném území a dojezd do vyššího centra. */
+function getUurCardProof({ check, level, isWaiting, isInArea }) {
+  const { entry } = check;
+  const name = level.place === UUR_SETTLEMENTS.brno ? "Brno" : level.place.name;
+  const proof = [];
+  if (check.status === "unknown") {
+    proof.push({ name, met: null, status: "ověřte na místě",
+      text: "Otevřená data toto zařízení neodlišují, proto ho aplikace nepočítá jako splněné ani chybějící." });
+  } else {
+    // Dokud analýza území neproběhla nebo rozhoduje jen řešené území, je sídlo pro přehled.
+    const found = check.names.length ? `Například ${check.names.join(", ")}.`
+      : check.count ? "Názvy data neuvádějí." : "";
+    proof.push({ name: `${name}, celé území`, met: isWaiting || isInArea ? null : check.status === "present",
+      status: check.count ? `${formatNumber(check.count)}×` : "nenalezeno",
+      text: [found, check.count ? entry.method : check.note,
+        `Hledá se uvnitř hranice ${level.place.isPart ? "městské části" : "obce"} podle RÚIAN, zdroj ${check.sources.join(", ")}.`]
+        .filter(Boolean).join(" ") });
+  }
+  if (isWaiting) {
+    proof.unshift({ name: "Řešené území", met: false, status: "čeká na analýzu",
+      text: "Spusťte v mapě analýzu území a tlačítkem Propíš ji přeneste do aplikace. Do té doby se položka nebere jako splněná." });
+  }
+  if (level.key === "unit" && level.place.isPart && check.status === "missing") {
+    const [city] = UUR_SETTLEMENTS.checkUnit(UUR_SETTLEMENTS.brno, entry.tier - 1, entry.tier)
+      .filter((other) => other.entry === entry);
+    if (city?.count) {
+      proof.push({ name: "Celé Brno", met: null, status: `${formatNumber(city.count)}×`,
+        text: `Pro přehled, například ${city.names.join(", ")}. Posuzovat za celé město jde přepínačem Území pro metodiku ÚÚR v hlavních parametrech.` });
+    }
+  }
+  if (entry.commercial && state.commercial?.counts && level.key !== "city") {
+    const found = state.commercial.counts[entry.commercial] ?? 0;
+    proof.unshift({ name: "Řešené území", met: isInArea ? found >= (entry.minimum || 1) : null, status: `${formatNumber(found)}×`,
+      text: `${UUR_COMMERCIAL_LABELS[entry.commercial]}, zdroj ${state.commercial.surveyed
+        ? "průzkum Maloobchod a služby 2025, KAM Brno" : "OpenStreetMap"}.` });
+  }
+  if (level.access) {
+    const { minutes, limit, withinLimit, ride, car, km } = level.access;
+    proof.push({ name: `Dojezd do Brna do ${limit} minut`, met: withinLimit, status: withinLimit ? "splněno" : "nesplněno",
+      text: `${ride === null ? `${formatNumber(minutes)} minut (dvojnásobek jízdy autem)`
+        : `${formatNumber(ride)} minut hromadnou dopravou`}, autem ${formatNumber(Math.round(car))} minut a ${formatNumber(Math.round(km))} km.` });
+  }
+  return proof;
+}
+
+/** Obsah karty: co metodika žádá, jak vyšel výpočet a čím je doložený. */
+function renderUurCardBody(card, kind) {
+  const { item, check, level, entries, area, status } = card;
+  const { entry } = check;
+  const { TIER_LABELS } = window.UurSettlement;
+  const body = createElement("div", "requirement-body");
+  const unitName = level.place === UUR_SETTLEMENTS.brno ? "Brno" : level.place.name;
+  const demands = [...new Map(entries.map((one) => [one.name, one])).values()]
+    .map((one) => `${one.name}, ${TIER_LABELS[one.tier]}`).join("; ");
+  body.append(createElement("p", "item-brief-rule", `Metodika ÚÚR žádá: ${demands}. ${entry.local
+    ? "Posuzuje se v docházce nebo dojezdu od projektu."
+    : card.isInArea ? "Posuzuje se v řešeném území projektu." : `Posuzuje se na celém území: ${unitName}.`}`));
+
+  const metrics = getUurCardMetrics(card, kind);
+  if (metrics.length) {
+    const section = createElement("section", "item-results capacity-balance");
+    const grid = createElement("div", "capacity-balance-grid");
+    metrics.forEach(([label, value], index) => {
+      const cell = createElement("div", `item-result-metric${index === metrics.length - 1 ? " is-remaining" : ""}`);
+      cell.append(createElement("span", "", label), createElement("strong", "", value));
+      grid.append(cell);
+    });
+    section.append(grid);
+    const note = area?.rule ? getUurMeasureNote(card, unitName) : area
+      ? `Obsluhovaní lidé: ${unitName} ${formatNumber(level.place.people)}${area.catchment
+        ? `, spádová sídla ${formatNumber(area.catchment)}` : ""}${area.added
+        ? `, nový projekt ${formatNumber(area.added)}` : ""}, dohromady ${formatNumber(area.people)}. Projekt potřebuje ${formatBalanceValue(area.projectNeed, area.unit)}. ${
+        area.remaining > 0 ? "Volná kapacita na to nestačí." : "Do volné kapacity se vejde."}${area.beds === null ? ""
+        : ` Registr sociálních služeb uvádí ${formatNumber(area.beds)} lůžek v ${formatNumber(check.count)} ${
+          czechCountUnit(check.count, "domově", "domovech", "domovech")} (${unitName}), tedy ${formatNumber(area.capacity)} bytů při ${
+          formatNumber(getBedsPerFlat())} lůžka na byt. Byty v domech s pečovatelskou službou žádný registr neuvádí, proto v součtu chybí.`}`
+      : status === "done" && !entry.local && item ? isUurByCapacity() && entry.hasCapacity
+        ? "Kapacitu registr neuvádí, doložená je jen přítomnost."
+        : "Metodika žádá přítomnost zařízení, počet míst nestanoví." : "";
+    if (note) section.append(createElement("p", "item-results-note", note));
+    body.append(section);
+  }
+  body.append(createAccessList("Doložení", getUurCardProof(card), "splněno"));
+  return body;
+}
+
+/** Odkud je potřeba, jak se odhadla kapacita a z čeho se skládá cena. */
+function getUurMeasureNote({ area, item, check, isWaiting, isInArea }, unitName) {
+  const { rule, people, catchment, added, count, floor, ground, rate, cost } = area;
+  const served = isInArea ? `Řešené území má ${formatNumber(people)} obyvatel.`
+    : `Obsluhovaní lidé: ${formatNumber(people)}, z toho ${unitName} ${formatNumber(people - catchment - added)}${
+      catchment ? `, spádová sídla ${formatNumber(catchment)}` : ""}${added ? `, nový projekt ${formatNumber(added)}` : ""}.`;
+  const unit = Array.isArray(rule.unit) ? rule.unit[2] : rule.unit;
+  const basis = rule.basis === "norm"
+    ? `Ukazatel ${formatNumber(rule.per1000, 1)} ${unit} na 1 000 obyvatel uvádí příručka ${window.UurSettlement.NORM_SOURCE}. Kapacita je odhad: ${
+      formatNumber(count)} × ${formatNumber(rule.size)} ${unit}.`
+    : rule.basis === "average"
+      ? `Metodika počet neuvádí, porovnává se proto průměr ${formatNumber(area.average, 2)} provozovny na 1 000 obyvatel v Brně a okolí.`
+      : "Metodika žádá jedno zařízení pro celé sídlo. Projekt nese díl podle počtu svých obyvatel.";
+  const price = item ? area.remaining > 0
+    ? "Cena je za celé zařízení, jako v ostatních seznamech." : ""
+    : cost > 0 ? `Cena je odhad: ${[floor > 0 ? `${formatNumber(Math.ceil(floor))} m² podlahové plochy × ${formatNumber(rule.factor, 1)} m³/m² × ${formatNumber(rate)} Kč/m³ (RTS 2026, skupina ${rule.rts})` : "",
+      ground > 0 ? `${formatNumber(Math.ceil(ground))} m² sportovní plochy × ${formatNumber(rule.ground)} Kč/m²` : ""]
+      .filter(Boolean).join(" + ")} + 8 %. Velikost zařízení je typická hodnota.` : "";
+  return [isWaiting ? "Do analýzy území se počítá, jako by tu nic nebylo." : "", served, basis, price].filter(Boolean).join(" ");
+}
+
+/** Skupina karet jedné úrovně; hlavička má stejnou podobu jako tematické skupiny. */
+function renderUurLevelGroup(level, cards, note) {
+  const group = createElement("section", "requirement-topic-group uur-group");
+  const heading = createElement("div", "requirement-topic-heading-row");
+  const toggle = createElement("button", "requirement-topic-toggle category-6");
+  toggle.type = "button";
+  toggle.dataset.realizationGroupToggle = level.key;
+  toggle.title = FOLLOW_GROUP_HINT;
+  toggle.setAttribute("aria-label", `Vybrat všechny položky úrovně ${level.title}`);
+  toggle.append(createElement("span", "uur-level-letter", level.category?.[0] || "–"));
+  const controls = cards.map(createUurCard);
+  const selectable = controls.flatMap((card) => [...card.querySelectorAll("button[data-realization-item-key]")])
+    .filter((control) => !control.disabled);
+  const isSelected = selectable.length > 0
+    && selectable.every((control) => control.getAttribute("aria-pressed") === "true");
+  toggle.disabled = !selectable.length;
+  toggle.setAttribute("aria-pressed", String(isSelected));
+  toggle.classList.toggle("is-selected", isSelected);
+  heading.append(toggle, createElement("h4", "requirement-topic-heading category-6",
+    `${level.title}, ${formatUurCategory(level.category)}`));
+  group.append(heading);
+  if (note) group.append(createUurReachLine(level), createElement("p", "uur-note", note));
+  group.append(...controls);
+  return group;
+}
+
+/** Kde se vybavenost úrovně smí hledat: v docházce, uvnitř hranic, nebo v dojezdu. */
+function createUurReachLine(level) {
+  const { TIME_LIMITS } = window.UurSettlement;
+  const { place, category } = level;
+  const isCity = place === UUR_SETTLEMENTS.brno;
+  const letter = category?.[0];
+  const [badge, description] = level.isInformative
+    ? [`Stačí dojezd do ${TIME_LIMITS.A} minut`, `Vybavenost nemusí stát tady. Musí být v Brně a do ${TIME_LIMITS.A} minut hromadnou dopravou.`]
+    : level.key === "project"
+      ? letter ? ["V docházce od projektu", `Školka, škola, lékař, hřiště, hasiči a veřejné prostranství musí být v docházce od projektu. Ostatní stačí kdekoli uvnitř hranic: ${place.name}.`]
+        : ["Přebírá požadavky sídla", "Projekt je menší než nejmenší centrum, vlastní vybavenost mít nemusí."]
+      : letter ? [`Vše vlastní, ${isCity ? "na území Brna" : "uvnitř hranic"}`, `${isCity
+        ? "Zařízení může stát kdekoli v Brně, dojezd se uvnitř města neposuzuje."
+        : "Dojezd jinam se nepočítá. Základní vybavenost musí být v docházce, zbytek kdekoli v sídle."} Slouží i okolí do ${TIME_LIMITS[letter]} minut hromadnou dopravou.`]
+        : ["Stačí dojezd", `Sídlo není centrem. Základní vybavenost má být do ${TIME_LIMITS.G} minut hromadnou dopravou.`];
+  const line = createElement("p", "uur-reach-line");
+  line.append(createElement("strong", "", badge), createElement("span", "", description));
+  return line;
+}
+
+function getUurLevelNote(level, cards) {
+  const people = formatValue(level.people,
+    level.key === "project" && !isAnalysisMode() ? "nových obyvatel" : "obyvatel");
+  if (level.key === "project" && !level.category) {
+    return `${people}. Centrem se sídlo stává od 2 000, projekt proto přebírá požadavky svého sídla níže.`;
+  }
+  const done = cards.filter(({ status }) => status === "done").length;
+  return `${people}. Splněno ${formatNumber(done)} z ${formatNumber(cards.length)}.${level.isInformative
+    ? " Vyšší vybavenost dokládá dojezd do Brna, doplnit ji můžete, pokud ji chcete mít v projektu." : ""}`;
+}
+
+/** Proč sídlo vyšlo v dané kategorii. */
+function getUurCategoryReason(unit) {
+  if (state.secondaryValues[UUR_CATEGORY_CODE]) {
+    return `Zvoleno ručně. Automaticky vychází: ${formatUurCategory(unit.category)}.`;
+  }
+  if (UUR_SETTLEMENTS.centers.has(unit.code)) return "Kategorie je v seznamu center A až D od MMR.";
+  const { steps } = UUR_SETTLEMENTS.assess(unit);
+  if (!steps.length) return `${formatNumber(unit.people)} obyvatel, nejmenší centrum má od 2 000.`;
+  const reason = steps.map(({ level, threshold, equipment, fits }) => {
+    const owned = `${formatNumber(equipment.present)} z ${formatNumber(equipment.total)} zařízení této úrovně, která jdou ověřit`;
+    return fits
+      ? `Centrum ${level}: ${formatNumber(unit.people)} obyvatel (hranice ${formatNumber(threshold)}) a ${owned}.`
+      : `Na centrum ${level} nestačí vybavení, sídlo má ${owned}.`;
+  }).join(" ");
+  return unit.category ? reason : `${reason} Sídlo proto není centrem.`;
+}
+
+function createUurCategoryHelp() {
+  const { THRESHOLDS } = window.UurSettlement;
+  const from = (level) => formatNumber(THRESHOLDS[level]);
+  const paragraphs = [
+    "Nepleťte si ji s typem území A až D podle MMR. Písmena se shodují jen náhodou, hranice jsou jiné a jedno z druhého neplyne.",
+    "Kategorie říká, pro koho sídlo zajišťuje služby. Čím je vyšší, tím víc lidí z okolí do něj jezdí a tím víc vybavení má mít.",
+    `A a B jsou krajská a další velká města (od ${from("B")} obyvatel), C a D střední centra (od ${from("D")}). Jejich seznam vydalo MMR.`,
+    `E má od ${from("E")} obyvatel, F od ${from("F")} a G od ${from("G")}. G potřebuje školku, školu, lékaře, poštu a obchod. F a E k tomu třeba střední školu, odborné lékaře, domov pro seniory nebo sportovní halu.`,
+    "Automatické zařazení vezme počet obyvatel a ověří, že sídlo má aspoň polovinu zařízení své úrovně. Pokles o 10 % pod hranici nevadí, když má zařízení aspoň tři čtvrtiny."
+  ].map((text) => createElement("p", "", text));
+  const source = createElement("p");
+  const link = createElement("a", "", "Centra osídlení ČR, kapitoly 3 až 5");
+  link.href = UUR_SETTLEMENT_SOURCE.file;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  source.append("Celý postup: ", link, ".");
+  return createHelpButton("Kategorie centra (ÚÚR)", [...paragraphs, source]);
+}
+
+function createUurCategoryField(unit) {
+  const field = createElement("div", "uur-category-field");
+  const label = createElement("div", "project-field-label-row");
+  label.append(createElement("span", "project-field-label", "Kategorie centra (ÚÚR)"), createUurCategoryHelp());
+  const toggle = createToggleSwitch("Kategorie centra (ÚÚR)", [
+    ["AUTO", `Automaticky: ${unit.category || "není centrem"}`, "Podle počtu obyvatel a vybavení sídla"],
+    ...[...window.UurSettlement.LEVELS].reverse().map((level) => [level, level, `Centrum ${level}`]),
+    ["NONE", "Není centrem"]
+  ], state.secondaryValues[UUR_CATEGORY_CODE] || "AUTO", "uurCategory");
+  toggle.classList.add("uur-category-switch");
+  field.append(label, toggle);
+  return field;
+}
+
+let isUurFactsOpen = false;
+function renderUurPlaceCard({ context, levels }) {
+  const { unit, category } = context;
+  const card = createElement("section", "uur-place");
+  const heading = createElement("div", "uur-place-heading");
+  heading.append(createElement("h4", "", unit.name), createElement("span", "uur-category", formatUurCategory(category)));
+  card.append(heading);
+  const facts = createElement("dl", "uur-facts");
+  const add = (term, value) => facts.append(createElement("dt", "", term), createElement("dd", "", value));
+  const change = createElement("button", "uur-link uur-open-inputs", "Změnit kategorii ve vstupech");
+  change.type = "button";
+  change.dataset.uurOpenInputs = "";
+  heading.append(change);
+  const judged = levels.filter(({ level }) => !level.isInformative)
+    .flatMap(({ cards, commercial }) => [...cards, ...commercial]);
+  const open = judged.filter(({ status }) => status === "open");
+  const unknown = judged.filter(({ status }) => status === "unknown").length;
+  const chosen = open.filter(isUurCardSelected);
+  const rest = open.filter((card) => !chosen.includes(card));
+  const done = judged.length - open.length - unknown;
+  add("Vyhodnocení", `Splněno ${formatNumber(done)} z ${formatNumber(judged.length)} požadavků${unknown
+    ? `, u ${formatNumber(unknown)} to data neukážou` : ""}.${!open.length ? " Projekt podle metodiky nemusí nic doplnit."
+    : chosen.length ? ` K realizaci je vybráno ${formatNumber(chosen.length)} a ${rest.length
+      ? `zbývá doplnit ${formatNumber(rest.length)}` : "tím je metodika splněná celá"}.` : ""}`);
+  const listNames = (cards) => [...new Set(cards.map(({ item, check }) => item
+    ? getShortItemName(displayItemName(item)) : check.entry.name))].join(", ");
+  if (chosen.length) add("Vybráno k realizaci", `${listNames(chosen)}.`);
+  const own = rest.filter(({ item, area, check }) => item || area && !check.entry.commercial);
+  const commercial = rest.filter(({ check }) => check.entry.commercial);
+  const missing = rest.filter((card) => !own.includes(card) && !commercial.includes(card));
+  if (own.length) add("Zbývá doplnit", `${listNames(own)}.`);
+  if (missing.length) add("Zbývá bez ceny", `${listNames(missing)}. Cenu aplikace nezná, zařízení ale můžete vybrat k realizaci.`);
+  if (commercial.length) add("Komerční vybavení", commercial.some(({ isWaiting }) => isWaiting)
+    ? `${listNames(commercial)}. Čeká na analýzu území v mapě, do té doby se nebere jako splněné.`
+    : `${listNames(commercial)}. Analýza území je nenašla.`);
+  const catchment = UUR_SETTLEMENTS.catchment(unit, category);
+  add("Spádové okolí", !category ? "Sídlo není centrem, okolí do něj nespáduje."
+    : catchment.units.length
+      ? `${formatNumber(catchment.people)} obyvatel do ${catchment.limit} minut: ${catchment.units.slice(0, 5)
+        .map((entry) => entry.unit.name.replace(/^Brno-/, "")).join(", ")}${catchment.units.length > 5
+        ? ` a ${formatNumber(catchment.units.length - 5)} dalších` : ""}.`
+      : `Do ${catchment.limit} minut není sídlo nižší kategorie, které by sem spádovalo.`);
+  const entered = numericOrNull(state.primaryValues.O_spad);
+  const share = getAutomaticCatchment();
+  if (entered !== null) {
+    add("Spád projektu", `${formatNumber(entered)} obyvatel, zadáno ručně v poli Obyvatelé okolních sídel.`);
+  } else if (catchment.people && share) {
+    add("Spád projektu", `${formatNumber(share.people)} z ${formatNumber(share.total)} lidí z okolních sídel. Řešené území má ${formatNumber(Math.round(share.share * 100))} % obyvatel sídla, proto na něj připadá stejný díl. Číslo je v poli Obyvatelé okolních sídel.`);
+  }
+  for (const center of UUR_SETTLEMENTS.higherCenters(unit, category)) {
+    if (unit.isPart && center.name === "Brno") continue;
+    add(`Nejbližší centrum ${center.category}`, `${center.name}: ${center.ride === null
+      ? `${formatNumber(center.minutes)} minut (dvojnásobek jízdy autem)`
+      : `${formatNumber(center.ride)} minut hromadnou dopravou`}, autem ${formatNumber(Math.round(center.car))} minut a ${formatNumber(Math.round(center.km))} km. ${center.withinLimit
+      ? `Splňuje limit ${center.limit} minut.` : `Nesplňuje limit ${center.limit} minut.`}`);
+  }
+  if (unit.isPart) add("Vyšší centrum", "Brno, městská část je jeho součástí.");
+  const summary = createElement("details", "uur-checks");
+  summary.dataset.uurFacts = "";
+  summary.open = isUurFactsOpen;
+  summary.append(createElement("summary", "",
+    `Vyhodnocení, splněno ${formatNumber(done)} z ${formatNumber(judged.length)}`), facts);
+  summary.addEventListener("toggle", () => { isUurFactsOpen = summary.open; });
+  card.append(summary);
+  return card;
+}
+
+function createUurSpecificCriteria(unit) {
+  const criteria = createAccessList("Specifická kritéria pro přesnější zařazení",
+    UUR_SETTLEMENTS.specificCriteria(unit).map(({ name, met, text: description }) => ({
+      name, met, text: description, status: met === null ? "ověřte" : met ? "ano" : "ne" })), "splněno");
+  criteria.append(createElement("p", "uur-note",
+    "Pomáhají, když počet obyvatel leží blízko hranice. Kategorii pak změňte přepínačem nahoře."));
+  return criteria;
+}
+
+function getUurMissingPlaceText() {
+  return `Pro místo „${getProjectPlace()}“ nejsou data o sídlech. Připravená jsou pro okresy Brno-město a Brno-venkov.`;
+}
+
+/** Položky, které doporučuje MMR, ale metodika ÚÚR je pro tento projekt neuvádí. */
+function renderUurComparison({ levels }) {
+  const active = new Set(levels.flatMap(({ cards }) => cards).map(({ key }) => key));
+  const { CATALOG, TIER_LABELS } = window.UurSettlement;
+  const items = getRequirementItems(state.items, "recommended")
+    .filter((item) => !isHiddenDuplicate(item) && !active.has(item.key));
+  if (!items.length) return null;
+  const details = createElement("details", "uur-checks uur-comparison");
+  details.append(createElement("summary", "", `Položky MMR, které ÚÚR pro tento projekt nežádá: ${items.length}`));
+  const list = createElement("ul");
+  for (const item of items) {
+    const tiers = CATALOG.filter((entry) => entry.items?.includes(item.id)).map((entry) => entry.tier);
+    const line = createElement("li");
+    const open = createElement("button", "uur-link", displayItemName(item));
+    open.type = "button";
+    open.dataset.uurOpen = item.key;
+    open.dataset.uurKind = "recommended";
+    line.append(open, createElement("span", "", tiers.length
+      ? `ÚÚR ji žádá až pro ${TIER_LABELS[Math.min(...tiers)]}.` : "Katalog ÚÚR ji neuvádí."));
+    list.append(line);
+  }
+  details.append(list);
+  return details;
+}
+
+function renderUurRecommendations() {
+  if (!elements.uurList || !elements.uurCount) return;
+  elements.uurList.replaceChildren();
+  elements.uurCommercialList.replaceChildren();
+  uurPlanCache = null;
+  const plan = getUurPlan();
+  if (!plan) {
+    elements.uurCount.textContent = "0";
+    elements.uurCommercialCount.textContent = "0";
+    const message = getUurMissingPlaceText();
+    elements.uurList.append(createElement("div", "empty-list", message));
+    elements.uurCommercialList.append(createElement("div", "empty-list", message));
+    return;
+  }
+  const selectedKeys = getRealizationPlan().selectedKeys;
+  const isFiltered = Boolean(state.selectedCategory || state.selectedItemKey || state.hideUnrealizedItems);
+  const isShown = ({ key, item, check }) => (!state.selectedCategory
+    || (item ? item.category : getUurEntryCategory(check.entry)) === state.selectedCategory)
+    && (!state.selectedItemKey || key === state.selectedItemKey)
+    && (!state.hideUnrealizedItems || selectedKeys.has(key));
+  let count = 0;
+  if (!isFiltered) elements.uurList.append(renderUurPlaceCard(plan));
+  for (const { level, cards } of plan.levels) {
+    const shown = isFiltered ? cards.filter(isShown) : cards;
+    count += shown.length;
+    if (!shown.length && (isFiltered || level.key !== "project")) continue;
+    elements.uurList.append(renderUurLevelGroup(level, shown, isFiltered ? "" : getUurLevelNote(level, cards)));
+  }
+  elements.uurCount.textContent = String(count);
+  const comparison = isFiltered ? null : renderUurComparison(plan);
+  if (comparison) elements.uurList.append(comparison);
+  if (!elements.uurList.childElementCount) {
+    elements.uurList.append(createElement("div", "empty-list", "V tomto výběru nejsou položky metodiky ÚÚR."));
+  }
+  renderUurCommercial(plan);
+}
+
+function renderUurCommercial({ levels }) {
+  let count = 0;
+  for (const { level, commercial } of levels) {
+    const shown = commercial.filter(({ key }) => !state.hideUnrealizedItems
+      || Number(state.realizationSelections[key]) === 1);
+    if (!shown.length) continue;
+    count += shown.length;
+    elements.uurCommercialList.append(renderUurLevelGroup(level, shown,
+      state.hideUnrealizedItems ? "" : getUurLevelNote(level, commercial)));
+  }
+  elements.uurCommercialCount.textContent = String(count);
+  elements.uurCommercialList.append(createElement("p", "uur-note", count
+    ? `${isUurByCapacity() ? "Cena je odhad dílu, který připadá na projekt." : "Podle seznamu se komerční vybavení neoceňuje."} Splněné je jen to, co najde analýza území v mapě. Počty jsou v Brně a Modřicích z průzkumu KAM, jinde z OpenStreetMap.`
+    : "V tomto výběru není komerční vybavení."));
+}
+
+/** Odkaz na zdrojovou položku: ostatní položky zůstanou, cestu ukáže provázek. */
+function followUurLink(link) {
+  const item = state.items.find(({ key }) => key === link.dataset.uurOpen);
+  if (!item) return;
+  const selector = `[data-uur-open="${CSS.escape(item.key)}"]`;
+  const position = [...document.querySelectorAll(selector)].indexOf(link);
+  const getLink = () => document.querySelectorAll(selector)[position] || null;
+  const getCard = () => [...document.querySelectorAll(`.requirement-card[data-item-key="${CSS.escape(item.key)}"]`)]
+    .filter((card) => !card.hidden)
+    .sort((first, second) => (second.dataset.kind === link.dataset.uurKind) - (first.dataset.kind === link.dataset.uurKind))[0] || null;
+  const keepInPlace = (change) => {
+    const top = getLink()?.getBoundingClientRect().top;
+    change();
+    const moved = (getLink()?.getBoundingClientRect().top ?? top) - top;
+    if (moved) window.scrollBy({ top: moved, behavior: "instant" });
+  };
+  if (!getCard()) {
+    keepInPlace(() => {
+      const disclosureState = captureRequirementDisclosureState();
+      Object.assign(state, { selectedItemKey: "", selectedCategory: "", search: "", hideUnrealizedItems: false });
+      elements.search.value = "";
+      renderCategories();
+      renderRequirements();
+      restoreRequirementDisclosureState(disclosureState);
+    });
+  }
+  const list = getCard()?.closest(".requirement-list");
+  if (!list) return;
+  const name = REQUIREMENT_LIST_NAMES.find((candidate) => elements[`${candidate}List`] === list);
+  const setCollapsed = (collapsed) => keepInPlace(() => {
+    state.collapsedLists[name] = collapsed;
+    applyRequirementListCollapse();
+  });
+  const wasCollapsed = list.hidden;
+  if (wasCollapsed) setCollapsed(false);
+  window.LinkString.open({ getLink, getCard, onReturn: wasCollapsed ? () => setCollapsed(true) : null });
+}
+
+elements.requirementColumns.addEventListener("click", (event) => {
+  const link = event.target.closest("[data-uur-open]");
+  if (link) followUurLink(link);
+  if (!event.target.closest("[data-uur-open-inputs]")) return;
+  setProjectInputsCollapsed(false);
+  const group = elements.projectInputGrid.querySelector(`[data-input-group="${UUR_INPUT_GROUP}"]`);
+  group.open = true;
+  group.scrollIntoView({ behavior: "smooth", block: "start" });
+  group.querySelector("summary").focus({ preventScroll: true });
+});
+
 function renderRequirements() {
+  calculationParameterCache = null;
+  elements.demandModeBadge.textContent = isAnalysisMode()
+    ? "Potřeba současných obyvatel" : "Potřeba nových obyvatel";
   ensureAmbulatorySpecialistItems(state.items);
   const matching = matchingItems();
   const selectedKeys = getRealizationPlan().selectedKeys;
@@ -14163,8 +17842,9 @@ function renderRequirements() {
     : matching.length;
   const selectedItem = state.items.find((item) => item.key === state.selectedItemKey);
   const categoryName = selectedItem ? displayItemName(selectedItem)
-    : state.selectedCategory || "Všechny skupiny vybavenosti";
+    : state.selectedCategory ? formatCategoryLabel(state.selectedCategory) : "Metoda plnění";
   elements.selectedCategoryTitle.textContent = categoryName;
+  elements.clearCategory.hidden = !state.selectedCategory && !state.selectedItemKey;
   elements.visibleCount.textContent = state.hideUnrealizedItems
     ? `${visibleCount} realizovaných`
     : `${visibleCount} položek`;
@@ -14175,23 +17855,15 @@ function renderRequirements() {
   renderRequirementList(elements.reserveList, "reserve", matching);
   renderRequirementList(elements.infrastructureList, "infrastructure", matching);
   renderBrnoRequirementList();
+  renderUurRecommendations();
   matching.forEach(syncRealizationSelectionControls);
-  for (const [name, list] of [
-    ["legal", elements.legalList],
-    ["infrastructure", elements.infrastructureList],
-    ["recommended", elements.recommendedList],
-    ["review", elements.reviewList],
-    ["reserve", elements.reserveList],
-    ["brno", elements.brnoList]
-  ]) {
-    const collapsed = Boolean(state.collapsedLists[name]);
-    list.hidden = collapsed;
-    const button = elements.requirementColumns.querySelector(`[data-collapse-list="${name}"]`);
-    if (!button) continue;
-    button.setAttribute("aria-expanded", String(!collapsed));
-    const sectionName = button.closest(".requirement-column").querySelector("h3").textContent;
-    button.setAttribute("aria-label", `${collapsed ? "Rozbalit" : "Sbalit"} ${sectionName}`);
-  }
+  applyRequirementListCollapse();
+  scheduleProjectOverview();
+  syncSectionToggles();
+  followRealizationGroups();
+}
+
+function syncSectionToggles() {
   for (const button of elements.requirementColumns.querySelectorAll(
     "button[data-realization-section-toggle]"
   )) {
@@ -14206,7 +17878,739 @@ function renderRequirements() {
     const sectionName = column.querySelector("h3").textContent;
     button.setAttribute("aria-label",
       `${selected ? "Odebrat výběr" : "Vybrat všechny položky"}: ${sectionName}`);
+    column.classList.toggle("is-fully-marked", selected);
   }
+}
+
+// ---- Přehled plnění: cíl podle zvoleného standardu proti vybraným realizacím. ----
+const OVERVIEW_STANDARDS = [
+  { key: "legal", label: "Zákonné", help: "Jen povinnosti ze zákonů a vyhlášek." },
+  { key: "recommended", label: "MMR", help: "Zákonné povinnosti a k nim doporučení metodiky MMR." },
+  { key: "review", label: "Nadstandard", help: "Všechno z MMR a k tomu položky nad rámec, například sportovní hala, úřad nebo obchod." },
+  { key: "user", label: "Uživatelský", help: "Všechno z nadstandardu a k tomu vlastní položky a zadané rezervy." },
+  { key: "uur", label: "ÚÚR", help: "Doporučená úroveň podle kategorie centra osídlení a k ní nedostatky městské části a města, včetně komerčního vybavení a zařízení bez ceny. Nižší standardy nepřebírá. Metodika nestanoví množství, proto se použije množství a cena stejné položky v aplikaci." }
+];
+const USER_SCENARIO_CATEGORY = "OSTATNÍ / UŽIVATELSKÉ SCÉNÁŘE";
+/* Jiné pohledy na stejnou potřebu nebo položky bez měřitelného množství. */
+const OVERVIEW_SKIPPED_ITEM_IDS = new Set([...DEDICATED_PARKING_IDS, "VYB_16B", "VYB_20",
+  ...VOLUNTEER_FIRE_STATION_VARIANTS.map(({ id }) => id)]);
+const OVERVIEW_KIND_RANK = { legal: 0, recommended: 1, review: 2, reserve: 2 };
+
+function getBrnoRequirementCategory(item) {
+  return item.type === "trees" ? state.categories[1] : PARKING_CATEGORY;
+}
+
+/** Základní a doporučené rezidentní parkování je jedna potřeba ve dvou úrovních. */
+function getOverviewKey(item) {
+  return isResidentParkingBaseItem(item) ? RESIDENT_PARKING_ID : item.key;
+}
+
+function getOverviewEntry(item, kind) {
+  const entry = measureOverviewEntry(item, kind);
+  if (!entry) return null;
+  // Částečně krytá potřeba: stejná cena za jednotku jako u zbytku. Plně krytá: cena celé stavby.
+  const nearbyCost = entry.nearby <= 0 ? 0
+    : entry.nearby < 1 && entry.cost > 0 ? Math.round(entry.cost * entry.nearby / (1 - entry.nearby))
+      : withoutNearbyCapacity(() => getRealizationExportRow(item, kind)?.cost) ?? 0;
+  return { ...entry, nearbyCost };
+}
+
+function measureOverviewEntry(item, kind) {
+  if (OVERVIEW_SKIPPED_ITEM_IDS.has(item.id) || isHiddenDuplicate(item)) return null;
+  const base = { key: getOverviewKey(item), item, kind, category: item.category,
+    name: displayItemName(item), level: OVERVIEW_KIND_RANK[kind] };
+  const row = getRealizationExportRow(item, kind);
+  if (!row) return null;
+  base.quantity = item.id === "VYB_16" && row.quantityValue !== null
+    ? `${formatNumber(row.quantityValue)} ${czechCountUnit(row.quantityValue, "lékárna", "lékárny", "lékáren")}`
+    : row.quantityText?.replace(/ \([^)]*\)$/, "") || "";
+  const isCovered = state.capacityEdits[item.key]?.satisfiesNearbyCapacity === true;
+  const balance = getRequirementBalance(item, kind);
+  if (balance?.need > 0) {
+    return { ...base, cost: row.cost,
+      nearby: isCovered || row.zero ? 1 : Math.min(1, balance.applied / balance.need) };
+  }
+  if (isCovered) return { ...base, cost: row.cost, nearby: 1 };
+  return !row.zero && (row.quantityValue > 0 || row.cost > 0)
+    ? { ...base, cost: row.cost, nearby: 0 } : null;
+}
+
+/** Cíle všech standardů. Vyšší standard přebírá nižší a smí ho jen zvýšit. */
+function getOverviewTargets() {
+  const entries = new Map();
+  const add = (entry) => {
+    if (!entry) return;
+    const lower = entries.get(entry.key);
+    if (!lower || (entry.cost ?? 0) >= (lower.cost ?? 0)) {
+      entries.set(entry.key, lower ? { ...entry, kind: lower.kind, name: lower.name } : entry);
+    }
+  };
+  const addItems = (kind, filter = () => true) => getRequirementItems(state.items, kind)
+    .filter(filter).forEach((item) => add(getOverviewEntry(item, kind)));
+  const targets = {};
+
+  addItems("legal");
+  const special = getSpecialBuildingParkingEstimate();
+  if (special?.stalls > 0) {
+    add({ key: SPECIAL_BUILDING_PARKING_REALIZATION_KEY, item: null, kind: "legal",
+      category: PARKING_CATEGORY, name: "Parkování u vybraných staveb", level: 0,
+      cost: numericOrNull(special.cost), nearby: 0 });
+  }
+  targets.legal = [...entries.values()];
+  addItems("recommended", (item) => !isMmrRequirementInactive(item));
+  targets.recommended = [...entries.values()];
+  addItems("review", (item) => item.category !== USER_SCENARIO_CATEGORY);
+  targets.review = [...entries.values()];
+  addItems("review", (item) => item.category === USER_SCENARIO_CATEGORY);
+  addItems("reserve");
+  targets.user = [...entries.values()];
+
+  targets.uur = getUurOverviewEntries().map((entry) => ({ ...entry, kind: "uur", level: 0 }));
+  return targets;
+}
+
+function getOverviewSelection() {
+  const costs = new Map();
+  const ranks = new Map();
+  const selected = new Set();
+  let total = 0;
+  let unpriced = 0;
+  for (const row of getRealizationExportRows()) {
+    const key = row.item ? getOverviewKey(row.item) : row.key;
+    selected.add(key);
+    ranks.set(key, Math.max(ranks.get(key) ?? 0, OVERVIEW_KIND_RANK[row.kind] ?? 0));
+    if (row.cost === null) unpriced += Number(!row.zero);
+    else {
+      total += row.cost;
+      costs.set(key, (costs.get(key) || 0) + row.cost);
+    }
+  }
+  // Krátkodobá a dlouhodobá stání dohromady splní potřebu bytů i vybraných staveb.
+  if (state.items.filter((item) => DEDICATED_PARKING_IDS.has(item.id))
+    .every((item) => selected.has(item.key))) {
+    for (const key of [RESIDENT_PARKING_ID, SPECIAL_BUILDING_PARKING_REALIZATION_KEY]) {
+      selected.add(key);
+      ranks.set(key, Math.max(ranks.get(key) ?? 0, OVERVIEW_KIND_RANK.recommended));
+    }
+  }
+  let infrastructure = 0;
+  for (const item of getRequirementItems(state.items, "infrastructure")) {
+    if (!isRequirementRealizationSelected(item, "infrastructure")) continue;
+    selected.add(item.key);
+    const cost = numericOrNull(getProjectPlanningEstimate(item, "infrastructure")?.cost);
+    if (cost === null) continue;
+    infrastructure += cost;
+    costs.set(item.key, cost);
+  }
+  if (state.items.some((item) => item.id === "VYB_20" && selected.has(item.key))) {
+    // Poliklinika nahrazuje samostatné ordinace, jejich potřeba je splněná.
+    for (const item of state.items) {
+      if (!isPolyclinicComponent(item)) continue;
+      selected.add(item.key);
+      costs.delete(item.key);
+    }
+  }
+  return { selected, costs, ranks, total: total + infrastructure, infrastructure, unpriced };
+}
+
+/** Část potřeby krytá okolím a část krytá vybranými realizacemi; zbytek do jedné chybí. */
+function getOverviewProgress(entry, { selected, costs, ranks }) {
+  const chosenCost = costs.get(entry.key);
+  // Vybraná varianta stejného nebo vyššího standardu potřebu splní, i když vyjde levněji.
+  const ratio = !selected.has(entry.key) ? 0
+    : ranks.get(entry.key) >= entry.level ? 1
+    : entry.cost > 0 && chosenCost !== undefined ? Math.min(1, chosenCost / entry.cost) : 1;
+  return { planned: (1 - entry.nearby) * ratio, ratio };
+}
+
+function getProjectOverview() {
+  const selection = getOverviewSelection();
+  const targets = Object.fromEntries(Object.entries(getOverviewTargets()).map(([key, list]) =>
+    [key, list.map((entry) => ({ ...entry, ...getOverviewProgress(entry, selection) }))]));
+  const entries = targets[state.overviewStandard] || targets.recommended;
+  const summarize = (list) => {
+    const priced = list.filter((entry) => entry.cost > 0);
+    const target = priced.reduce((sum, entry) => sum + entry.cost, 0);
+    const secured = priced.reduce((sum, entry) => sum + entry.cost * entry.ratio, 0);
+    const mean = (code) => list.length
+      ? list.reduce((sum, entry) => sum + entry[code], 0) / list.length : 0;
+    const nearbyCost = list.reduce((sum, entry) => sum + (entry.nearbyCost || 0), 0);
+    return { count: list.length, target, secured, missing: target - secured, nearbyCost, full: target + nearbyCost,
+      nearby: mean("nearby"), planned: mean("planned"),
+      done: list.filter((entry) => entry.nearby + entry.planned > 0.999).length,
+      unpriced: list.filter((entry) => entry.cost === null && entry.nearby < 1).length };
+  };
+  return {
+    entries, selection, total: summarize(entries),
+    groups: [...new Set([...state.categories, ...entries.map((entry) => entry.category)])]
+      .map((category) => ({ category,
+        ...summarize(entries.filter((entry) => entry.category === category)) }))
+      .filter((group) => group.count),
+    standards: OVERVIEW_STANDARDS.map(({ key, label }) => ({ key, label, ...summarize(targets[key]) }))
+  };
+}
+
+function formatCompactCost(value) {
+  if (!(value > 0)) return "0 Kč";
+  const [divisor, unit] = value >= 999.5e6 ? [1e9, "mld. Kč"]
+    : value >= 999.5e3 ? [1e6, "mil. Kč"] : [1e3, "tis. Kč"];
+  const scaled = value / divisor;
+  return `${new Intl.NumberFormat("cs-CZ", {
+    maximumFractionDigits: divisor === 1e9 ? 2 : scaled < 10 ? 1 : 0
+  }).format(scaled)} ${unit}`;
+}
+
+function formatShare(value) {
+  return `${formatNumber(Math.round(value * 100))} %`;
+}
+
+function formatCategoryLabel(category) {
+  return category.charAt(0) + category.slice(1).toLocaleLowerCase("cs").replace("úúr", "ÚÚR");
+}
+
+function getNiceAxis(maximum) {
+  const rough = maximum / 4;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const step = [1, 2, 2.5, 5, 10].map((factor) => factor * power).find((value) => value >= rough);
+  const count = Math.ceil(maximum / step - 1e-9);
+  return { top: step * count, ticks: Array.from({ length: count + 1 }, (_, index) => index * step) };
+}
+
+let projectOverviewTimer = 0;
+function scheduleProjectOverview() {
+  window.clearTimeout(projectOverviewTimer);
+  projectOverviewTimer = window.setTimeout(renderProjectOverview, 60);
+}
+
+function createSegmentedSwitch(label, options, active, dataKey) {
+  const wrapper = createElement("div", "overview-switch");
+  wrapper.setAttribute("role", "group");
+  wrapper.setAttribute("aria-label", label);
+  for (const option of options) {
+    const button = createElement("button",
+      `capacity-mode-button${option.key === active ? " is-active" : ""}`, option.label);
+    button.type = "button";
+    button.dataset[dataKey] = option.key;
+    button.setAttribute("aria-pressed", String(option.key === active));
+    wrapper.append(button);
+  }
+  return wrapper;
+}
+
+function renderProjectOverview() {
+  renderUserModeNote();
+  window.SamplePlaces?.renderNote();
+  const container = document.querySelector("#project-overview");
+  if (!state.items.length) return;
+  const focused = container.contains(document.activeElement) ? document.activeElement.dataset : {};
+  const focusSelector = focused.overviewStandard ? `[data-overview-standard="${focused.overviewStandard}"]`
+    : focused.overviewMeasure ? `[data-overview-measure="${focused.overviewMeasure}"]`
+      : focused.overviewGapScope ? `[data-overview-gap-scope="${focused.overviewGapScope}"]` : "";
+  if (container.hidden) return;
+  const isTableOpen = container.querySelector(".overview-table")?.open === true;
+  const overview = getProjectOverview();
+  const standard = OVERVIEW_STANDARDS.find(({ key }) => key === state.overviewStandard);
+
+  const controls = createElement("div", "overview-controls");
+  const standardField = createElement("div", "overview-control");
+  const standardLabel = createElement("div", "project-field-label-row");
+  standardLabel.append(createElement("span", "project-field-label", "Cíl podle standardu"),
+    createHelpButton("Cíl podle standardu", [
+      ...OVERVIEW_STANDARDS.map(({ label, help }) => {
+        const paragraph = createElement("p");
+        paragraph.append(createElement("strong", "", `${label}: `), document.createTextNode(help));
+        return paragraph;
+      }),
+      createElement("p", "", "Sítě a silnice žádný standard nepředepisuje, proto v cílech nejsou. Do celkové ceny projektu se počítají, když je vyberete.")
+    ]));
+  standardField.append(standardLabel,
+    createSegmentedSwitch("Cíl podle standardu", OVERVIEW_STANDARDS, standard.key, "overviewStandard"));
+  const measureField = createElement("div", "overview-control");
+  measureField.append(createElement("span", "project-field-label", "Zobrazit"),
+    createSegmentedSwitch("Zobrazit",
+      [{ key: "cost", label: "Náklady" }, { key: "share", label: "Plnění v %" }],
+      state.overviewMeasure, "overviewMeasure"));
+  controls.append(standardField, ...(hidesCosts() ? [] : [measureField]));
+
+  const body = createElement("div", "overview-body");
+  body.append(renderOverviewChart(overview), renderOverviewGaps(overview));
+  container.replaceChildren(renderOverviewTiles(overview, standard), controls, body,
+    ...(hidesCosts() ? [] : [renderOverviewStandards(overview)]), renderOverviewTable(overview, isTableOpen));
+  if (focusSelector) container.querySelector(focusSelector).focus({ preventScroll: true });
+  layoutOverviewMilestones();
+  // Výška hladiny a délka linky se plynule posunou z minulé hodnoty na novou.
+  container.getBoundingClientRect();
+  container.querySelectorAll("[data-overview-level]").forEach((element) => {
+    element.style.setProperty("--level", element.dataset.overviewLevel);
+    overviewLevels[element.dataset.levelKey] = element.dataset.overviewLevel;
+  });
+}
+
+const overviewLevels = {};
+const OVERVIEW_WAVES = { "is-back": 14000, "is-front": 9000 };
+function setOverviewLevel(element, share, key = element.className) {
+  element.dataset.levelKey = key;
+  element.dataset.overviewLevel = `${Math.round(Math.min(1, Math.max(0, share)) * 1000) / 10}%`;
+  element.style.setProperty("--level", overviewLevels[key] ?? "0%");
+  return element;
+}
+
+/** Přehled se při každé změně kreslí znovu, animace proto naváže tam, kde byla. */
+function keepOverviewAnimationPhase(element, duration, offset = 0) {
+  element.style.setProperty("--phase", `-${Math.round((performance.now() + offset) % duration)}ms`);
+  return element;
+}
+
+/** Dvě vlny na hladině. Ve vodorovné lince je hladina svislá, vlny proto běží po její výšce. */
+function addOverviewWaves(element, seed = 0, isVertical = false) {
+  const namespace = "http://www.w3.org/2000/svg";
+  for (const [name, duration] of Object.entries(OVERVIEW_WAVES)) {
+    const wave = document.createElementNS(namespace, "svg");
+    wave.setAttribute("viewBox", isVertical ? "0 0 12 400" : "0 0 400 12");
+    wave.setAttribute("preserveAspectRatio", "none");
+    wave.setAttribute("class", `overview-wave ${name}`);
+    wave.setAttribute("aria-hidden", "true");
+    keepOverviewAnimationPhase(wave, duration, seed * 1910);
+    const path = document.createElementNS(namespace, "path");
+    path.setAttribute("d", isVertical
+      ? "M6 0Q-4 50 6 100T6 200T6 300T6 400H0V0Z" : "M0 6Q50 -4 100 6T200 6T300 6T400 6V12H0Z");
+    wave.append(path);
+    element.append(wave);
+  }
+  return element;
+}
+
+function createOverviewLiquid(share) {
+  const liquid = setOverviewLevel(createElement("span", "overview-liquid"), share);
+  liquid.setAttribute("aria-hidden", "true");
+  return addOverviewWaves(liquid);
+}
+
+function createCategorySymbol(category) {
+  const symbol = createElement("span",
+    `category-symbol category-${categoryIndex(category) % CATEGORY_COLORS.length} shape-${categoryShape(category)}`);
+  symbol.setAttribute("aria-hidden", "true");
+  symbol.append(category === PARKING_CATEGORY
+    ? createElement("span", "category-letter category-letter-parking", "P")
+    : category === TECHNICAL_INFRASTRUCTURE_CATEGORY
+      ? createElement("span", "category-letter category-letter-technical", "T")
+      : category === UUR_COMMERCIAL_CATEGORY
+        ? createElement("span", "category-letter category-letter-commercial", "K")
+        : createElement("span", `category-dot shape-${categoryShape(category)}`));
+  return symbol;
+}
+
+function setOverviewCollapsed(collapsed) {
+  state.overviewCollapsed = collapsed;
+  document.querySelector("#project-overview").hidden = collapsed;
+  const button = document.querySelector("#overview-toggle");
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.setAttribute("aria-label", `${collapsed ? "Rozbalit" : "Sbalit"} přehled plnění`);
+  if (!collapsed) scheduleProjectOverview();
+}
+document.querySelector("#overview-toggle").addEventListener("click", () => {
+  setOverviewCollapsed(state.overviewCollapsed !== true);
+  saveScenario(false);
+});
+
+/** Plochy staveb vybraných k realizaci. Parkování se do zastavěné plochy nepočítá. */
+function getDesignTotals() {
+  const totals = { count: 0, floor: 0, footprint: 0, site: 0 };
+  for (const { item, kind, zero } of getRealizationExportRows()) {
+    if (zero) continue;
+    totals.count += 1;
+    if (!item || item.category === PARKING_CATEGORY) continue;
+    const estimate = getProjectPlanningEstimate(item, kind);
+    const add = (total, value, pattern) => {
+      totals[total] += numericOrNull(value) ?? numericOrNull(
+        estimate?.metrics?.find(({ label }) => pattern.test(label))?.value) ?? 0;
+    };
+    add("floor", estimate?.totalFloorArea, /podlahová plocha/i);
+    add("footprint", estimate?.footprintArea, /zastavěná plocha/i);
+    add("site", estimate?.siteArea ?? estimate?.minimumArea, /plocha (pozemku|areálu)/i);
+  }
+  return totals;
+}
+
+function renderOverviewTiles({ total, selection, entries }, standard) {
+  const tiles = createElement("div", "overview-tiles");
+  const add = (label, value, detail, className = "") => {
+    const tile = createElement("div", `overview-tile ${className}`);
+    tile.append(createElement("span", "overview-tile-label", label),
+      createElement("strong", "", value), createElement("span", "overview-tile-detail", detail));
+    tiles.append(tile);
+    return tile;
+  };
+  const addShares = () => {
+    add("Splněné potřeby", formatShare(total.nearby + total.planned),
+      `${formatNumber(total.done)} z ${formatNumber(total.count)} položek (${standard.label})`, "is-liquid")
+      .prepend(createOverviewLiquid(total.nearby + total.planned));
+    add("Kryje okolí", formatShare(total.nearby),
+      entries.some((entry) => entry.nearby > 0) ? "průměr všech položek" : "kapacita z okolí není zadaná");
+  };
+  if (hidesCosts()) {
+    const { count, floor, footprint, site } = getDesignTotals();
+    const squareMetres = (value) => `${formatNumber(Math.round(value))} m²`;
+    add("Vybráno k návrhu", `${formatNumber(count)} ${czechCountUnit(count, "položka", "položky", "položek")}`,
+      count ? "počty, kapacity a rozměry najdete na kartách" : "Zatím není nic vybrané.", "is-hero");
+    addShares();
+    add("Zastavěná plocha", squareMetres(footprint), `podlahová plocha ${squareMetres(floor)}, bez parkování`);
+    add("Potřebné pozemky", site >= 10000 ? `${formatNumber(site / 10000)} ha` : squareMetres(site),
+      "součet vybraných staveb, parků a hřišť, bez parkování");
+    return tiles;
+  }
+  const parts = [];
+  if (selection.infrastructure > 0) {
+    parts.push(`z toho technická infrastruktura ${formatCompactCost(selection.infrastructure)}`);
+  }
+  if (selection.unpriced) parts.push(`vybrané položky bez ceny: ${formatNumber(selection.unpriced)}`);
+  add("Celková cena projektu", selection.total > 0 ? formatCost(selection.total) : "0 Kč",
+    selection.selected.size ? parts.join(", ") || "součet všeho vybraného k realizaci"
+      : "Zatím není nic vybrané k realizaci.", "is-hero");
+  addShares();
+  add("Ještě chybí", formatCompactCost(total.missing),
+    `z ${formatCompactCost(total.target)} podle standardu`);
+  const residents = numericOrNull(getPrimary("O_celk"));
+  add(isAnalysisMode() ? "Cena na současného obyvatele" : "Cena na nového obyvatele",
+    residents > 0 ? formatCompactCost(selection.total / residents) : "—",
+    residents > 0 ? `${formatNumber(residents)} obyvatel` : "není zadaný počet obyvatel");
+  return tiles;
+}
+
+function renderOverviewChart({ groups }) {
+  const isCost = state.overviewMeasure === "cost" && !hidesCosts();
+  const figure = createElement("figure", "overview-chart");
+  const heading = createElement("figcaption", "overview-chart-heading");
+  heading.append(createElement("h3", "", isCost
+    ? "Potřebné a zajištěné náklady podle skupin" : "Plnění potřeb podle skupin"));
+  const legend = createElement("div", "overview-legend");
+  for (const [className, label] of [
+    ["is-nearby", "Kryje okolí"],
+    ["is-planned", "Vybráno k realizaci"], ["is-missing", "Chybí do cíle"]
+  ]) {
+    const entry = createElement("span");
+    entry.append(createElement("i", className), document.createTextNode(label));
+    legend.append(entry);
+  }
+  heading.append(legend);
+  figure.append(heading);
+  if (!groups.length) {
+    figure.append(createElement("div", "empty-list", "Pro tento standard není co porovnat."));
+    return figure;
+  }
+  const axis = isCost ? getNiceAxis(Math.max(...groups.map((group) => group.full), 1))
+    : { top: 1, ticks: [0, 0.25, 0.5, 0.75, 1] };
+  const scroller = createElement("div", "overview-scroller");
+  const plot = createElement("div", "overview-plot");
+  plot.style.setProperty("--columns", groups.length);
+  const grid = createElement("div", "overview-axis");
+  for (const tick of axis.ticks) {
+    const line = createElement("span");
+    line.append(createElement("small", "", isCost ? formatCompactCost(tick) : formatShare(tick)));
+    line.style.bottom = `${tick / axis.top * 100}%`;
+    grid.append(line);
+  }
+  plot.append(grid);
+  const tooltip = createElement("div", "overview-tooltip");
+  tooltip.hidden = true;
+  for (const group of groups) {
+    plot.append(renderOverviewColumn(group, axis, isCost, tooltip, plot));
+  }
+  plot.append(tooltip);
+  scroller.append(plot);
+  figure.append(scroller);
+  return figure;
+}
+
+function renderOverviewColumn(group, axis, isCost, tooltip, plot) {
+  const name = formatCategoryLabel(group.category);
+  const missing = Math.max(0, 1 - group.nearby - group.planned);
+  const lines = isCost
+    ? [["celá potřeba", formatCost(group.full)], ["kryje okolí", formatCost(group.nearbyCost)], ["vybráno k realizaci", formatCost(group.secured)],
+      ["chybí", formatCost(group.missing)],
+      ...(group.unpriced ? [["bez ceny", `${formatNumber(group.unpriced)} pol.`]] : [])]
+    : [["kryje okolí", formatShare(group.nearby)], ["vybráno k realizaci", formatShare(group.planned)],
+      ["chybí", formatShare(missing)],
+      ["splněno", `${formatNumber(group.done)} z ${formatNumber(group.count)} pol.`]];
+  const column = createElement("button", "overview-column");
+  column.type = "button";
+  column.dataset.overviewCategory = group.category;
+  column.setAttribute("aria-label",
+    `${name}: ${lines.map((line) => line.join(" ")).join(", ")}. Zobrazit skupinu ve výstupu.`);
+  const track = createElement("span", "overview-track");
+  const bar = createElement("span", "overview-bar");
+  bar.style.height = `${(isCost ? group.full / axis.top : 1) * 100}%`;
+  // Plný sloupec už nemá nad hladinou co ukazovat, vlny proto tvoří jeho horní okraj.
+  bar.classList.toggle("is-full", (isCost ? group.missing <= 0 && group.full > 0 : missing < .0005));
+  for (const [className, value] of isCost
+    ? [["is-nearby", group.full > 0 ? group.nearbyCost / group.full : 0],
+      ["is-planned", group.full > 0 ? group.secured / group.full : 0]]
+    : [["is-nearby", group.nearby], ["is-planned", group.planned]]) {
+    if (value <= 0.001) continue;
+    const fill = createElement("span", `overview-fill ${className}`);
+    setOverviewLevel(fill, value, `${className} ${isCost} ${group.category}`);
+    bar.append(addOverviewWaves(fill, state.categories.indexOf(group.category) + 2));
+  }
+  const cap = createElement("span", "overview-cap", isCost
+    ? formatCompactCost(group.full) : formatShare(group.nearby + group.planned));
+  // Popisek nízkého sloupce se posune nad znak skupiny.
+  cap.style.bottom = `max(${bar.style.height}, 38px)`;
+  track.append(bar, createCategorySymbol(group.category), cap);
+  column.append(track, createElement("span", "overview-column-name", name));
+  const show = () => {
+    tooltip.replaceChildren(createElement("strong", "", name));
+    for (const [label, value] of lines) {
+      const line = createElement("span");
+      line.append(createElement("b", "", value), document.createTextNode(` ${label}`));
+      tooltip.append(line);
+    }
+    tooltip.hidden = false;
+    const left = column.offsetLeft + column.offsetWidth / 2 + 20;
+    tooltip.style.left = `${left + tooltip.offsetWidth > plot.offsetWidth
+      ? left - 40 - tooltip.offsetWidth : left}px`;
+  };
+  const hide = () => { tooltip.hidden = true; };
+  column.addEventListener("pointerenter", show);
+  column.addEventListener("pointerleave", hide);
+  column.addEventListener("focus", show);
+  column.addEventListener("blur", hide);
+  return column;
+}
+
+/** Krátký název do tabulky; číslo lékařské skupiny je potřeba k rozlišení. */
+function getShortItemName(name) {
+  const [title, detail = ""] = name.replace(/\s*\((?!skupina)[^)]*\)/g, "").split(" – ");
+  return /stupeň/i.test(detail) ? `${title.trim()}, ${detail.trim()}` : title.trim();
+}
+
+const OVERVIEW_GAP_ROWS = 8;
+function renderOverviewGaps({ entries }) {
+  const section = createElement("section", "overview-gaps");
+  const isWithoutCosts = hidesCosts();
+  const isAll = state.overviewGapScope !== "open";
+  const heading = createElement("div", "overview-gaps-heading");
+  heading.append(createElement("h3", "", "Největší nedostatky"),
+    createSegmentedSwitch("Které nedostatky zobrazit",
+      [{ key: "all", label: "Všechny" }, { key: "open", label: "Zbývá vybrat" }],
+      isAll ? "all" : "open", "overviewGapScope"));
+  section.append(heading, createElement("p", "overview-note", isAll
+    ? "Co v území chybí. Zeleně orámované položky už jsou vybrané k realizaci."
+    : "Co ještě není vybrané k realizaci."));
+  const gaps = entries.map((entry) => ({ ...entry,
+    missing: isWithoutCosts ? (1 - entry.nearby) * (isAll ? 1 : 1 - entry.ratio)
+      : (entry.cost ?? 0) * (isAll ? 1 : 1 - entry.ratio) }))
+    .filter((entry) => entry.missing > 0.0005 && entry.nearby < 0.9995)
+    .sort((first, second) => second.missing - first.missing);
+  if (!gaps.length) {
+    section.append(createElement("p", "overview-note", isAll
+      ? "Okolí pokrývá všechny potřeby tohoto standardu."
+      : "Všechny potřeby tohoto standardu už jsou zajištěné nebo vybrané."));
+    return section;
+  }
+  const list = createElement("ul", "overview-gap-list");
+  for (const entry of gaps.slice(0, OVERVIEW_GAP_ROWS)) {
+    const isPicked = isAll && entry.ratio > 0.001;
+    const cell = createElement("button",
+      `overview-gap category-${categoryIndex(entry.category) % CATEGORY_COLORS.length}${isPicked ? " is-picked" : ""}`);
+    cell.type = "button";
+    cell.dataset.overviewItem = entry.item?.key || entry.key || "";
+    cell.dataset.overviewCategory = entry.category;
+    cell.title = !isPicked ? entry.name : entry.ratio > 0.999 ? `${entry.name}: vybráno k realizaci`
+      : `${entry.name}: vybraná je menší varianta, z potřeby splní ${formatShare(entry.ratio)}`;
+    const share = formatShare(isAll ? entry.nearby : entry.nearby + entry.planned);
+    const metrics = createElement("span", "overview-gap-metrics");
+    metrics.append(createElement("strong", "", isWithoutCosts
+      ? entry.quantity || formatShare(entry.missing) : formatCompactCost(entry.missing)),
+    createElement("small", "", isAll ? `okolí kryje ${share}` : `splněno ${share}`));
+    cell.append(createCategorySymbol(entry.category),
+      createElement("span", "overview-gap-name", getShortItemName(entry.name)), metrics);
+    if (isPicked) cell.append(createElement("span", "visually-hidden", "Vybráno k realizaci"));
+    const row = createElement("li");
+    row.append(cell);
+    list.append(row);
+  }
+  section.append(list);
+  return section;
+}
+
+/** Cíl ÚÚR otevře seznamy metodiky: nedostatek rovnou na jeho kartě, sloupec jako skupinu. */
+function openUurOverviewTarget(key, category) {
+  Object.assign(state, { selectedItemKey: "", selectedCategory: key ? "" : category, search: "" });
+  // Nedostatek ještě není vybraný, filtr realizovaných by jeho kartu schoval.
+  if (key) state.hideUnrealizedItems = false;
+  elements.search.value = "";
+  renderCategories();
+  renderRequirements();
+  const card = key ? [...elements.requirementColumns.querySelectorAll(`[data-uur-card="${CSS.escape(key)}"]`)]
+    .sort((first, second) => first.classList.contains("is-zero") - second.classList.contains("is-zero"))[0] : null;
+  state.collapsedLists = Object.fromEntries(REQUIREMENT_LIST_NAMES.map((name) => [name, card
+    ? elements[`${name}List`] !== card.closest(".requirement-list")
+    : !["uur", "uurCommercial"].includes(name) || !requirementListMatchesFilter(name)]));
+  applyRequirementListCollapse();
+  saveScenario(false);
+  if (!card) {
+    document.querySelector(".requirements-panel").scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  card.open = true;
+  card.classList.add("is-pointed");
+  card.addEventListener("animationend", () => card.classList.remove("is-pointed"), { once: true });
+  card.scrollIntoView({ behavior: "smooth", block: card.offsetHeight > window.innerHeight * .8 ? "start" : "center" });
+  card.querySelector("summary").focus({ preventScroll: true });
+}
+
+/** Jedna linka nákladů: zaplněná část je zajištěná, značky ukazují cenu standardů. */
+function renderOverviewStandards({ standards }) {
+  const section = createElement("section", "overview-standards");
+  section.append(createElement("h3", "", "Kolik by stálo splnění celého standardu"));
+  const maximum = Math.max(...standards.map(({ target }) => target), 1);
+  const widest = standards.find(({ key }) => key === "user");
+  section.append(createElement("p", "overview-note",
+    `Vybrané položky zajišťují ${formatCompactCost(widest.secured)} z ${formatCompactCost(maximum)}. Značky ukazují, kolik stojí celý standard a jaká část jeho ceny je zajištěná.`));
+  const line = createElement("div", "overview-line");
+  const track = createElement("span", "overview-line-track");
+  track.append(addOverviewWaves(
+    setOverviewLevel(createElement("i", "overview-line-fill"), widest.secured / maximum), 7, true));
+  line.append(track);
+  for (const { key, label, target, secured } of [...standards]
+    .sort((first, second) => first.target - second.target)) {
+    const share = target > 0 ? secured / target : 0;
+    const isDone = share > 0.999;
+    const milestone = createElement("button",
+      `overview-milestone${isDone ? " is-done" : ""}${key === state.overviewStandard ? " is-active" : ""}`);
+    milestone.type = "button";
+    milestone.dataset.overviewStandard = key;
+    milestone.dataset.position = String(target / maximum);
+    milestone.classList.add(`is-${key}`);
+    milestone.setAttribute("aria-label",
+      `${label}: ${formatCompactCost(target)}, ${isDone ? "splněno" : `zajištěno ${formatShare(share)}`}. Nastavit jako cíl.`);
+    const body = createElement("span", "overview-milestone-label");
+    body.append(createElement("strong", "", label), createElement("span", "", formatCompactCost(target)),
+      createElement("small", "", isDone ? "✓ splněno" : `zajištěno ${formatShare(Math.min(share, 0.99))}`));
+    milestone.append(createElement("i"), body);
+    line.append(milestone);
+  }
+  section.append(line);
+  overviewLineObserver.disconnect();
+  overviewLineObserver.observe(line);
+  return section;
+}
+
+const overviewLineObserver = new ResizeObserver(() => layoutOverviewMilestones());
+/** Popisky se střídají pod linkou a nad ní; co by se i tak překrylo, jde o řádek dál. */
+function layoutOverviewMilestones() {
+  const line = document.querySelector(".overview-line");
+  const width = line?.clientWidth;
+  if (!width) return;
+  // Na úzké obrazovce by se popisky nevešly vedle sebe, jsou pod linkou jako seznam.
+  const isCompact = width < 640;
+  line.classList.toggle("is-compact", isCompact);
+  if (isCompact) {
+    const milestones = [...line.querySelectorAll(".overview-milestone")];
+    milestones.forEach((milestone, index) => {
+      const x = Number(milestone.dataset.position) * width;
+      milestone.classList.remove("is-above");
+      milestone.style.setProperty("--x", `${x}px`);
+      milestone.style.setProperty("--label-shift", `${-x}px`);
+      milestone.style.setProperty("--row", index);
+    });
+    line.style.setProperty("--line-width", `${width}px`);
+    line.style.setProperty("--label-height", "28px");
+    line.style.setProperty("--rows", milestones.length);
+    line.style.setProperty("--rows-above", 0);
+    return;
+  }
+  const sides = [{ rows: [], placed: [] }, { rows: [], placed: [] }];
+  let labelHeight = 0;
+  for (const [index, milestone] of line.querySelectorAll(".overview-milestone").entries()) {
+    const isAbove = index % 2 === 1;
+    const { rows, placed } = sides[Number(isAbove)];
+    milestone.classList.toggle("is-above", isAbove);
+    const label = milestone.querySelector(".overview-milestone-label");
+    const x = Number(milestone.dataset.position) * width;
+    const left = Math.max(0, Math.min(width - label.offsetWidth, x - label.offsetWidth / 2));
+    let row = 0;
+    while (rows[row] > left - 10) row += 1;
+    rows[row] = left + label.offsetWidth;
+    labelHeight = Math.max(labelHeight, label.offsetHeight);
+    placed.push({ milestone, x, left, row, labelWidth: label.offsetWidth, placed });
+  }
+  for (const { milestone, x, left, row, labelWidth, placed } of sides.flatMap((side) => side.placed)) {
+    // Čárka ke vzdálenějšímu řádku nesmí vést přes popisek.
+    const crossing = placed.find((other) => other.row > row
+      && other.x > left - 6 && other.x < left + labelWidth + 6);
+    const shifted = crossing ? crossing.x - 6 - labelWidth : left;
+    milestone.style.setProperty("--x", `${x}px`);
+    milestone.style.setProperty("--label-shift", `${Math.max(0, shifted) - x}px`);
+    milestone.style.setProperty("--row", row);
+  }
+  line.style.setProperty("--label-height", `${labelHeight + 8}px`);
+  line.style.setProperty("--rows", sides[0].rows.length);
+  line.style.setProperty("--rows-above", sides[1].rows.length);
+}
+
+function renderOverviewTable({ groups, total }, open) {
+  const details = createElement("details", "overview-table");
+  details.open = open;
+  addDisclosureSummary(details, "Přehled v tabulce");
+  const table = createElement("table");
+  const addRow = (parent, cells, tag = "td") => {
+    const row = createElement("tr");
+    cells.forEach((cell, index) => row.append(createElement(index ? tag : "th", "", cell)));
+    parent.append(row);
+  };
+  const head = createElement("thead");
+  const costColumns = (...cells) => hidesCosts() ? [] : cells;
+  addRow(head, ["Skupina", "Splněno položek", "Kryje okolí", "Vybráno", "Chybí",
+    ...costColumns("Cenu kryje okolí", "Potřebné náklady", "Zajištěné náklady")], "th");
+  const body = createElement("tbody");
+  for (const group of [...groups, { ...total, category: "Celkem" }]) {
+    addRow(body, [formatCategoryLabel(group.category),
+      `${formatNumber(group.done)} z ${formatNumber(group.count)}`,
+      formatShare(group.nearby), formatShare(group.planned),
+      formatShare(Math.max(0, 1 - group.nearby - group.planned)),
+      ...costColumns(formatCost(group.nearbyCost), formatCost(group.target), formatCost(group.secured))]);
+  }
+  table.append(head, body);
+  const scroller = createElement("div", "overview-scroller");
+  scroller.append(table);
+  details.append(scroller);
+  return details;
+}
+
+document.querySelector("#project-overview").addEventListener("click", (event) => {
+  const button = event.target.closest(
+    "[data-overview-standard], [data-overview-measure], [data-overview-gap-scope], [data-overview-category]");
+  if (!button) return;
+  if (button.dataset.overviewStandard || button.dataset.overviewMeasure || button.dataset.overviewGapScope) {
+    if (button.dataset.overviewStandard) state.overviewStandard = button.dataset.overviewStandard;
+    else if (button.dataset.overviewGapScope) state.overviewGapScope = button.dataset.overviewGapScope;
+    else state.overviewMeasure = button.dataset.overviewMeasure;
+    renderProjectOverview();
+    saveScenario(false);
+    return;
+  }
+  const { overviewItem } = button.dataset;
+  // Komerční zařízení a zařízení bez ceny nemají vlastní položku, jejich karta je jen v ÚÚR.
+  if (state.overviewStandard === "uur"
+    || overviewItem && !state.items.some(({ key }) => key === overviewItem)) {
+    openUurOverviewTarget(button.dataset.overviewItem || "", button.dataset.overviewCategory);
+    return;
+  }
+  // Sloupec otevře skupinu ve výstupu, nedostatek rovnou svou položku.
+  showInRequirements(button.dataset.overviewItem || "", button.dataset.overviewCategory);
+});
+
+function showInRequirements(itemKey, category) {
+  state.selectedItemKey = itemKey;
+  state.selectedCategory = category;
+  state.search = "";
+  elements.search.value = "";
+  renderCategories();
+  renderRequirements();
+  openMatchingRequirementLists();
+  saveScenario(false);
+  document.querySelector(".requirements-panel").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function getProjectMetadataStorageKey() {
@@ -14234,17 +18638,16 @@ function formatProjectDateTime(value) {
   const date = normalizeIsoDate(value);
   return date
     ? new Intl.DateTimeFormat("cs-CZ", {
-      dateStyle: "medium", timeStyle: "medium"
+      dateStyle: "medium", timeStyle: "short"
     }).format(new Date(date))
     : "neuvedeno";
 }
 
 function formatProjectDuration(milliseconds) {
-  const totalSeconds = Math.max(0, Math.floor((Number(milliseconds) || 0) / 1000));
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return `${hours} h ${String(minutes).padStart(2, "0")} min ${String(seconds).padStart(2, "0")} s`;
+  const totalMinutes = Math.max(0, Math.floor((Number(milliseconds) || 0) / 60000));
+  if (!totalMinutes) return "méně než minuta";
+  const hours = Math.floor(totalMinutes / 60);
+  return `${hours ? `${formatNumber(hours)} h ` : ""}${totalMinutes % 60} min`;
 }
 
 function renderProjectMetadata() {
@@ -14258,29 +18661,50 @@ function renderProjectMetadata() {
   }
   const elapsedSinceLoad = Date.now() - new Date(metadata.lastLoadedAt).getTime();
   const source = metadata.projectCreatedSource === "excel"
-    ? "vlastnosti Excelu" : "první načtení v aplikaci";
-  const fields = [
-    ["Projekt vytvořen", `${formatProjectDateTime(metadata.projectCreatedAt)} (${source})`],
-    ["První načtení projektu", formatProjectDateTime(metadata.firstLoadedAt)],
-    ["Excel naposledy změněn", formatProjectDateTime(metadata.workbookModifiedAt)],
-    ["Projekt naposledy změněn", formatProjectDateTime(metadata.lastChangeAt)],
-    ["Poslední předchozí session", formatProjectDateTime(metadata.previousSessionAt)],
-    ["Aktuální session od", `${formatProjectDateTime(metadata.currentSessionStartedAt)} · session č. ${metadata.sessionCount}`],
-    ["Celkový aktivní čas projektu", formatProjectDuration(metadata.totalActiveMs)],
-    ["Aktivní čas od načtení", formatProjectDuration(metadata.currentSessionActiveMs)],
-    ["Čas od posledního načtení Excelu", formatProjectDuration(elapsedSinceLoad)],
-    ["Poslední report", formatProjectDateTime(metadata.lastFeedbackReportAt)],
-    ["Reportované chyby", metadata.reportedErrorCount]
+    ? "podle vlastností Excelu" : "první načtení v aplikaci";
+  const groups = [
+    ["Soubor", [
+      ["Vytvořen", formatProjectDateTime(metadata.projectCreatedAt), source],
+      ["Excel naposledy uložen", formatProjectDateTime(metadata.workbookModifiedAt)],
+      ["Poprvé načten v aplikaci", formatProjectDateTime(metadata.firstLoadedAt)]
+    ]],
+    ["Práce na projektu", [
+      ["Poslední změna", metadata.lastChangeAt ? formatProjectDateTime(metadata.lastChangeAt) : "zatím žádná"],
+      ["Teď otevřený od", formatProjectDateTime(metadata.currentSessionStartedAt), `${formatNumber(metadata.sessionCount)}. otevření`],
+      ["Minule otevřený", metadata.previousSessionAt ? formatProjectDateTime(metadata.previousSessionAt) : "teď poprvé"]
+    ]],
+    ["Strávený čas", [
+      ["Celkem na projektu", formatProjectDuration(metadata.totalActiveMs)],
+      ["Od posledního načtení", formatProjectDuration(metadata.currentSessionActiveMs), "jen s otevřenou aplikací"],
+      ["Excel načten před", formatProjectDuration(elapsedSinceLoad)]
+    ]],
+    ["Hlášení chyb", [
+      ["Nahlášené chyby", formatNumber(metadata.reportedErrorCount)],
+      ["Poslední hlášení", metadata.lastFeedbackReportAt ? formatProjectDateTime(metadata.lastFeedbackReportAt) : "žádné"]
+    ]]
   ];
-  elements.projectMetadataSummary.textContent =
-    `Načteno ${state.items.length} položek, ${state.rules.length} pravidel a ${state.inputs.length} definic vstupů. Změny scénáře se ukládají jen v tomto prohlížeči.`;
-  elements.projectMetadataFields.replaceChildren(...fields.map(([label, value]) => {
-    const field = createElement("div", "project-metadata-field");
-    field.append(
-      createElement("span", "project-metadata-label", label),
-      createElement("strong", "project-metadata-value", value)
-    );
-    return field;
+  const title = createElement("span", "project-metadata-title");
+  title.append(createElement("strong", "", state.fileName || "Projekt"),
+    createElement("small", "", `${metadata.lastChangeAt
+      ? `Změněno ${formatProjectDateTime(metadata.lastChangeAt)}` : "Zatím beze změn"}. Ukládá se jen v tomto prohlížeči.`));
+  const counts = createElement("span", "project-metadata-counts");
+  for (const [count, ...forms] of [[state.items.length, "položka", "položky", "položek"],
+    [state.rules.length, "pravidlo", "pravidla", "pravidel"], [state.inputs.length, "vstup", "vstupy", "vstupů"]]) {
+    const entry = createElement("span");
+    entry.append(createElement("b", "", formatNumber(count)), czechCountUnit(count, ...forms));
+    counts.append(entry);
+  }
+  elements.projectMetadataSummary.replaceChildren(title, counts);
+  elements.projectMetadataFields.replaceChildren(...groups.map(([name, fields]) => {
+    const group = createElement("section", "project-metadata-group");
+    const list = createElement("dl");
+    for (const [label, value, note] of fields) {
+      const detail = createElement("dd", "", value);
+      if (note) detail.append(createElement("small", "", note));
+      list.append(createElement("dt", "", label), detail);
+    }
+    group.append(createElement("h3", "", name), list);
+    return group;
   }));
   elements.projectMetadata.hidden = false;
   elements.notice.hidden = false;
@@ -14355,7 +18779,8 @@ function flushProjectMetadata(closeSession = false) {
 const noticeTimers = new Set();
 
 function positionToastNotice() {
-  const host = elements.rankingAppDialog.open ? elements.rankingAppDialog : document.body;
+  // Otevřené okno je nad stránkou, oznámení proto musí být v něm.
+  const host = [elements.rankingAppDialog, document.querySelector("#cost-map-dialog")].find((dialog) => dialog?.open) || document.body;
   if (elements.toastNotice.parentElement !== host) host.append(elements.toastNotice);
 }
 
@@ -14532,7 +18957,7 @@ function formatFeedbackReport(entries) {
     "",
     ...entries.flatMap((entry, index) => [
       `HLÁŠENÍ ${index + 1}`,
-      `Místo: ${entry.location || getCurrentFeedbackLocation() || "Všechny skupiny vybavenosti"}`,
+      `Místo: ${entry.location || getCurrentFeedbackLocation() || "Metoda plnění"}`,
       "POZOROVANÉ CHYBY",
       entry.errors || "—",
       "NAVRHOVANÉ ZMĚNY",
@@ -14553,7 +18978,7 @@ function getCurrentFeedbackLocation() {
   if (selectedItem) {
     return `${selectedItem.category} / ${displayItemName(selectedItem)} [${selectedItem.id}]`;
   }
-  return state.selectedCategory ? `Tematická skupina: ${state.selectedCategory}` : "";
+  return state.selectedCategory ? `Tematická skupina: ${formatCategoryLabel(state.selectedCategory)}` : "";
 }
 
 function createFeedbackButton(location) {
@@ -14590,6 +19015,18 @@ function openFeedbackReport(location = getCurrentFeedbackLocation()) {
 
 const USER_GUIDE_STEPS = [
   {
+    title: "Režim aplikace",
+    target: "#open-user-mode",
+    text: "Základní režim ukazuje úplně všechno. Pokud toho je na vás moc, zvolte Zjednodušený režim nebo režim podle své role: urbanista, stavební úřad, developer, obec či analytik. Každý má vlastní krátký návod.",
+    note: "Režim jen skrývá části, které nepotřebujete. Výpočet i zadané hodnoty zůstávají stejné."
+  },
+  {
+    title: "Vzorová místa",
+    target: "#open-sample-places",
+    text: "Nechcete hned zadávat vlastní území? Otevřete jedno z pěti hotových míst. U každého je napsáno, čeho si všimnout, a kliknutím se dostanete rovnou k výpočtu.",
+    note: "Váš projekt se mezitím odloží a jedním tlačítkem se vrátí."
+  },
+  {
     title: "O aplikaci",
     target: ".intro-copy",
     text: "Právě se díváte na nástroj pro výpočet potřebné kapacity a ceny občanské vybavenosti v nově zastavovaném území. Pomáhá např. ověřit, pro kolik dětí vznikne potřeba školky a kolik přibližně bude stát. Výpočet využívá zákonné požadavky, státní metodiku Standardy dostupnosti veřejné infrastruktury a oceňovací systém RTS. Slouží primárně samosprávám a stavebníkům při vyjednávání, ale i veřejnosti při participaci, kontrole a odborné diskuzi.",
@@ -14602,9 +19039,15 @@ const USER_GUIDE_STEPS = [
     note: "Hlavní vstupy ovlivní celý výpočet, proto je vyplňujte důsledně."
   },
   {
+    title: "Započtení okolní kapacity",
+    target: '[data-input-group="Nový development – Započtení okolní kapacity"]',
+    text: "Určuje, kolik procent z volné kapacity v okolí smí projekt využít. Společný podíl platí pro všechno, u jednotlivých položek ho můžete změnit. Současné území a Nový development mají každý vlastní nastavení. Použije se to, pro které se potřeba právě počítá.",
+    note: "U nového developmentu lze podíly doplnit z průměrů ČR nebo Brna."
+  },
+  {
     title: "Odvozené ukazatele",
-    target: ".derived-details > summary",
-    text: "Rozbalte „Odvozené ukazatele“. Aplikace z hodnot projektu automaticky dopočítá hustoty, populační bázi a další pomocné ukazatele. Zkontrolujte jejich jednotky a hodnoty, ruční přepis použijte jen při doloženém projektovém podkladu.",
+    target: '[data-input-group="Nový development – Odvozené ukazatele"]',
+    text: "Části Současné území a Nový development mají dole skupinu „Odvozené ukazatele“. Aplikace v ní z hodnot projektu automaticky dopočítá hustoty, plochy a další pomocné ukazatele. Jak vznikly, zjistíte pod otazníčkem.",
     note: "Odvozené ukazatele jsou kontrolním mezikrokem před výběrem vybavenosti."
   },
   {
@@ -14640,13 +19083,13 @@ const USER_GUIDE_STEPS = [
   {
     title: "Pracujte s mapovou analýzou okolí",
     target: "#nearby-analysis-window",
-    text: "Rozbalte Dynamický vyhledávač vybaveností, zadejte hledané místo a stiskněte Obnovit. Tužkou můžete přidat nebo odebrat zájmovou plochu; zaměřovač mapu vrátí na aktivní plochu. Výsledky přeneste tlačítkem Propíš do aplikace a v kartách ověřte, co se skutečně započetlo.",
+    text: "Rozbalte panel Výsledky analýzy, zadejte hledané místo a stiskněte Obnovit. Tužkou můžete přidat nebo odebrat zájmovou plochu; zaměřovač mapu vrátí na aktivní plochu. Výsledky přeneste tlačítkem Propíš do aplikace a v kartách ověřte, co se skutečně započetlo.",
     note: "Mapový bod je kandidát, nikoli potvrzení provozu nebo volné kapacity."
   },
   {
-    title: "Doplňte položky a otevřete vážení",
-    target: "#realized-export",
-    text: "Tlačítkem „Doplnit automaticky položky“ vyberte zákonný nebo doporučený standard. V aplikaci Buduj město! zařaďte potřebné položky, upravte jejich údaje a zapněte váhy, které mají ovlivnit pořadí. Váha 0 parametr vypíná, zapnutou nastavíte v rozsahu 1–10. Nižší skóre znamená vyšší pořadí.",
+    title: "Vyberte položky a otevřete vážení",
+    target: "#continue-to-ranking",
+    text: "Zaškrtněte položky k realizaci v Metodě plnění. Znakem u nadpisu sloupce vyberete celý sloupec, tlačítkem Vybrat vše všechno. V Seřazení prioritní realizace zařaďte potřebné položky, upravte jejich údaje a zapněte váhy, které mají ovlivnit pořadí. Váha 0 parametr vypíná, zapnutou nastavíte v rozsahu 1–10. Nižší skóre znamená vyšší pořadí.",
     note: "Výchozí preference jsou modelový odhad, ne výsledek dotazníku; zavřením vážení změny zahodíte."
   },
   {
@@ -14669,7 +19112,197 @@ let userGuideDisclosureState = new Map();
 
 const LAST_CHANGES_STEPS = [
   {
-    title: "Písmenové symboly PARKOVÁNÍ a TECHNIKA",
+    title: "Cenová mapa",
+    target: "#open-cost-map",
+    text: "Ukáže, jak která místa v Brně a okolí plní přesně to, co máte v aplikaci vybrané, třeba jen školy nebo celé Povinné ze zákona, a co by stálo doplnit zbytek. Vpravo nahoře vyberete obec nebo část Brna z pořadí od nejlepší po nejhorší. Tlačítka vpravo dole otevřou výběr, grafy, uložené mapy, export a nastavení barev. Ve vrstvách vlevo zapnete územní plán Brna.",
+    note: "Počítá se jen na vašem počítači. První mapa trvá asi čtvrt minuty, po změně výběru už jen pár sekund."
+  },
+  {
+    title: "Vzorová místa",
+    target: "#open-sample-places",
+    text: "Pět skutečných míst s hotovou analýzou: Kamechy, Brno-střed, Šlapanice, Rozdrojovice a Modřice. Na Modřicích vidíte, kde výpočet nesedí. Vaše práce se odloží a tlačítkem Vrátit můj projekt ji dostanete zpět.",
+    note: "Mapa se přesune na vybrané místo a analýzu spustí znovu."
+  },
+  {
+    title: "Rozpočet v Excelu",
+    target: "#budget-export",
+    text: "Tlačítko Export Excel stáhne rozpočet vybraných položek a výměry všech položek se živými vzorci. Když v Excelu změníte množství nebo sazbu, cena se přepočítá.",
+    note: "Ceny jsou orientační, nenahrazují rozpočet projektanta."
+  },
+  {
+    title: "Vybrat vše na jednom místě",
+    target: "#realization-toggle-all",
+    text: "Výběr všech položek k realizaci je nově hned vedle nadpisu Metoda plnění. Stejným tlačítkem výběr zase zrušíte."
+  },
+  {
+    title: "Kryje okolí i v cenách",
+    target: ".overview-panel",
+    text: "Graf nákladů po skupinách ukazuje modře i to, co za vás pokryje okolí. Stejný údaj je v tabulce pod grafem.",
+    note: "Splněnou potřebu poznáte podle plné hladiny a fajfky."
+  },
+  {
+    title: "Opravené výpočty",
+    target: ".requirement-columns",
+    text: "Školy už v husté zástavbě nežádají víc míst, než kolik je v obci dětí. Divadlo se navrhuje až městům nad 30 000 obyvatel, menším stačí společenský sál. Plochy pozemků, zpevnění a zeleně u všech položek na sebe navazují."
+  },
+  {
+    title: "Opravené parkování",
+    target: ".special-parking-results",
+    text: "Parkování u staveb se počítá znovu z tabulky vyhlášky č. 146/2024 Sb. Dřív se do něj omylem započetl sběrný dvůr jako ordinace a vycházely tisíce stání. Dlouhodobá stání mají cenu a stejná stání se už v součtu projektu nepočítají dvakrát.",
+    note: "Celý postup je v tabulce na kartě."
+  },
+  {
+    title: "Čerpání z okolí v procentech",
+    target: ".capacity-balance",
+    text: "Mezi zjištěnou a započtenou kapacitou je nově vidět, kolik procent se z okolí čerpá a jak se k číslu došlo. Podíl změníte přímo tady.",
+    note: "Potřeba nikdy nemůže čerpat víc, než sama je."
+  },
+  {
+    title: "Všechny nedostatky, nebo jen nevybrané",
+    target: ".overview-gaps",
+    text: "Seznam ukazuje všechno, co v území chybí. Položky vybrané k realizaci mají zelený okraj. Přepínač Zbývá vybrat nechá jen to, co ještě vybrané není.",
+    note: "Kliknutím na položku přejdete na její kartu v Metodě plnění."
+  },
+  {
+    title: "Režimy podle uživatele",
+    target: "#open-user-mode",
+    text: "Každý režim má svůj znak, popis a seznam toho, co skrývá. Urbanista vidí místo peněz počty, kapacity a plochy. Stavební úřad má vedle zákona i doporučení MMR a ÚÚR.",
+    note: "Přepnutí nic nepřepočítá ani nesmaže."
+  },
+  {
+    title: "Kamechy po otevření",
+    target: ".project-input-section",
+    text: "Aplikace se otevře s přenesenou analýzou sídliště Kamechy, jako byste v mapě stiskli Propíš do aplikace. Prázdný projekt založíte tlačítkem Nový projekt.",
+    note: "Když už máte přenesené nebo zadané jiné území, zůstane. Ručně zadané hodnoty se nepřepisují."
+  },
+  {
+    title: "Vybrané skupiny se samy doplňují",
+    target: ".requirement-columns",
+    text: "Když vyberete k realizaci celou skupinu a pak změníte hlavní parametry, nové položky se do výběru přidají a ty, které už nejsou potřeba, se odeberou.",
+    note: "Položka, kterou ze skupiny odeberete ručně, se zpátky sama nepřidá."
+  },
+  {
+    title: "Typ území a kategorie centra",
+    target: '[data-input-group="Kategorizace sídel dle ÚÚR"]',
+    text: "Písmena MMR a ÚÚR neznamenají totéž. Typ území A až D (MMR) popisuje území podle velikosti obce. Kategorie centra A až G (ÚÚR) popisuje význam sídla pro okolí. Aplikace je vede odděleně.",
+    note: "Kamechy jsou typ území A, protože leží v Brně, ale jako sídlo mají nižší kategorii centra."
+  },
+  {
+    title: "Kategorizace sídel ve vstupech",
+    target: '[data-input-group="Kategorizace sídel dle ÚÚR"]',
+    text: "Kategorie sídla, přísnost metodiky, schéma Kdo odkud čerpá a mapa jsou teď pohromadě ve vstupech. V seznamu ÚÚR zůstalo vyhodnocení.",
+    note: "Závazně určuje kategorie E až G kraj, kategorie A až D seznam MMR."
+  },
+  {
+    title: "Započtení okolní kapacity",
+    target: '[data-input-group="Nový development – Započtení okolní kapacity"]',
+    text: "Současné území a Nový development mají každý vlastní podíly, společný i pro jednotlivé položky. U nového developmentu přepínač doplní, kolik z okolní kapacity bývá volné: podle průměru ČR, průměru Brna, nebo necháte vlastní čísla. U každé položky je zdroj a rok. Kde statistika neexistuje, zůstává společná hodnota.",
+    note: "Průměry platí jen pro nový development. Současní obyvatelé dnešní kapacitu už využívají."
+  },
+  {
+    title: "Vysvětlení projektu",
+    target: "#open-project-map",
+    text: "Mapa částí ukáže, odkud se berou data, jak se počítá potřeba a co vzniká na konci. Skupiny rozbalíte kliknutím nebo všechny najednou. Nahoře zvolíte, jestli chcete vidět analýzu území, zákonné minimum, MMR, ÚÚR nebo ceny.",
+    note: "U každé části je tlačítko, které vás dovede na její místo v aplikaci."
+  },
+  {
+    title: "Tisk mapy",
+    target: "#nearby-analysis-window",
+    text: "Ikona tiskárny vpravo dole v mapě uloží mapu jako PDF, PNG nebo JPG. Zvolíte výřez, stránku, rozlišení a měřítko. Vrstvy lze spojit, nebo zachovat: v PDF jdou vypínat, u obrázků se uloží každá zvlášť.",
+    note: "Autoři mapových dat se na mapu dopisují vždy, je to podmínka jejich použití."
+  },
+  {
+    title: "Přísnost metodiky ÚÚR",
+    target: '[data-input-group="Kategorizace sídel dle ÚÚR"]',
+    text: "Ve skupině Kategorizace sídel dle ÚÚR zvolíte, jestli se vybavení posuzuje jen podle seznamu v metodice, nebo přísněji podle kapacit. Při posouzení podle kapacit má každé zařízení i odhad ceny a projekt platí jen svůj díl. U projektu v Brně navíc vyberete, jestli se hledá v městské části, nebo v celém Brně.",
+    note: "Samotná metodika chce jen to, aby zařízení v sídle bylo. Kapacity a ceny jsou doplněk aplikace."
+  },
+  {
+    title: "Dosah od skutečných domů",
+    target: ".requirement-columns",
+    text: "Počet hřišť, parků, škol nebo stanovišť odpadu je nejmenší počet míst, při kterém má každý obytný dům zařízení v dané docházce. Počítá se po skutečných cestách z mapy a s tím, co už v území stojí.",
+    note: "Bez přenosu z mapy se domy rozloží rovnoměrně po zadané ploše."
+  },
+  {
+    title: "Lékaři podle průměru VZP",
+    target: ".requirement-columns",
+    text: "Potřeba lékařů se porovnává s průměrnou sítí státu, kraje nebo okresu. Doplnit stačí to menší: kolik chybí do průměru, nebo průměr na nové obyvatele.",
+    note: "Přepínač průměru je na kartě lékaře."
+  },
+  {
+    title: "Ověřené dojezdy",
+    target: ".requirement-columns",
+    text: "U lékařů, lékáren, záchranky, hasičů a škol karta ukáže nejbližší skutečné zařízení, čas autem i hromadnou dopravou a jestli splňuje limit.",
+    note: "Data jsou pro okresy Brno-město a Brno-venkov."
+  },
+  {
+    title: "Metodika ÚÚR podle kategorie centra",
+    target: ".uur-column",
+    text: "Aplikace zařadí projekt, sídlo i celé město do kategorií A až G a ukáže jejich vybavenost jako běžné karty s výpočtem a cenou. Splněné položky jsou zelené. Odkaz na kartě vás dovede ke zdrojové položce a po jejím zavření zase zpět.",
+    note: "Kategorii sídla přepnete ve vstupech. Závazně ji u center E až G určuje kraj."
+  },
+  {
+    title: "Spádové okolí se počítá samo",
+    target: ".project-input-section",
+    text: "Pole Obyvatelé okolních sídel můžete nechat prázdné. Aplikace ho dopočítá podle polohy projektu a dojezdu hromadnou dopravou.",
+    note: "Vlastní číslo má přednost. Data jsou pro okresy Brno-město a Brno-venkov."
+  },
+  {
+    title: "Doporučené komerční vybavení",
+    target: ".uur-commercial-column",
+    text: "Obchody, restaurace, služby a ubytování mají vlastní část výstupu, skupinu se znakem K a vrstvu v mapě. Splněné jsou, až když je najde analýza území a přenesete ji z mapy.",
+    note: "Velikosti a ceny provozoven jsou odhad, stejně jako hlavní pobočky bank a zóny obchodu."
+  },
+  {
+    title: "Vlastní položky",
+    target: "#edit-user-items",
+    text: "Tlačítkem Upravit položky přidáte, změníte nebo odeberete uživatelské scénáře včetně množství a ceny.",
+    note: "Úpravy se ukládají s projektem."
+  },
+  {
+    title: "Přehled plnění",
+    target: "#project-overview",
+    text: "Pod vstupy je celková cena projektu, graf potřebných a zajištěných nákladů podle skupin a seznam největších nedostatků. Přepínačem zvolíte, s jakým standardem se výběr porovná.",
+    note: "Kliknutím na sloupec nebo nedostatek otevřete příslušnou část výstupu."
+  },
+  {
+    title: "Sbalený výstup",
+    target: ".requirement-columns",
+    text: "Části výstupu jsou na začátku sbalené. Po výběru tematické skupiny se otevřou ty, které ji obsahují, a ostatní se zavřou.",
+    note: "Sbalit lze i vstupy a odvozené ukazatele."
+  },
+  {
+    title: "Současné území a nový development",
+    target: ".project-input-section",
+    text: "Hlavní parametry jsou rozdělené do dvou stejně uspořádaných částí vedle sebe. Názvy jsou kratší a vysvětlení najdete pod otazníčkem u každého parametru.",
+    note: "Parametry jednoho výpočtu jsou přímo na jeho kartě: parkování podle zákona, doporučené parkování a lůžka na byt u domova pro seniory."
+  },
+  {
+    title: "Data o každém domě v obou okresech",
+    target: "#nearby-analysis-window",
+    text: "Mapa skládá údaje o budovách z více zdrojů pro celé okresy Brno-město a Brno-venkov. U každého domu ukáže počet podlaží, využití, byty a pravděpodobnost garáže, a uvede, odkud údaj pochází. Hledání obce nebo městské části použije její skutečnou hranici.",
+    note: "Podlaží určená z výšky a garáže mimo město Brno jsou odhady."
+  },
+  {
+    title: "Přenos z mapy se schválením",
+    target: "#nearby-analysis-window",
+    text: "Tlačítko „Propíš do aplikace“ v mapě spustí průvodce. Nabídne počet obyvatel, rozlohu, typ a tvar území a potom nalezenou vybavenost po skupinách. Každou hodnotu můžete přijmout, upravit nebo nechat původní.",
+    note: "Ručně zadané hodnoty se hromadně nepřepisují a na konci lze celý přenos vrátit."
+  },
+  {
+    title: "Nové, nebo současné obyvatele",
+    target: ".capacity-settings, #demand-mode-badge",
+    text: "Přepínač určuje, zda se potřeba počítá pro nové obyvatele záměru, nebo pro ty, kteří v území už žijí. Každý režim má svůj limit, kolik okolní kapacity se smí započítat.",
+    note: "Výchozí limit je 50 % pro přírůstek a 100 % pro současné obyvatele."
+  },
+  {
+    title: "Bilance a vlastní limit na kartě",
+    target: ".requirement-card",
+    text: "Detail položky ukazuje potřebu, kapacitu zjištěnou v území, započtenou část a zbytek k zajištění. Limit lze změnit jen pro danou vybavenost.",
+    note: "Rezidentní parkování má jeden společný limit, protože všechny jeho karty čerpají ze stejných stání."
+  },
+  {
+    title: "Písmenové symboly parkování a techniky",
     target: ".requirement-topic-heading",
     text: "Parkování používá modré písmeno P a technická infrastruktura zelené písmeno T. Symboly jsou malé barevné znaky bez čtvercového pozadí a stejné P/T se používají i u položek těchto skupin.",
     note: "Doporučené parkovací položky mají samostatné MMR vzdálenosti a vyhláškou 146/2024 podložené kapacity."
@@ -14677,14 +19310,14 @@ const LAST_CHANGES_STEPS = [
   {
     title: "Nová skupina parkování a MMR vzdálenosti",
     target: ".requirement-topic-heading",
-    text: "Parkovací položky byly přesunuty do samostatné skupiny PARKOVÁNÍ se znakem P. Technická infrastruktura používá znak T. Položky v této skupině mají MMR dostupnost: krátkodobé 200 m, dlouhodobé 300 m, P+R 300 m, B+R 100 m a sociální ubytování 500 m.",
+    text: "Parkovací položky byly přesunuty do samostatné skupiny Parkování se znakem P. Technická infrastruktura používá znak T. Položky v této skupině mají MMR dostupnost: krátkodobé 200 m, dlouhodobé 300 m, P+R 300 m, B+R 100 m a sociální ubytování 500 m.",
     note: "Kapacity se počítají podle účelových jednotek přílohy č. 1 a krátkodobá/dlouhodobá stání jsou odděleně."
   },
   {
     title: "Účelové jednotky specializovaného parkování",
     target: ".special-parking-results",
-    text: "Hlavní výsledky nyní ukazují účelové jednotky podle přílohy č. 1: sociální služby podle lůžek, ordinace podle ordinací, lékárna podle zaměstnanců, školy podle dětí/žáků/posluchačů, kultura podle sedadel nebo plochy sálu a sport podle návštěvníků či míst.",
-    note: "HPP se nepoužívá jako náhrada účelové jednotky. Chybí-li přesná projektová hodnota, zobrazí se ruční vstup s vysvětlením."
+    text: "Karta ukazuje tabulku, ve které jde zkontrolovat každou stavbu: účelové jednotky, kolik jich připadá na jedno stání a výsledek rozdělený na krátkodobá a dlouhodobá stání. Jednotky můžete přepsat přímo v tabulce.",
+    note: "Objekty, pro které vyhláška jednotku neuvádí (hasiči, policie, záchranka), se nepočítají, dokud počet nezadáte."
   },
   {
     title: "Divadlo a zdroj parkování",
@@ -14742,26 +19375,30 @@ const LAST_CHANGES_STEPS = [
   }
 ];
 
+/** Základní režim má úplný návod, ostatní jen to, co v nich je vidět. */
+function getUserGuideSteps() {
+  return UserModes.mode.guide || USER_GUIDE_STEPS;
+}
+
 function showUserGuideStep(index) {
+  const steps = getUserGuideSteps();
   userGuideHighlight?.classList.remove("guide-highlight");
   userGuideHighlight = null;
-  userGuideStepIndex = Math.max(0, Math.min(index, USER_GUIDE_STEPS.length - 1));
-  const step = USER_GUIDE_STEPS[userGuideStepIndex];
+  userGuideStepIndex = Math.max(0, Math.min(index, steps.length - 1));
+  const step = steps[userGuideStepIndex];
   const guide = document.querySelector("#user-guide-tour");
   document.querySelector("#guide-step-title").textContent = step.title;
   document.querySelector("#guide-step-text").textContent = step.text;
   document.querySelector("#guide-target-note").textContent = step.note;
   document.querySelector("#guide-step-count").textContent =
-    `Krok ${userGuideStepIndex + 1} z ${USER_GUIDE_STEPS.length}`;
+    `Návod${UserModes.key === "basic" ? "" : ` ${UserModes.mode.label}`} · krok ${userGuideStepIndex + 1} z ${steps.length}`;
   document.querySelector("#guide-progress-bar").style.width =
-    `${((userGuideStepIndex + 1) / USER_GUIDE_STEPS.length) * 100}%`;
+    `${((userGuideStepIndex + 1) / steps.length) * 100}%`;
   document.querySelector("#guide-back").disabled = userGuideStepIndex === 0;
   document.querySelector("#guide-next").textContent =
-    userGuideStepIndex === USER_GUIDE_STEPS.length - 1 ? "Dokončit" : "Další";
+    userGuideStepIndex === steps.length - 1 ? "Dokončit" : "Další";
 
-  const target = [...document.querySelectorAll(step.target)]
-    .find((candidate) => candidate.getClientRects().length
-      || candidate.closest(".requirement-card")?.getClientRects().length);
+  const target = findGuideTarget(step.target);
   if (target) {
     for (let ancestor = target; ancestor; ancestor = ancestor.parentElement) {
       if (ancestor instanceof HTMLDetailsElement && !ancestor.open) {
@@ -14790,8 +19427,8 @@ function getUserGuideDisclosureKey(details) {
   return `details:${[...details.classList].sort().join(".")}`;
 }
 
-function positionUserGuideWindow(target) {
-  const windowElement = document.querySelector(".guide-window");
+function positionUserGuideWindow(target,
+  windowElement = document.querySelector(".guide-tour:not([hidden]) .guide-window")) {
   if (!target) {
     windowElement.dataset.placement = "bottom-right";
     return;
@@ -14818,6 +19455,172 @@ function positionUserGuideWindow(target) {
   }, { name: "bottom-right", overlapArea: Infinity });
   windowElement.dataset.placement = best.name;
 }
+
+/* ---- Režimy pro různé uživatele ---- */
+/** Urbanista pracuje s počty a rozměry, ceny v jeho režimu nejsou nikde. */
+function hidesCosts() {
+  return UserModes.isHidden("costs");
+}
+
+const MONEY_PATTERN = /Kč|VRN|ZRN|JKSO|RTS|náklad|investic|přirážk|marž|rozpočt|ocenění|sazb[aiyu]|(?:^|[^\p{L}])cen(?:a|y|u|ě|ou|ov\p{L}*)(?!\p{L})/iu;
+const MONEY_BLOCKS = [".item-result-metric", ".result-line", ".calculation-line", ".calculation-equation",
+  ".project-field", ".special-parking-rate", ".special-parking-formula", ".detail-field", ".rule-disclosure",
+  ".calculation-method", ".section-summary-detail"].join(", ");
+/** Skryje řádky a pole, které mluví o penězích. Z odstavců vynechá jen dotčené věty. */
+function hideMoneyContent() {
+  for (const block of elements.requirementColumns.querySelectorAll(MONEY_BLOCKS)) {
+    block.classList.toggle("is-money", MONEY_PATTERN.test(block.textContent));
+  }
+  for (const paragraph of elements.requirementColumns.querySelectorAll(
+    "p:not(.calculation-equation):not(.special-parking-formula), .project-field-note")) {
+    if (!MONEY_PATTERN.test(paragraph.textContent)) continue;
+    for (const node of [...paragraph.childNodes].filter(({ nodeType }) => nodeType === Node.TEXT_NODE)) {
+      const kept = node.data.split(/(?<=[.!?])\s+(?=\p{Lu})/u).filter((sentence) => !MONEY_PATTERN.test(sentence)).join(" ");
+      if (kept !== node.data) node.data = kept;
+    }
+    paragraph.classList.toggle("is-money",
+      !paragraph.textContent.trim() || MONEY_PATTERN.test(paragraph.textContent));
+  }
+  for (const title of elements.requirementColumns.querySelectorAll(
+    ".calculation-kicker, .requirement-card details > summary > strong")) {
+    const short = title.textContent.replace(/ a (?:cena|investice|nákladů)(?!\p{L})| investice$/u, "");
+    if (short !== title.textContent) title.textContent = short;
+  }
+  // Oddíl, ve kterém zbyly jen peníze, by zůstal jako prázdný rámeček.
+  for (const section of elements.requirementColumns.querySelectorAll(
+    ".supplemental-rules-section, .calculation-methods, .object-assumptions")) {
+    const entries = [...section.querySelectorAll(".rule-disclosure, .calculation-method, .project-field")];
+    section.classList.toggle("is-money", entries.length > 0
+      && entries.every((entry) => entry.classList.contains("is-money")));
+  }
+}
+let moneyFrame = 0;
+const moneyObserver = new MutationObserver(() => {
+  if (moneyFrame) return;
+  moneyFrame = requestAnimationFrame(() => {
+    moneyFrame = 0;
+    hideMoneyContent();
+  });
+});
+
+function createModeIcon(key) {
+  const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  icon.setAttribute("viewBox", "0 0 24 24");
+  icon.setAttribute("aria-hidden", "true");
+  icon.setAttribute("class", "user-mode-icon");
+  icon.innerHTML = UserModes.MODES[key].icon;
+  return icon;
+}
+
+/** Skryje části, které režim nepotřebuje. Hodnoty zůstávají a počítají se dál. */
+function applyUserMode() {
+  const { mode } = UserModes;
+  document.documentElement.dataset.modeHide = mode.hide.join(" ");
+  moneyObserver.disconnect();
+  if (hidesCosts()) {
+    moneyObserver.observe(elements.requirementColumns, { childList: true, subtree: true });
+    hideMoneyContent();
+  }
+  document.querySelector("#overview-title").textContent = hidesCosts() ? "Plán plnění" : "Plán plnění a jeho cena";
+  const icon = createModeIcon(UserModes.key);
+  icon.classList.add("theme-icon", "topbar-action-icon");
+  document.querySelector("#open-user-mode svg").replaceWith(icon);
+  document.querySelector("#open-user-mode span").textContent = `Režim: ${mode.label}`;
+  document.querySelector("#open-user-mode").setAttribute("aria-label", `Režim aplikace: ${mode.label}`);
+  renderUserModeNote();
+}
+
+/** Co je skryté a kolik vybraných položek se tím přestalo ukazovat. */
+function renderUserModeNote() {
+  const note = document.querySelector("#user-mode-note");
+  const { mode, TOPICS } = UserModes;
+  note.hidden = !mode.hide.length;
+  if (note.hidden) return;
+  const isOpen = note.querySelector("details")?.open === true;
+  const badge = createElement("span", "user-mode-badge");
+  badge.append(createModeIcon(UserModes.key));
+  const copy = createElement("div", "user-mode-copy");
+  copy.append(createElement("strong", "user-mode-name", `Režim ${mode.label}`),
+    createElement("p", "", mode.summary));
+  const shown = createElement("ul", "user-mode-shown");
+  shown.setAttribute("aria-label", "Na co se režim zaměřuje");
+  shown.append(...mode.shows.map((label) => createElement("li", "", label)));
+  copy.append(shown);
+  const actions = createElement("div", "user-mode-actions");
+  for (const [label, action] of [["Návod pro tento režim", startUserGuide], ["Změnit režim", openUserModeDialog]]) {
+    const button = createElement("button", "text-button", label);
+    button.type = "button";
+    button.addEventListener("click", action);
+    actions.append(button);
+  }
+  const details = createElement("details", "user-mode-hidden");
+  details.open = isOpen;
+  details.append(createElement("summary", "",
+    `Co režim skrývá (${formatNumber(mode.hide.length)})`));
+  const list = createElement("ul");
+  for (const topic of mode.hide) {
+    const [name, description] = TOPICS[topic];
+    const entry = createElement("li");
+    entry.append(createElement("strong", "", name), createElement("span", "", description));
+    list.append(entry);
+  }
+  details.append(list, createElement("p", "",
+    "Skryté věci se počítají dál, výsledky jsou proto stejné jako v režimu Základní."));
+  note.replaceChildren(badge, copy, actions, details);
+  if (!state.items.length) return;
+  const rows = getRealizationExportRows().filter(({ kind }) => UserModes.isHidden(kind));
+  const cost = rows.reduce((sum, row) => sum + (row.cost || 0), 0);
+  if (rows.length) {
+    copy.append(createElement("p", "user-mode-warning",
+      `Ve skrytých částech ${rows.length === 1 ? "je vybraná" : "je vybráno"} ${formatNumber(rows.length)} ${czechCountUnit(rows.length, "položka", "položky", "položek")}${hidesCosts() ? "" : ` za ${formatCompactCost(cost)}`}, do výsledku se počítají dál.`));
+  }
+}
+
+function openUserModeDialog() {
+  const options = document.querySelector("#user-mode-dialog .user-mode-options");
+  options.querySelectorAll("label").forEach((label) => label.remove());
+  for (const [key, { label, text: description, audience }] of Object.entries(UserModes.MODES)) {
+    const option = createElement("label", "user-mode-option");
+    const input = document.createElement("input");
+    input.type = "radio";
+    input.name = "user-mode";
+    input.value = key;
+    input.checked = key === UserModes.key;
+    const badge = createElement("span", "user-mode-badge");
+    badge.append(createModeIcon(key));
+    const copy = createElement("span", "user-mode-option-copy");
+    copy.append(createElement("strong", "", label), createElement("em", "", audience),
+      createElement("small", "", description));
+    option.append(input, badge, copy);
+    options.append(option);
+  }
+  document.querySelector("#user-mode-dialog").showModal();
+}
+
+function changeUserMode(key) {
+  if (!UserModes.set(key)) return;
+  const { standard, hide } = UserModes.mode;
+  if (standard) state.overviewStandard = standard;
+  if (hide.includes("uur") && state.selectedCategory === UUR_COMMERCIAL_CATEGORY) state.selectedCategory = "";
+  applyUserMode();
+  if (!state.items.length) return;
+  renderProjectInputs();
+  renderCategories();
+  renderRequirements();
+  saveScenario(false);
+}
+
+document.querySelector("#open-user-mode").addEventListener("click", openUserModeDialog);
+for (const button of document.querySelectorAll("[data-close-user-mode]")) {
+  button.addEventListener("click", () => document.querySelector("#user-mode-dialog").close());
+}
+document.querySelector("#user-mode-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const key = new FormData(event.target).get("user-mode");
+  document.querySelector("#user-mode-dialog").close();
+  changeUserMode(key);
+  if (event.submitter?.value === "guide") startUserGuide();
+});
 
 function startUserGuide() {
   userGuideDisclosureState = new Map();
@@ -14852,16 +19655,14 @@ function showChangesGuideStep(index) {
   document.querySelector("#changes-guide-step-text").textContent = step.text;
   document.querySelector("#changes-guide-target-note").textContent = step.note;
   document.querySelector("#changes-guide-step-count").textContent =
-    `Krok ${changesGuideStepIndex + 1} z ${LAST_CHANGES_STEPS.length}`;
+    `Poslední změny · krok ${changesGuideStepIndex + 1} z ${LAST_CHANGES_STEPS.length}`;
   document.querySelector("#changes-guide-progress-bar").style.width =
     `${((changesGuideStepIndex + 1) / LAST_CHANGES_STEPS.length) * 100}%`;
   document.querySelector("#changes-guide-back").disabled = changesGuideStepIndex === 0;
   document.querySelector("#changes-guide-next").textContent =
     changesGuideStepIndex === LAST_CHANGES_STEPS.length - 1 ? "Dokončit" : "Další";
 
-  const target = [...document.querySelectorAll(step.target)]
-    .find((candidate) => candidate.getClientRects().length
-      || candidate.closest(".requirement-card")?.getClientRects().length);
+  const target = findGuideTarget(step.target);
   if (target) {
     for (let ancestor = target; ancestor; ancestor = ancestor.parentElement) {
       if (ancestor instanceof HTMLDetailsElement && !ancestor.open) {
@@ -14871,7 +19672,7 @@ function showChangesGuideStep(index) {
       }
     }
     if (step.target === '[data-input-code="TYP_UZEMI"]') {
-      const help = target.parentElement?.querySelector(".territory-help-wrap .input-help-link");
+      const help = target.closest(".project-field")?.querySelector(".input-help-link");
       if (help) help.click();
     }
     changesGuideHighlight = target;
@@ -14896,14 +19697,13 @@ function finishChangesGuide() {
     if (changesGuideDisclosureState.has(key)) disclosure.open = changesGuideDisclosureState.get(key);
   }
   changesGuideDisclosureState.clear();
-  document.querySelectorAll(".territory-help-bubble").forEach((bubble) => {
-    bubble.hidden = true;
-  });
+  closeHelpBubbles();
   document.querySelector("#changes-guide-tour").hidden = true;
   document.querySelector("#open-changes-guide").focus({ preventScroll: true });
 }
 
 function handleUserGuideKeydown(event) {
+  if (handleTransferGuideKeydown(event)) return;
   const changesTour = document.querySelector("#changes-guide-tour");
   if (!changesTour.hidden) {
     if (event.key === "Escape") {
@@ -14925,7 +19725,7 @@ function handleUserGuideKeydown(event) {
     finishUserGuide();
   } else if (event.key === "ArrowRight") {
     event.preventDefault();
-    if (userGuideStepIndex === USER_GUIDE_STEPS.length - 1) finishUserGuide();
+    if (userGuideStepIndex === getUserGuideSteps().length - 1) finishUserGuide();
     else showUserGuideStep(userGuideStepIndex + 1);
   } else if (event.key === "ArrowLeft" && userGuideStepIndex > 0) {
     event.preventDefault();
@@ -15104,9 +19904,12 @@ function updateCapacityEdit(event) {
     updateScenarioStatus();
     return;
   }
-  const cards = [...document.querySelectorAll(".requirement-card")]
-    .filter((candidate) => candidate.dataset.itemKey === id);
+  const editedItem = item;
+  const cards = [...document.querySelectorAll(".requirement-card")].filter((candidate) =>
+    candidate.dataset.itemKey === id || id === getCapacityPoolKey(state.items.find((entry) =>
+      entry.key === candidate.dataset.itemKey)));
   for (const card of cards) {
+    const item = state.items.find((entry) => entry.key === card.dataset.itemKey) || editedItem;
     const calc = adjustedResult(item, card.dataset.kind);
     const auditSummary = card.querySelector(".capacity-audit-summary");
     if (auditSummary) {
@@ -15120,12 +19923,10 @@ function updateCapacityEdit(event) {
     const comparison = isDelta ? getStandardComparison(item) : null;
     const isZero = isDelta
       ? comparison.delta === 0
-      : isHealthcareDemandItem(item)
-        ? getTargetedPlanEstimate(item, card.dataset.kind === "recommended").metrics.find((metric) =>
-          metric.label.startsWith(item.id === "VYB_09A_4"
-            ? "Poptávka po gynekologii po odečtu ověřené kapacity"
-            : "Poptávka nepokrytá ověřenou kapacitou"))?.value === 0
-        : isRequirementSatisfied(calc);
+      : isHealthcareDemandItem(item) || ACCESS_SOURCE_ITEMS.has(item.id)
+        ? getTargetedPlanEstimate(item, card.dataset.kind === "recommended").balance.remaining === 0
+        : (getRequirementBalance(item, card.dataset.kind, calc)?.remaining ?? null) === 0
+          || isRequirementSatisfied(calc);
     card.classList.toggle("is-zero", isZero);
     card.classList.toggle("is-capacity-satisfied",
       isCapacitySatisfiedByEstimate(item, isZero));
@@ -15172,6 +19973,10 @@ function updateCapacityEdit(event) {
     } else if (!isHealthcareDemandItem(item)) {
       updateRequirementCardSummary(card, item, calc);
     }
+    const balanceSection = card.querySelector(".capacity-balance");
+    const nextBalance = renderCapacityBalance(item, card.dataset.kind);
+    if (balanceSection && nextBalance) balanceSection.replaceWith(nextBalance);
+    applyDemandWording(card);
     const summaryInvestment = card.querySelector(".requirement-investment");
     const projectEstimate = getProjectPlanningEstimate(item, card.dataset.kind);
     if (summaryInvestment) summaryInvestment.textContent =
@@ -15419,6 +20224,29 @@ function createProjectExportSheet(scenario) {
   BRNO_REQUIREMENTS.forEach((item) => rows.push([
     item.label, item.key, "Brněnská vyhláška", selectedKeys.has(item.key) ? "Ano" : "Ne"
   ]));
+  rows.push([], ["ZAPOČTENÍ OKOLNÍ KAPACITY"], ["Nastavení", "Hodnota"],
+    ["Za koho se potřeba počítá", CAPACITY_MODES[getDemandMode()].label],
+    ...Object.entries(CAPACITY_MODES).map(([mode, definition]) =>
+      [`Společný limit (${definition.label.toLocaleLowerCase("cs")})`, `${formatNumber(getCommonReserveLimit(mode) * 100)} %`]),
+    ["Předpokládaná kapacita podle", state.capacityProfile === "own"
+      ? "vlastních hodnot" : CAPACITY_AVERAGES.AREAS[state.capacityProfile].label],
+    ["Lůžka na jeden byt domova pro seniory", getBedsPerFlat()]);
+  if (state.capacityProfile !== "own") {
+    for (const item of state.items) {
+      const average = getCapacityAverage(item, state.capacityProfile);
+      if (average) {
+        rows.push([`Volná kapacita – ${displayCatalogItemName(item)}`, `${formatNumber(average.free * 100)} %`,
+          `${average.place} ${average.year || "(rok neuveden)"}, ${average.name}`, average.url]);
+      }
+    }
+  }
+  for (const [mode, definition] of Object.entries(CAPACITY_MODES)) {
+    for (const [key, limit] of Object.entries(state.capacityLimits[mode])) {
+      const item = state.items.find((candidate) => candidate.key === key);
+      rows.push([`Vlastní limit – ${item ? displayCatalogItemName(item) : key} (${definition.label.toLocaleLowerCase("cs")})`,
+        `${formatNumber(limit * 100)} %`]);
+    }
+  }
   rows.push([], ["OVĚŘENÁ KAPACITA A UŽIVATELSKÝ NÁVRH"],
     ["Vybavenost", "ID", "Ověřená kapacita", "Zdroj", "Datum", "Poznámka k ověření", "Návrhová hodnota", "Autor přepisu", "Důvod přepisu", "Výchozí hodnota modelu", "Čas poslední změny", "Historie přepisů (JSON)", "Splňuje kapacitu v okolí"]);
   state.items.forEach((item) => {
@@ -15443,7 +20271,6 @@ function createProjectExportSheet(scenario) {
     .filter(([, collapsed]) => collapsed).map(([name]) => name).join("; ")]);
   rows.push(["Vybraná skupina", scenario.selectedCategory]);
   rows.push(["Vyhledávací filtr", scenario.search]);
-  rows.push(["Odvozené ukazatele rozbalené", scenario.derivedDetailsOpen ? "Ano" : "Ne"]);
   rows.push(["Barevný režim", scenario.theme]);
   rows.push([], ["DATA SCÉNÁŘE PRO OPĚTOVNÝ IMPORT", "Nemažte řádky označené JSON_PART."]);
   const json = JSON.stringify(scenario);
@@ -15594,11 +20421,14 @@ function getRealizationExportRow(item, kind, kindOverrides = new Map()) {
     const recommendation = getMmrSchoolRecommendation(item);
     quantityValue = recommendation?.requiredCapacity ?? quantityValue;
     quantityText = getMmrSchoolSummaryText(item);
+  } else if (isPricedByEstimate(item, projectEstimate)) {
+    quantityValue = projectEstimate.quantity;
+    quantityText = getEstimateQuantityText(item, projectEstimate);
   }
   const targetedCost = targetedEstimate?.metrics.find((metric) =>
     metric.label.toLocaleLowerCase("cs").includes("investic"))?.value
     ?? targetedEstimate?.facilityPlan?.cost;
-  const cost = targetedEstimate
+  const cost = calc.isReached ? 0 : targetedEstimate
     ? numericOrNull(targetedCost)
     : projectEstimate?.cost ?? getDisplayedCost(item, calc, effectiveKind);
   const comparisonDelta = effectiveKind === "recommended"
@@ -15616,7 +20446,8 @@ function getRealizationExportRow(item, kind, kindOverrides = new Map()) {
     : projectEstimate?.type === "infrastructure-reserve"
       || projectEstimate?.type === "infrastructure" ? projectEstimate.quantity === 0
     : projectEstimate?.type === "public-space" ? projectEstimate.minimumArea === 0
-    : ["VYB_10B_1", "VYB_10B_3"].includes(item.id) && projectEstimate?.type === "item"
+    : projectEstimate?.type === "item" && (["VYB_10B_1", "VYB_10B_3"].includes(item.id)
+      || isPricedByEstimate(item, projectEstimate))
       ? projectEstimate.quantity === 0
       : isDelta ? comparisonDelta === 0
       : isRequirementSatisfied(calc);
@@ -15658,7 +20489,7 @@ function getRealizationCompletionGroups(selectedKeys) {
         || isInfrastructureItem(item)
         || isRequirementReserveItem(item)
         || item.id === "VYB_01_J"
-        || polyclinicAlreadyChosen && POLYCLINIC_COMPONENT_ITEM_IDS.has(item.id)
+        || polyclinicAlreadyChosen && isPolyclinicComponent(item)
         || state.capacityEdits[item.key]?.satisfiesNearbyCapacity === true
         || group.kind === "recommended" && isMmrRequirementInactive(item)
         || parkingAlreadyChosen && isResidentParkingBaseItem(item)) continue;
@@ -15868,7 +20699,7 @@ function getRealizationExportRows(kindOverrides = new Map()) {
     && (!isInfrastructureItem(item) || isInfrastructureReserveItem(item)));
   const polyclinicSelected = entries.some(({ item }) => item.id === "VYB_20");
   const entriesToExport = polyclinicSelected
-    ? entries.filter(({ item }) => !POLYCLINIC_COMPONENT_ITEM_IDS.has(item.id))
+    ? entries.filter(({ item }) => !isPolyclinicComponent(item))
     : entries;
   const rows = [];
   const parkingItems = entriesToExport
@@ -15900,6 +20731,7 @@ function getRealizationExportRows(kindOverrides = new Map()) {
   if (selectedKeys.has(SPECIAL_BUILDING_PARKING_REALIZATION_KEY)) {
     rows.push(getRealizationExportRow(null, "legal"));
   }
+  for (const row of rows) applyParkingOverlap(row, Boolean(parkingBase), selectedKeys);
   for (const item of BRNO_REQUIREMENTS) {
     if (!selectedKeys.has(item.key)) continue;
     const estimate = getBrnoRequirementEstimate(item);
@@ -15924,7 +20756,49 @@ function getRealizationExportRows(kindOverrides = new Map()) {
       gray: state.capacityEdits[item.key]?.satisfiesNearbyCapacity === true
     });
   }
+  for (const { key, entry, check, level } of getSelectedCommercialEntries()) {
+    const { area } = evaluateUurCheck(check, level, null);
+    rows.push({ key, item: null, kind: "uur", label: entry.name,
+      standard: entry.commercial ? "Metodika ÚÚR / komerční vybavení" : "Metodika ÚÚR",
+      quantityValue: area ? area.remaining : entry.minimum || 1,
+      quantityText: area ? formatUurShare(area) : formatValue(entry.minimum || 1, "zařízení"),
+      cost: area ? area.cost : entry.commercial ? 0 : null, zero: false, gray: false });
+  }
   return rows.filter(Boolean);
+}
+
+/** Krátkodobá a dlouhodobá stání: kolik jich je pro byty a kolik pro vybrané stavby. */
+function getParkingSplitParts(item) {
+  const resident = getResidentParkingSplit();
+  const special = getSpecialBuildingParkingEstimate();
+  return item.id === "VYB_15A_3"
+    ? { resident: resident.short, special: special.shortStalls }
+    : { resident: resident.long, special: special.longStalls };
+}
+
+/**
+ * Krátkodobé a dlouhodobé parkování jsou stejná stání jako parkování bytů a vybraných
+ * staveb. Do ceny projektu proto jde jen to, co ještě není vybrané pod nimi.
+ */
+function applyParkingOverlap(row, hasResident, selectedKeys) {
+  if (row.item?.id === "VYB_15A_2" && row.quantityValue > 0
+    && selectedKeys.has(SPECIAL_BUILDING_PARKING_REALIZATION_KEY)
+    && state.items.some(({ id, key }) => id === "VYB_06B" && selectedKeys.has(key))) {
+    Object.assign(row, { quantityValue: 0, quantityText: formatValue(0, "stání"), cost: 0, zero: true,
+      label: `${row.label} – stání už jsou započtená u vybraných staveb` });
+    return;
+  }
+  if (!DEDICATED_PARKING_IDS.has(row.item?.id) || !(row.quantityValue > 0)) return;
+  const parts = getParkingSplitParts(row.item);
+  const counted = (hasResident ? parts.resident : 0)
+    + (selectedKeys.has(SPECIAL_BUILDING_PARKING_REALIZATION_KEY) ? parts.special : 0);
+  if (!counted) return;
+  const quantity = Math.min(row.quantityValue, Math.max(0, parts.resident + parts.special - counted));
+  row.quantityValue = quantity;
+  row.quantityText = formatValue(quantity, "stání");
+  row.cost = getParkingCostForQuantity(row.item, row.kind, quantity);
+  row.label = `${row.label} – bez stání započtených u bytů a staveb`;
+  row.zero = quantity === 0;
 }
 
 function getParkingCostForQuantity(item, kind, quantity) {
@@ -15954,14 +20828,14 @@ function getResidentParkingExportRows(item) {
     || hasActiveUserOverride(state.overrides[item.key]) && item.id === RESIDENT_PARKING_ID;
   const kind = isRecommended ? "recommended" : "legal";
   const estimate = adjustedResult(item, kind);
-  const totalQuantity = numericOrNull(estimate.required);
+  const totalQuantity = numericOrNull(estimate.hasOverride ? estimate.required : estimate.remaining);
   if (!isRecommended || totalQuantity === null) {
     const row = getRealizationExportRow(item, kind);
     return row ? [row] : [];
   }
   const legalItem = state.items.find((candidate) => candidate.id === RESIDENT_PARKING_ID);
   if (!legalItem) return [];
-  const legalQuantity = getResidentParkingLegalEstimate(legalItem)?.requiredStalls;
+  const legalQuantity = adjustedResult(legalItem, "legal").remaining;
   if (!Number.isFinite(legalQuantity)) return [];
   const legalCost = getParkingCostForQuantity(legalItem, "legal", legalQuantity);
   const totalCost = getParkingCostForQuantity(item, kind, totalQuantity);
@@ -15983,28 +20857,6 @@ function getResidentParkingExportRows(item) {
   excessRow.cost = excessCost;
   excessRow.zero = excessQuantity === 0;
   return [legalRow, excessRow];
-}
-
-function createRealizationExportSheet(rows, omittedUnpricedCount) {
-  const output = [
-    ["PŘEHLED VYBAVENOSTI K REALIZACI"],
-    ["Položka", "Standard", "Kapacita / rozsah", "Vypočtená cena (Kč)"],
-    ...rows.map((row) => [row.label, row.standard, row.quantityText, row.cost])
-  ];
-  const total = rows.reduce((sum, row) => sum + row.cost, 0);
-  output.push([], ["CELKEM", "", "", total]);
-  if (omittedUnpricedCount) {
-    output.push([], [`Vynecháno položek bez vypočtené ceny: ${omittedUnpricedCount}`]);
-  }
-  const sheet = XLSX.utils.aoa_to_sheet(output);
-  sheet["!cols"] = [{ wch: 68 }, { wch: 34 }, { wch: 32 }, { wch: 24 }];
-  sheet["!autofilter"] = { ref: `A2:D${rows.length + 2}` };
-  for (let rowIndex = 2; rowIndex < rows.length + 2; rowIndex += 1) {
-    const cell = sheet[`D${rowIndex + 1}`];
-    if (cell) cell.z = '#,##0 "Kč"';
-  }
-  sheet[`D${rows.length + 4}`].z = '#,##0 "Kč"';
-  return sheet;
 }
 
 const BUDUJ_MESTO_DEFAULTS = [
@@ -16101,8 +20953,55 @@ const BUDUJ_MESTO_SOURCE_BY_REF = {
   VYB_18B: 14,
   VYB_20B_4: 21,
   USER_TRAM_TUNNEL: 18,
-  USER_VETERINARY_CLINIC: 15
+  USER_VETERINARY_CLINIC: 15,
+  VYB_15A_1_RECOMMENDED: 13,
+  VYB_16B: 3,
+  VYB_32: 3
 };
+
+/**
+ * Odhad aplikace pro zařízení, která původní data pro řazení neznají. Financování vychází
+ * z toho, kdo taková zařízení v Česku obvykle zřizuje. Oblíbenost se přebírá od nejbližší
+ * položky (`like`), protože k novým zařízením žádný průzkum není.
+ */
+const shares = (values) => ({ city: 0, developers: 0, state: 0, eu: 0, region: 0, private: 0, ...values });
+const RANKING_ESTIMATES = {
+  hospital: { like: 15, urgency: 1, ...shares({ region: 60, state: 30, eu: 10 }) },
+  teachingHospital: { like: 15, urgency: 2, ...shares({ state: 80, eu: 20 }) },
+  rehabilitation: { like: 15, urgency: 2, ...shares({ private: 70, city: 20, region: 10 }) },
+  pool: { like: 5, urgency: 4, ...shares({ city: 60, state: 20, region: 10, developers: 10 }) },
+  sport: { like: 5, urgency: 4, ...shares({ city: 50, state: 30, region: 10, private: 10 }) },
+  culture: { like: 9, urgency: 4, ...shares({ city: 40, region: 30, state: 20, eu: 10 }) },
+  congress: { like: 4, urgency: 5, ...shares({ city: 40, region: 10, private: 50 }) },
+  regionalSchool: { like: 20, urgency: 3, ...shares({ region: 80, state: 10, eu: 10 }) },
+  university: { like: 20, urgency: 4, ...shares({ state: 80, eu: 20 }) },
+  shop: { like: 7, urgency: 3, ...shares({ private: 100 }) },
+  service: { like: 7, urgency: 4, ...shares({ private: 100 }) },
+  lodging: { like: 7, urgency: 5, ...shares({ private: 100 }) }
+};
+const RANKING_ESTIMATE_BY_UUR = {
+  hospital: "hospital", teachingHospital: "teachingHospital", rehabilitation: "rehabilitation", pool: "pool",
+  arena: "sport", athletics: "sport", stadium: "sport", exhibition: "culture", museum: "culture", museums: "culture",
+  specialLibrary: "culture", scientificLibrary: "culture", congress: "congress", followUp: "regionalSchool",
+  higherSchool: "regionalSchool", conservatory: "regionalSchool", academy: "regionalSchool",
+  university: "university", research: "university"
+};
+const RANKING_ESTIMATE_BY_SHOP = { food: "service", services: "service", finance: "service", lodging: "lodging" };
+/** Vlastní položka nemá předlohu, použije se typický zástupce její skupiny. */
+const RANKING_REFERENCE_BY_CATEGORY = [
+  [/skol/, 20], [/prostranstvi|zelen|sport/, 19], [/social|bydleni/, 11], [/zdravot/, 15],
+  [/kultur|sprav/, 4], [/parkovani$/, 13], [/doprav|bezpec/, 18], [/technick|vodni/, 21], [/./, 4]
+];
+
+function getRankingReference(id) {
+  return BUDUJ_MESTO_DEFAULTS.find((item) => item.id === id) || null;
+}
+
+function getRankingEstimate(name) {
+  const { like, ...values } = RANKING_ESTIMATES[name];
+  const reference = getRankingReference(like);
+  return { ...values, name: reference.name, preference: reference.preference, isEstimate: true };
+}
 
 function normalizeHandoffText(value) {
   return String(value ?? "").toLocaleLowerCase("cs")
@@ -16112,11 +21011,17 @@ function normalizeHandoffText(value) {
 
 function getBudujMestoSource(row) {
   if (row.item) {
-    const ref = String(row.item.id ?? "");
-    const sourceId = BUDUJ_MESTO_SOURCE_BY_REF[ref];
-    return sourceId
-      ? BUDUJ_MESTO_DEFAULTS.find((item) => item.id === sourceId) || null
-      : null;
+    const ref = String(row.item.id ?? "").replace(/^VYB_32_.*/, "VYB_32");
+    if (isMmrWasteYard(row.item)) return getRankingReference(17);
+    if (BUDUJ_MESTO_SOURCE_BY_REF[ref]) return getRankingReference(BUDUJ_MESTO_SOURCE_BY_REF[ref]);
+    const category = normalizeHandoffText(row.item.category);
+    const [, sourceId] = RANKING_REFERENCE_BY_CATEGORY.find(([pattern]) => pattern.test(category)) || [null, 4];
+    return { ...getRankingReference(sourceId), isEstimate: true };
+  }
+  if (row.kind === "uur") {
+    const entry = getSelectedCommercialEntries().find(({ key }) => key === row.key)?.entry;
+    if (!entry) return null;
+    return getRankingEstimate(RANKING_ESTIMATE_BY_UUR[entry.key] || RANKING_ESTIMATE_BY_SHOP[entry.commercial] || "shop");
   }
   if (row.key === SPECIAL_BUILDING_PARKING_REALIZATION_KEY) {
     return BUDUJ_MESTO_DEFAULTS.find((item) => item.id === 13);
@@ -16129,129 +21034,6 @@ function getBudujMestoSource(row) {
     return BUDUJ_MESTO_DEFAULTS.find((item) => item.id === sourceId) || null;
   }
   return null;
-}
-
-function createRankingHandoffWorkbook(rows, skippedRows) {
-  const sourceMinPreference = Math.min(...BUDUJ_MESTO_DEFAULTS.map((item) => item.preference));
-  const sourceMaxPreference = Math.max(...BUDUJ_MESTO_DEFAULTS.map((item) => item.preference));
-  const mappedRows = rows.map((row) => {
-    const source = getBudujMestoSource(row);
-    if (!source) return null;
-    return { row, source };
-  }).filter(Boolean);
-
-  const setCell = (sheet, row, column, value) => {
-    const address = XLSX.utils.encode_cell({ r: row - 1, c: column - 1 });
-    sheet[address] = { t: typeof value === "number" ? "n" : "s", v: value };
-  };
-  const fields = [
-    ["id", "ID", "integer", "identifier"],
-    ["name", "Název položky", "text", "identifier"],
-    ["cost", "Finanční náročnost celková RTS", "number", "cost"],
-    ["score", "Index Kamechy", "number", "calculated-score"],
-    ["urgency", "Naléhavost (legislativní a plánovací)", "number", "urgency"],
-    ["preference", "Preference respondentů", "number", "preference"],
-    ["city", "Město [%]", "percent", "funding-share"],
-    ["developers", "Developeři [%]", "percent", "funding-share"],
-    ["state", "Stát [%]", "percent", "funding-share"],
-    ["eu", "EU [%]", "percent", "funding-share"],
-    ["region", "Kraj [%]", "percent", "funding-share"],
-    ["private", "Soukromí [%]", "percent", "funding-share"],
-    ["selected", "Zařadit do výpočtu", "boolean", "selection-filter"]
-  ];
-  const sheet = {};
-  setCell(sheet, 1, 2, "Projekt z aplikace Vybavenost podle potřeb území");
-  setCell(sheet, 2, 2, "Preference a podíly financování jsou předvyplněné odhady podle analogických položek; nejde o výsledek nového dotazníku.");
-  fields.forEach(([key, label, type, mode], index) => {
-    const column = index + 1;
-    setCell(sheet, 4, column, `field:${key}`);
-    setCell(sheet, 5, column, type);
-    setCell(sheet, 6, column, mode);
-    setCell(sheet, 7, column, label);
-  });
-  setCell(sheet, 4, 14, "weight:funding");
-  setCell(sheet, 5, 14, "number");
-  setCell(sheet, 6, 14, "funding-burden");
-  setCell(sheet, 7, 14, "Celková váha nevyrovnané finanční zátěže");
-
-  const rankingRows = mappedRows.map(({ row, source }, index) => ({
-    id: index + 1,
-    name: row.item?.id === "VYB_07B" ? "Městské byty" : row.label,
-    cost: row.cost,
-    urgency: source.urgency,
-    preference: mappedRows.length > 1
-      ? Math.round(1 + ((source.preference - sourceMinPreference)
-        / Math.max(1, sourceMaxPreference - sourceMinPreference))
-        * (mappedRows.length - 1))
-      : 1,
-    city: source.city,
-    developers: source.developers,
-    state: source.state,
-    eu: source.eu,
-    region: source.region,
-    private: source.private,
-    selected: 1
-  }));
-  rankingRows.forEach((item, index) => {
-    const row = index + 8;
-    [
-      item.id, item.name, item.cost, "", item.urgency, item.preference,
-      item.city, item.developers, item.state, item.eu, item.region, item.private, item.selected
-    ].forEach((value, column) => {
-      if (value !== "") setCell(sheet, row, column + 1, value);
-    });
-  });
-  const weightRow = rankingRows.length + 9;
-  setCell(sheet, weightRow, 2, "koeficienty vážení položek (0-10)");
-  const handoffWeights = {
-    cost: 3, urgency: 0, preference: 3, city: 5,
-    developers: 10, state: 0, eu: 0, region: 0, private: 0
-  };
-  fields.forEach(([key], index) => {
-    if (Object.hasOwn(handoffWeights, key)) {
-      setCell(sheet, weightRow, index + 1, handoffWeights[key]);
-    }
-  });
-  setCell(sheet, weightRow, 14, 1);
-  sheet["!ref"] = `A1:N${weightRow}`;
-  sheet["!cols"] = [
-    { wch: 8 }, { wch: 54 }, { wch: 22 }, { wch: 18 }, { wch: 15 }, { wch: 22 },
-    { wch: 14 }, { wch: 16 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 14 },
-    { wch: 18 }, { wch: 45 }
-  ];
-
-  const sourcesSheet = XLSX.utils.aoa_to_sheet([
-    ["PŮVOD ODHADŮ PRO BUDUJ MĚSTO!"],
-    ["Financování je převzato beze změny z uvedené analogické položky původních dat Buduj město!; preference je lineárně převedena z jejího pořadí do pořadí vybraných položek."],
-    ["Hodnoty preference jsou pouze modelový odhad, nikoli výsledek dotazníku. Podíly financování se automaticky nenormalizují."],
-    ["Položka", "ID zdroje", "Referenční položka Buduj město!", "Preference zdroje", "Odhad preference", "Město %", "Developeři %", "Stát %", "EU %", "Kraj %", "Soukromí %", "Kapacita / rozsah", "Cena (Kč)", "Přenos"],
-    ...mappedRows.map(({ row, source }, index) => [
-      row.label,
-      row.item?.id || row.key,
-      source.name,
-      source.preference,
-      rankingRows[index].preference,
-      source.city,
-      source.developers,
-      source.state,
-      source.eu,
-      source.region,
-      source.private,
-      row.quantityText,
-      row.cost,
-      "Financování převzato; preference převedena podle pořadí"
-    ]),
-    ...(skippedRows.length ? [[], ["Vynecháno — bez dostupné referenční položky"], ...skippedRows.map((row) => [row.label])] : [])
-  ]);
-  sourcesSheet["!cols"] = [
-    { wch: 54 }, { wch: 24 }, { wch: 38 }, { wch: 18 }, { wch: 18 },
-    { wch: 12 }, { wch: 14 }, { wch: 12 }, { wch: 10 }, { wch: 10 },
-    { wch: 14 }, { wch: 28 }, { wch: 18 }, { wch: 50 }
-  ];
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, sheet, "List 1");
-  XLSX.utils.book_append_sheet(workbook, sourcesSheet, "Původ odhadů");
-  return { workbook, mappedCount: rankingRows.length, skippedRows };
 }
 
 function createRankingHandoffItems(rows) {
@@ -16279,16 +21061,9 @@ function createRankingHandoffItems(rows) {
   }));
   return {
     items,
+    estimatedCount: mappedRows.filter(({ source }) => source.isEstimate).length,
     skippedRows: rows.filter((row) => !getBudujMestoSource(row))
   };
-}
-
-function openAutomaticItemsDialog() {
-  if (!state.workbook || !state.items.length) {
-    showNotice("Nejprve načtěte zdrojový Excel projektu.", true);
-    return;
-  }
-  if (!elements.automaticItemsDialog.open) elements.automaticItemsDialog.showModal();
 }
 
 function applyAutomaticItems(standard) {
@@ -16296,9 +21071,9 @@ function applyAutomaticItems(standard) {
     throw new Error("Vyberte zákonný nebo doporučený standard.");
   }
   const candidates = new Map(getRequirementItems(state.items, standard)
-    .filter((item) => !HIDDEN_DUPLICATE_ITEM_IDS.has(item.id)
+    .filter((item) => !isHiddenDuplicate(item)
       && !REMOVED_SOCIAL_SERVICE_ITEM_IDS.has(item.id)
-      && !isItemCapacitySatisfied(item)
+      && !isItemCapacitySatisfied(item, standard)
       && (standard !== "recommended" || !isMmrRequirementInactive(item)))
     .map((item) => [item.key, item]));
   const disclosureState = captureRequirementDisclosureState();
@@ -16329,6 +21104,7 @@ function applyAutomaticItems(standard) {
       state.realizationStandardOverrides[parkingKey] = "legal";
     }
   }
+  if (standard === "recommended") addedCount += selectLowerStandardItems(["legal"]);
   changedItems.forEach(syncRealizationSelectionControls);
   syncParkingReserveControls();
   renderCategories();
@@ -16358,7 +21134,7 @@ function retryRankingHandoff() {
   if (!pendingRankingHandoff) return;
   if (rankingHandoffAttempts >= 20) {
     pendingRankingHandoff = null;
-    showNotice("Buduj město! neodpovědělo na předání položek. Zavřete okno a zkuste předání znovu.", true);
+    showNotice("Seřazení prioritní realizace neodpovědělo na předání položek. Zavřete okno a zkuste předání znovu.", true);
     return;
   }
   sendPendingRankingHandoff();
@@ -16407,100 +21183,35 @@ function continueToRankingApp() {
     showNotice("Nejprve vyberte alespoň jednu položku k realizaci.", true);
     return;
   }
-  const pricedRows = rows.filter((row) => Number.isFinite(row.cost) && row.cost >= 0);
+  // Co už zajišťuje okolí, se nestaví, do pořadí staveb proto nepatří.
+  const builtRows = rows.filter((row) => !row.zero && row.cost !== 0);
+  const pricedRows = builtRows.filter((row) => Number.isFinite(row.cost) && row.cost > 0);
   if (!pricedRows.length) {
     showNotice("Vybrané realizace nemají vypočtenou cenu, proto je nelze předat k vážení.", true);
     return;
   }
-  const { items, skippedRows } = createRankingHandoffItems(pricedRows);
+  const { items, estimatedCount, skippedRows } = createRankingHandoffItems(pricedRows);
   if (!items.length) {
-    showNotice("Pro vybrané položky se nepodařilo určit referenční položku v Buduj město!.", true);
+    showNotice("Pro vybrané položky chybí podklady pro řazení.", true);
     return;
   }
-  const unpricedCount = rows.length - pricedRows.length;
+  const unpricedCount = builtRows.length - pricedRows.length;
   openRankingApp({
     projectName: state.fileName.replace(/\.(?:xlsx|xls|xlsm)$/i, "") || "Projekt",
     items
   });
   const warnings = [];
+  if (rows.length > builtRows.length) {
+    warnings.push(`Vynecháno položek, které už zajišťuje okolí: ${rows.length - builtRows.length}.`);
+  }
   if (skippedRows.length) {
     warnings.push(`Bez referenční položky vynecháno ${skippedRows.length}: ${skippedRows.map((row) => row.label).join(", ")}.`);
   }
-  if (unpricedCount) warnings.push(`Bez vypočtené ceny vynecháno ${unpricedCount} položek.`);
-  showNotice(`Otevřeno Buduj město! s ${items.length} položkami.${warnings.length ? ` ${warnings.join(" ")}` : ""}`,
-    warnings.length > 0);
-}
-
-async function exportRealizedItemsWorkbook() {
-  if (!state.workbook || !state.items.length) {
-    showNotice("Nejprve načtěte zdrojový Excel, aby bylo možné vyexportovat realizované položky.", true);
-    return;
-  }
-  const selectedKeys = getRealizationExportSelectionKeys();
-  if (!selectedKeys.size) {
-    showNotice("Nejprve zaškrtněte v přehledu alespoň jednu položku k realizaci.", true);
-    return;
-  }
-  const selectedItems = state.items.filter((item) => selectedKeys.has(item.key)
-    && !isInfrastructureItem(item));
-  const selectedVariants = getRealizationPlan().selectedVariants;
-  const hasSpecialParking = selectedKeys.has(SPECIAL_BUILDING_PARKING_REALIZATION_KEY);
-  const hasBrnoRequirements = BRNO_REQUIREMENTS.some((item) => selectedKeys.has(item.key));
-  const hasReserve = state.items.some((item) =>
-    selectedKeys.has(item.key) && isRequirementReserveItem(item));
-  if (!selectedItems.length && !hasSpecialParking && !hasBrnoRequirements && !hasReserve) {
-    showNotice("Vybranou technickou infrastrukturu nelze exportovat; vyberte její rezervu nebo jinou položku vybavenosti.", true);
-    return;
-  }
-  const selectedNonLegal = selectedVariants.some((entry) => entry.kind !== "legal")
-    || selectedItems.some((item) => !hasRealizationKindSelections(item)
-      && getRealizationExportKind(item) !== "legal");
-  let kindOverrides = new Map();
-  if (selectedNonLegal) {
-    const groups = getRealizationCompletionGroups(selectedKeys);
-    if (groups.length) {
-      const selectedKinds = await showRealizationCompletionDialog(groups);
-      if (selectedKinds === null) return;
-      kindOverrides = applyExportCompletionSelection(groups, selectedKinds);
-    }
-  }
-  let rows = getRealizationExportRows(kindOverrides);
-  const questionableRows = rows.filter((row) => row.zero || row.gray);
-  if (questionableRows.length) {
-    const confirmed = await showRealizationZeroConfirmation(questionableRows);
-    if (confirmed === null) return;
-    if (!confirmed) {
-      const omittedKeys = new Set(questionableRows.map((row) => row.key));
-      rows = rows.filter((row) => !omittedKeys.has(row.key));
-    }
-  }
-  const pricedRows = rows.filter((row) => Number.isFinite(row.cost));
-  const omittedUnpricedCount = rows.length - pricedRows.length;
-  if (!pricedRows.length) {
-    showNotice(hasBrnoRequirements
-      ? "Brněnské předpisy stanovují kapacity, nikoli ceny. Bez samostatného ocenění nelze tyto položky zahrnout do cenového exportu."
-      : "Pro vybrané položky není dostupná žádná vypočtená cena; export nebyl vytvořen.", true);
-    return;
-  }
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook,
-    createRealizationExportSheet(pricedRows, omittedUnpricedCount), "Realizované položky");
-  const file = XLSX.write(workbook, { bookType: "xlsx", type: "array", compression: true });
-  const download = document.createElement("a");
-  const url = URL.createObjectURL(new Blob([file], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-  }));
-  download.href = url;
-  download.download = `${state.fileName.replace(/\.(?:xlsx|xls|xlsm)$/i, "") || "Projekt"}_realizace.xlsx`;
-  document.body.append(download);
-  download.click();
-  setTimeout(() => {
-    URL.revokeObjectURL(url);
-    download.remove();
-  }, 1000);
-  const omittedNote = omittedUnpricedCount
-    ? ` Vynecháno položek bez vypočtené ceny: ${omittedUnpricedCount}.` : "";
-  showNotice(`Export realizací obsahuje ${pricedRows.length} oceněných položek; technická infrastruktura byla vynechána.${omittedNote}`);
+  if (unpricedCount) warnings.push(`Vynecháno položek bez ceny: ${unpricedCount}.`);
+  const estimated = estimatedCount
+    ? ` U ${estimatedCount} z nich jsou naléhavost a financování odhad aplikace, zkontrolujte je v úpravě položky.` : "";
+  showNotice(`Do řazení předáno položek: ${items.length}.${estimated}${warnings.length ? ` ${warnings.join(" ")}` : ""}`,
+    skippedRows.length + unpricedCount > 0);
 }
 
 function toggleNearbyCapacitySatisfaction(event) {
@@ -16566,25 +21277,6 @@ document.querySelector("#excel-export").addEventListener("click", () => {
   }
 });
 
-elements.realizedExport.addEventListener("click", openAutomaticItemsDialog);
-elements.automaticItemsForm.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const standard = new FormData(elements.automaticItemsForm)
-    .get("automatic-standard");
-  elements.automaticItemsDialog.close();
-  try {
-    applyAutomaticItems(standard);
-  } catch (error) {
-    showNotice(`Automatické doplnění položek se nepodařilo: ${error instanceof Error ? error.message : String(error)}`, true);
-  }
-});
-document.querySelector("#close-automatic-items").addEventListener("click", () =>
-  elements.automaticItemsDialog.close());
-document.querySelector("#cancel-automatic-items").addEventListener("click", () =>
-  elements.automaticItemsDialog.close());
-elements.automaticItemsDialog.addEventListener("click", (event) => {
-  if (event.target === elements.automaticItemsDialog) elements.automaticItemsDialog.close();
-});
 elements.rankingAppFrame.addEventListener("load", () => {
   elements.rankingAppFrame.dataset.loaded = "true";
   syncRankingAppTheme();
@@ -16635,175 +21327,818 @@ elements.continueToRanking.addEventListener("click", () => {
   try {
     continueToRankingApp();
   } catch (error) {
-    showNotice(`Předání projektu do Buduj město! se nepodařilo: ${error instanceof Error ? error.message : String(error)}`, true);
+    showNotice(`Předání do Seřazení prioritní realizace se nepodařilo: ${error instanceof Error ? error.message : String(error)}`, true);
   }
 });
 
+const AUTOMATED_CAPACITY_PREFIX = "Analýza okolí (";
+
+function isAutomatedCapacity(edit) {
+  return String(edit?.source || "").startsWith(AUTOMATED_CAPACITY_PREFIX);
+}
+
+// Zubní lékařství a sběrný dvůr mají v sešitu stejné ID, proto má přednost klíč položky.
+function getInventoryImport(item) {
+  if (state.inventoryImports[item.key]) return state.inventoryImports[item.key];
+  return state.items.filter((candidate) => candidate.id === item.id).length > 1
+    && !isHealthcareItem(item) ? undefined : state.inventoryImports[item.id];
+}
+
+function findInventoryImportItem(row) {
+  const ref = String(row.ref || "").trim();
+  const appId = String(row.appId || ref).trim();
+  const exact = state.items.filter((candidate) => candidate.id === appId || candidate.key === appId);
+  if (exact.length > 1) {
+    const healthcare = ref.endsWith("_healthcare")
+      || String(row.category || "").toLocaleUpperCase("cs").includes("ZDRAVOTNICTVÍ");
+    return exact.find((candidate) => isHealthcareItem(candidate) === healthcare) || exact[0];
+  }
+  return exact[0] || state.items.find((candidate) =>
+    candidate.id === ref || candidate.id?.startsWith(ref + "_") || candidate.key === ref);
+}
+
+// Pouhý počet nalezených míst není doložená kapacita zařízení.
+function hasImportedCapacitySource(row) {
+  return Boolean(row.capacitySource) && numericOrNull(row.capacity) !== null
+    && row.capacityMethod !== "count_of_objects";
+}
+
+function getBedsPerFlat() {
+  const value = numericOrNull(getSecondary("BEDS_PER_FLAT"));
+  return value !== null && value > 0 ? value : 1.5;
+}
+
+// Lůžka na byty: uvedená velikost pokojů má přednost, jinak platí nastavený předpoklad.
+function convertBedsToFlats(row) {
+  const groups = Array.isArray(row.bedGroups) && row.bedGroups.length
+    ? row.bedGroups : [{ beds: row.capacity, bedsPerFlat: null }];
+  const fallback = getBedsPerFlat();
+  let beds = 0;
+  let flats = 0;
+  let knownBeds = 0;
+  for (const group of groups) {
+    const count = Math.max(0, numericOrNull(group.beds) ?? 0);
+    const size = numericOrNull(group.bedsPerFlat);
+    beds += count;
+    flats += count / (size > 0 ? size : fallback);
+    if (size > 0) knownBeds += count;
+  }
+  return { beds, flats: Math.round(flats), knownBeds, fallback };
+}
+
+function describeBedConversion({ beds, flats, knownBeds, fallback }) {
+  const rest = beds - knownBeds;
+  const parts = [];
+  if (knownBeds > 0) parts.push(`${formatNumber(knownBeds)} lůžek podle uvedené velikosti pokojů`);
+  if (rest > 0) parts.push(`${formatNumber(rest)} lůžek ÷ ${formatNumber(fallback)} lůžka na byt`);
+  if (!parts.length) parts.push("0 lůžek");
+  return `Převod: ${parts.join(" + ")} = ${formatNumber(flats)} ${czechCountUnit(flats, "byt", "byty", "bytů")}.`;
+}
+
+function recalculateImportedFlats() {
+  for (const item of state.items) {
+    const imported = getInventoryImport(item);
+    const edit = state.capacityEdits[item.key];
+    if (item.id !== "VYB_06B" || !imported?.importedBeds || !isAutomatedCapacity(edit)) continue;
+    const conversion = convertBedsToFlats(imported);
+    edit.quantity = String(conversion.flats);
+    edit.note = String(edit.note || "")
+      .replace(/Převod: .*? (?:bytů|byty|byt)\./, describeBedConversion(conversion));
+    imported.appliedCapacity = conversion.flats;
+  }
+}
+
+function formatFoundCount(item, count) {
+  const unit = item.category === "PARKOVÁNÍ" ? "stání"
+    : item.id === "VYB_04B" ? czechCountUnit(count, "park", "parky", "parků")
+      : item.id === "VYB_16" ? czechCountUnit(count, "lékárna", "lékárny", "lékáren")
+        : "zařízení";
+  return `${formatNumber(count)} ${unit}`;
+}
+
+// Převede řádky mapy na kapacitní vstupy ve stavu aplikace. Neukládá ani nepřekresluje;
+// volá ji průvodce přenosem, který změny nejdřív nabídne ke schválení.
 function applyInventoryCapacityImport(payload) {
   const rows = Array.isArray(payload?.rows) ? payload.rows : [];
-  if (!rows.length) {
-    showNotice("Seznam vybavenosti neobsahuje žádné položky.", true);
-    return;
-  }
   const previousImports = state.inventoryImports || {};
-  let matched = 0;
-  let invalid = 0;
-  let duplicate = 0;
-  let notEvaluated = 0;
+  const entries = [];
   const importedItemKeys = new Set();
   state.inventoryImports = {};
   for (const row of rows) {
     const ref = String(row?.ref || "").trim();
-    if (!ref) continue;
-    state.inventoryImports[ref] = row;
-    if (row.osmStatus === "duplicate_review") {
-      duplicate++;
-      continue;
-    }
-    const appId = String(row.appId || ref).trim();
-    const item = state.items.find(candidate =>
-      candidate.id === appId || candidate.key === appId
-    ) || state.items.find(candidate =>
-      candidate.id === ref || candidate.id?.startsWith(ref + "_") || candidate.key === ref
-    );
-    if (!item) continue;
-    const previousImport = previousImports[ref] || previousImports[appId];
+    if (!ref || row.osmStatus === "duplicate_review") continue;
+    const item = findInventoryImportItem(row);
+    if (!item || importedItemKeys.has(item.key)) continue;
+    const previousImport = previousImports[item.key] || previousImports[item.id];
     const priorFoundCount = numericOrNull(previousImport?.foundCount);
     const estimates = state.itemEstimateValues[item.key];
     if (estimates && priorFoundCount !== null
       && numericOrNull(estimates.ITEM_QUANTITY) === priorFoundCount) {
       delete estimates.ITEM_QUANTITY;
     }
-    const clearAutomatedCapacity = () => {
-      const existingCapacity = getCapacityEdit(item);
-      if (existingCapacity.source === "Analýza okolí (OSM / NRPZS)") {
+    const foundCount = numericOrNull(row.foundCount);
+    const skip = (reason, count = null) => {
+      const existingCapacity = state.capacityEdits[item.key];
+      if (isAutomatedCapacity(existingCapacity)) {
         state.capacityEdits[item.key] = {
-          ...existingCapacity,
-          quantity: "",
-          source: "",
-          date: "",
-          note: ""
+          ...existingCapacity, quantity: "", source: "", date: "", note: ""
         };
       }
+      state.inventoryImports[item.key] = {
+        ...row, ref, appId: item.id, foundCount: count,
+        appliedCapacity: null, appliedUnit: getCapacityUnit(item),
+        importedAt: getLocalIsoDate(), notAppliedReason: reason
+      };
+      importedItemKeys.add(item.key);
+      entries.push({ item, row, foundCount: count, quantity: null, reason });
     };
     if (row.analysisAvailable === false) {
-      clearAutomatedCapacity();
-      state.inventoryImports[item.id] = {
-        ...row,
-        ref,
-        appId: item.id,
-        foundCount: null,
-        appliedCapacity: null,
-        appliedUnit: getCapacityUnit(item),
-        importedAt: getLocalIsoDate(),
-        notAppliedReason: row.notAppliedReason
-          || "Položka nemá v mapovém seznamu řádek pro vyhodnocení."
-      };
-      notEvaluated++;
+      skip(row.notAppliedReason || "Položka nemá v mapovém seznamu řádek pro vyhodnocení.");
       continue;
     }
     if (row.osmStatus && !["candidate", "broad_candidate"].includes(row.osmStatus)) {
-      clearAutomatedCapacity();
       const statusNotes = {
         official_dataset_required: "Položka vyžaduje určený oficiální datový zdroj, který tento mapový import neobsahuje.",
         scenario_only: "Jde o scénářovou položku bez samostatného mapového vyhledávání.",
         technical_network_data_required: "Položku lze ověřit jen z dat správce technické sítě; mapové body nestačí."
       };
-      state.inventoryImports[item.id] = {
-        ...row,
-        ref,
-        appId: item.id,
-        foundCount: null,
-        appliedCapacity: null,
-        appliedUnit: getCapacityUnit(item),
-        importedAt: getLocalIsoDate(),
-        notAppliedReason: statusNotes[row.osmStatus]
-          || "Katalog ji neoznačuje jako automaticky vyhodnocovanou položku."
-      };
-      notEvaluated++;
+      skip(statusNotes[row.osmStatus]
+        || "Katalog ji neoznačuje jako automaticky vyhodnocovanou položku.");
       continue;
     }
+    if (getCapacityPoolKey(item) !== item.key) {
+      skip("Stání se započítávají společně s rezidentními stáními.", foundCount);
+      continue;
+    }
+    const countsFacilities = item.id === "VYB_04B" || item.id === "VYB_16";
     const reservePerItem = numericOrNull(row.reservePerItem);
-    const capacityConversionMissing = row.capacityAvailable === false
-      || (row.capacityAvailable !== true
-        && (reservePerItem === null || reservePerItem <= 0));
-    if (capacityConversionMissing) {
-      clearAutomatedCapacity();
-      const foundCount = numericOrNull(row.foundCount);
-      state.inventoryImports[item.id] = {
-        ...row,
-        ref,
-        appId: item.id,
-        foundCount: foundCount !== null && foundCount >= 0 ? foundCount : null,
-        appliedCapacity: null,
-        appliedUnit: getCapacityUnit(item),
-        importedAt: getLocalIsoDate(),
-        notAppliedReason: row.notAppliedReason
-          || (row.capacityMethod === "parking_geometry_and_stall_count"
-            ? "Bez ověřeného počtu stání nelze z polohy určit parkovací kapacitu."
-            : "Z mapových podkladů nebyl doložen převod nalezeného objektu na kapacitní jednotku.")
-      };
-      notEvaluated++;
+    if (!countsFacilities && (row.capacityAvailable === false
+      || (row.capacityAvailable !== true && (reservePerItem === null || reservePerItem <= 0)))) {
+      skip(row.notAppliedReason
+        || (row.capacityMethod === "parking_geometry_and_stall_count"
+          ? "Bez ověřeného počtu stání nelze z polohy určit parkovací kapacitu."
+          : "Z mapových podkladů nebyl doložen převod nalezeného objektu na kapacitní jednotku."),
+      foundCount !== null && foundCount >= 0 ? foundCount : null);
       continue;
     }
-    if (importedItemKeys.has(item.key)) {
-      duplicate++;
-      continue;
-    }
-    const foundCount = numericOrNull(row.foundCount);
-    const importedCapacity = numericOrNull(row.totalCapacity);
+    const explicitCapacity = numericOrNull(row.capacity);
+    const importedCapacity = countsFacilities ? foundCount
+      : explicitCapacity ?? numericOrNull(row.totalCapacity) ?? numericOrNull(row.freeCapacity);
     if (foundCount === null || foundCount < 0
       || importedCapacity === null || importedCapacity < 0) {
-      invalid++;
+      skip("Mapa předala neplatnou hodnotu.");
       continue;
     }
-
-    const importedAt = getLocalIsoDate();
-    const appliedCapacity = item.id === "VYB_16" ? foundCount : importedCapacity;
+    const hasSourceCapacity = hasImportedCapacitySource(row);
+    const conversion = item.id === "VYB_06B" ? convertBedsToFlats(row) : null;
+    const appliedCapacity = conversion ? conversion.flats : importedCapacity;
     const appliedUnit = getCapacityUnit(item);
-    const noteUnit = item.id === "VYB_16"
-      ? czechCountUnit(appliedCapacity, "lékárenský ekvivalent",
-        "lékárenské ekvivalenty", "lékárenských ekvivalentů")
-      : String(appliedUnit).replace(/[.]+$/, "");
-    const noteParts = [
-      item.id === "VYB_16"
-        ? `Automatizovaná analýza našla ${formatNumber(foundCount)} ${czechCountUnit(foundCount, "lékárnu", "lékárny", "lékáren")}.`
-        : `Automatizovaná analýza našla ${formatNumber(foundCount)} zařízení.`,
-      `Z mapového odhadu bylo přeneseno ${formatNumber(appliedCapacity)} ${noteUnit}.`
-    ];
-    if (row.reserveMethod) noteParts.push(`Převod: ${row.reserveMethod}.`);
-    else if (numericOrNull(row.reservePerItem) !== null) {
-      noteParts.push(`Výpočet přenosu: ${formatNumber(foundCount)} × ${formatNumber(numericOrNull(row.reservePerItem))} ${appliedUnit}.`);
+    const noteParts = [`Automatizovaná analýza našla v území: ${formatFoundCount(item, foundCount)}.`];
+    if (conversion) {
+      noteParts.push(`Zjištěná kapacita ${formatNumber(conversion.beds)} lůžek.`,
+        describeBedConversion(conversion));
+    } else if (item.id === "VYB_04B") {
+      noteParts.push("Započítává se počet parků; výměru každého z nich ověřte proti doporučeným 0,5 ha.");
+    } else if (appliedCapacity !== foundCount) {
+      noteParts.push(`Přenesená kapacita: ${formatNumber(appliedCapacity)} ${String(appliedUnit).replace(/[.]+$/, "")}.`);
     }
-    noteParts.push("Nalezená poloha sama o sobě nepotvrzuje skutečnou volnou provozní kapacitu.");
+    if (hasSourceCapacity) {
+      noteParts.push(`Jde o plnou kapacitu; započtený podíl určuje limit v aplikaci. Zdroj: ${row.capacitySource}.`);
+    } else if (!countsFacilities) {
+      if (row.reserveMethod) noteParts.push(`Převod: ${row.reserveMethod}.`);
+      noteParts.push("Nalezená poloha sama o sobě nepotvrzuje provozní kapacitu zařízení.");
+    }
+    const importedAt = getLocalIsoDate();
     state.capacityEdits[item.key] = {
       ...getCapacityEdit(item),
       quantity: String(appliedCapacity),
-      source: "Analýza okolí (OSM / NRPZS)",
+      source: hasSourceCapacity
+        ? "Analýza okolí (Data.Brno / ISV / OSM / NRPZS)" : "Analýza okolí (OSM / NRPZS)",
       date: importedAt,
       note: noteParts.join(" ")
     };
-    state.inventoryImports[item.id] = {
-      ...row,
-      ref,
-      appId: item.id,
-      foundCount,
-      appliedCapacity,
-      appliedUnit,
-      importedAt
+    state.inventoryImports[item.key] = {
+      ...row, ref, appId: item.id, foundCount, appliedCapacity, appliedUnit, importedAt,
+      ...(conversion ? { importedBeds: conversion.beds } : {})
     };
     importedItemKeys.add(item.key);
-    matched++;
+    entries.push({ item, row, foundCount, quantity: appliedCapacity, conversion });
   }
+  return entries;
+}
+
+// ---- Průvodce přenosem z mapy: každá hodnota se nejdřív nabídne ke schválení. ----
+const TRANSFER_TERRITORY_CODES = ["OBEC", "O_sidlo", "S_uzemi", "TYP_UZEMI", "KOD_TVAR",
+  "S_ZASTAVENA_HA", "ROAD_LENGTH_CURRENT_M", "ROAD_WIDTH_CURRENT_M"];
+const ACCESS_AREA_CODE = "Plocha pro odhad dostupnosti";
+let transferGuide = null;
+
+function getTransferTerritorySteps(territory) {
+  if (!territory || typeof territory !== "object") return [];
+  const residents = numericOrNull(territory.residents);
+  const area = numericOrNull(territory.areaHa);
+  const builtArea = numericOrNull(territory.builtAreaHa);
+  const roadLength = numericOrNull(territory.roadLengthM);
+  const roadWidth = numericOrNull(territory.roadWidthM);
+  const territoryType = getMmrTerritoryType(UUR_SETTLEMENTS?.find(territory.place));
+  const shape = territory.shape;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(territory.residentsDate || "")
+    ? territory.residentsDate.split("-").reverse().map(Number).join(". ") : "";
+  const settlement = isSettlementData(territory.settlement) ? territory.settlement : null;
+  const hasSettlement = getAccessAreaCode() === "ZASTAVBA"
+    && JSON.stringify(settlement) === JSON.stringify(state.settlement);
+  const steps = [
+    typeof territory.place === "string" && territory.place && {
+      code: "OBEC", proposed: territory.place, unit: "", title: "Obec nebo městská část",
+      source: "Sídlo, ve kterém podle RÚIAN leží nakreslené území.",
+      effect: "Určuje kategorii centra osídlení, spádové okolí a doporučení ÚÚR."
+    },
+    residents !== null && residents >= 0 && {
+      code: "O_sidlo", proposed: Math.round(residents), unit: "obyvatel",
+      title: "Současní obyvatelé území",
+      source: `Odhad z mřížky obyvatel města Brna uvnitř nakreslené hranice${date ? `, stav k ${date}` : ""}.`,
+      effect: "Z tohoto počtu vychází potřeba při volbě „Současné území“."
+    },
+    area !== null && area > 0 && {
+      code: "S_uzemi", proposed: area, unit: "ha", title: "Rozloha řešeného území",
+      source: "Vypočteno z nakreslené hranice.",
+      effect: "Ovlivňuje odhad docházkových vzdáleností a počtu bodů vybavenosti."
+    },
+    territoryType && {
+      code: "TYP_UZEMI", proposed: `Typ ${territoryType.type}`, unit: "", title: "Typ území podle MMR",
+      source: `${territoryType.reason} Zdroj: Standardy dostupnosti, kapitola 6.`,
+      effect: "Určuje doporučené standardy a podíl bytových a rodinných domů."
+    },
+    shape && /^TVAR_[1-5]$/.test(shape.code) && {
+      code: "KOD_TVAR", proposed: shape.code, unit: "", title: "Tvar území",
+      source: `Nejbližší tvar z číselníku: poměr stran ${formatNumber(Math.round(shape.ratio * 10) / 10)} : 1, kompaktnost ${formatNumber(Math.round(shape.compactness * 100) / 100)} (kruh má 1).`,
+      effect: "Ovlivňuje odhad docházkových vzdáleností."
+    },
+    builtArea > 0 && {
+      code: "S_ZASTAVENA_HA", proposed: builtArea, unit: "ha", title: "Zastavěná plocha",
+      source: "Součet půdorysů budov uvnitř hranice (RÚIAN, průzkum města Brna, OpenStreetMap).",
+      effect: "Údaj pro porovnání, potřebu vybavenosti nemění."
+    },
+    roadLength > 0 && {
+      code: "ROAD_LENGTH_CURRENT_M", proposed: Math.round(roadLength), unit: "m", title: "Délka komunikací",
+      source: "Silnice a ulice pro auta uvnitř hranice podle OpenStreetMap, bez chodníků, polních cest a vjezdů.",
+      effect: "Údaj pro porovnání, potřebu vybavenosti nemění."
+    },
+    roadWidth > 0 && {
+      code: "ROAD_WIDTH_CURRENT_M", proposed: roadWidth, unit: "m", title: "Průměrná šířka komunikací",
+      source: `Změřená šířka je u ${formatNumber(Math.round((numericOrNull(territory.roadMeasuredShare) ?? 0) * 100))} % délky ulic. U zbytku platí obvyklá šířka stejného druhu ulice v okresech Brno-město a Brno-venkov.`,
+      effect: "Údaj pro porovnání, potřebu vybavenosti nemění."
+    }
+  ].filter(Boolean).filter((step) => step.proposed !== getPrimaryInput(step.code))
+    .map((step) => ({ ...step, type: "territory",
+      manual: state.inputOrigins[step.code] === "manual", value: step.proposed }));
+  if (settlement && !hasSettlement) {
+    steps.push({ type: "territory", code: ACCESS_AREA_CODE, settlement,
+      title: "Zástavba pro výpočet docházky", value: "ZASTAVBA", proposed: "ZASTAVBA",
+      manual: false });
+  }
+  return steps;
+}
+
+function renderTransferSettlementStep(body, step) {
+  const model = getSettlementModel(step.settlement);
+  const compare = createElement("div", "transfer-compare");
+  const add = (label, value, className = "") => {
+    const cell = createElement("div", `transfer-value ${className}`);
+    cell.append(createElement("span", "", label), createElement("strong", "", value));
+    compare.append(cell);
+  };
+  add("Teď v aplikaci", transferGuide.originalSettlement.data
+    ? "Zástavba z dřívějšího přenosu" : "Hrubý odhad z velikosti a tvaru plochy");
+  add("Z mapy", `${formatNumber(Math.round(model.total))} obyvatel na ${formatNumber(Math.round(model.areaHa))} ha zástavby`, "is-new");
+  body.append(compare, createElement("p", "transfer-source",
+    "Počty hřišť, škol, zastávek, parků a sběrných míst se spočítají z docházky po skutečných cestách od míst, kde lidé bydlí. Zdroj: obyvatelé města Brna a ČSÚ, cesty z OpenStreetMap."));
+  if (!isAnalysisMode()) {
+    body.append(createElement("p", "transfer-warning",
+      "Mapa zná jen dnešní domy. Pokud projekt staví na volném poli, ponechte původní odhad podle zastavitelné plochy."));
+  }
+}
+
+function getTransferUnit({ item, row, conversion }) {
+  if (conversion || item.category === "PARKOVÁNÍ") return String(getCapacityUnit(item));
+  if (isHealthcareItem(item) && item.id !== "VYB_16") return "pracovišť";
+  return hasImportedCapacitySource(row)
+    ? String(getCapacityUnit(item)).replace(/[.]+$/, "") : "ks";
+}
+
+function getTransferEntrySource(entry, osmDate) {
+  const { row, conversion, item } = entry;
+  const parts = [];
+  if (conversion) parts.push(describeBedConversion(conversion));
+  else if (item.category !== "PARKOVÁNÍ") {
+    parts.push(entry.quantity !== entry.foundCount
+      ? `${formatFoundCount(item, entry.foundCount)}.`
+      : "Počet míst z mapy; jejich skutečnou kapacitu data neuvádějí.");
+  }
+  const estimated = numericOrNull(row.estimatedSiteCount);
+  if (estimated > 0) parts.push(`Z toho odhadem: ${formatFoundCount(item, estimated)}.`);
+  const source = hasImportedCapacitySource(row) ? row.capacitySource : "OpenStreetMap a registry";
+  parts.push(`Zdroj: ${source}${osmDate && /OSM|OpenStreetMap/.test(source) ? ` (OSM k ${osmDate})` : ""}.`);
+  return parts.join(" ");
+}
+
+function startTransferGuide(payload) {
+  if (!Array.isArray(payload?.rows) || !payload.rows.length) {
+    showNotice("Seznam vybavenosti neobsahuje žádné položky.", true);
+    return;
+  }
+  if (!state.items.length) {
+    showNotice("Přenos z mapy počká na načtení podkladů aplikace. Zkuste to za chvíli znovu.", true);
+    return;
+  }
+  const analysisWindow = document.querySelector("#nearby-analysis-window");
+  if (analysisWindow?.classList.contains("is-maximized")) {
+    document.querySelector("#nearby-analysis-toggle").click();
+  }
+  if (!document.querySelector("#user-guide-tour").hidden) finishUserGuide();
+  if (!document.querySelector("#changes-guide-tour").hidden) finishChangesGuide();
+  if (transferGuide) closeTransferGuide(false);
+
+  const pick = () => ({
+    capacityEdits: structuredClone(state.capacityEdits),
+    inventoryImports: structuredClone(state.inventoryImports),
+    itemEstimateValues: structuredClone(state.itemEstimateValues)
+  });
+  const original = pick();
+  const entries = applyInventoryCapacityImport(payload);
+  const proposed = pick();
+  Object.assign(state, structuredClone(original));
+
+  for (const entry of entries) {
+    const edit = original.capacityEdits[entry.item.key];
+    entry.current = numericOrNull(edit?.quantity);
+    entry.manual = entry.current !== null && !isAutomatedCapacity(edit);
+    entry.checked = !entry.manual;
+    entry.value = entry.quantity;
+  }
+  const steps = getTransferTerritorySteps(payload.territory);
+  const territoryCount = steps.length;
+  const groups = new Map();
+  for (const entry of entries.filter((candidate) => candidate.quantity > 0)) {
+    if (!groups.has(entry.item.category)) groups.set(entry.item.category, []);
+    groups.get(entry.item.category).push(entry);
+  }
+  [...groups].sort(([first], [second]) => categoryIndex(first) - categoryIndex(second))
+    .forEach(([category, list]) => steps.push({ type: "equipment", category, entries: list }));
+  const missing = entries.filter((entry) => entry.quantity === 0);
+  const unresolved = entries.filter((entry) => entry.quantity === null);
+  if (missing.length || unresolved.length) {
+    steps.push({ type: "missing", entries: [...missing, ...unresolved], missing, unresolved });
+  }
+  steps.push({ type: "summary" });
+  transferGuide = {
+    steps, index: 0, original, proposed, entries,
+    originalInputs: Object.fromEntries(TRANSFER_TERRITORY_CODES.map((code) =>
+      [code, { value: state.primaryValues[code], origin: state.inputOrigins[code] }])),
+    originalSettlement: { data: state.settlement, code: state.secondaryValues[ACCESS_AREA_CODE] },
+    originalCommercial: state.commercial,
+    originalPlace: { catchment: state.primaryValues.O_spad, origin: state.inputOrigins.O_spad,
+      category: state.secondaryValues[UUR_CATEGORY_CODE] },
+    osmDate: typeof payload.osmDate === "string" ? payload.osmDate : "",
+    missingResidents: Boolean(payload.territory) && numericOrNull(payload.territory.residents) === null,
+    territoryCount, highlight: null, disclosures: new Map()
+  };
+  state.commercial = normalizeCommercialSummary(payload.commercial) || state.commercial;
+  document.querySelector("#transfer-guide-tour").hidden = false;
+  showTransferGuideStep(0);
+}
+
+function normalizeCommercialSummary(summary) {
+  if (!summary?.counts || typeof summary.counts !== "object") return null;
+  return { complete: summary.complete === true, surveyed: numericOrNull(summary.surveyed) || 0, counts: Object.fromEntries(
+    Object.entries(summary.counts).filter(([, count]) => numericOrNull(count) >= 0)) };
+}
+
+/** Projekt bez přenesené analýzy. Vlastní místo se ukázkovým územím nepřepisuje. */
+function needsDefaultArea(place) {
+  if (Object.keys(state.inventoryImports).length) return false;
+  if (state.isBlankProject && state.inputsChanged) return false;
+  const own = state.primaryValues.OBEC;
+  return !own || own === place || own === state.defaults?.primary?.OBEC;
+}
+
+/** Aplikace se otevře s hotovou analýzou, jako po tlačítku Propíš do aplikace. Ruční hodnoty zůstanou. */
+function loadDefaultArea() {
+  const area = window.DEFAULT_AREA;
+  if (!area || !needsDefaultArea(area.territory.place)) return false;
+  applyAreaAnalysis(area);
+  return true;
+}
+
+function applyAreaAnalysis(area) {
+  const ownCapacities = Object.entries(state.capacityEdits)
+    .filter(([, edit]) => numericOrNull(edit?.quantity) !== null && !isAutomatedCapacity(edit));
+  applyInventoryCapacityImport(area);
+  Object.assign(state.capacityEdits, Object.fromEntries(ownCapacities));
+  for (const step of getTransferTerritorySteps(area.territory)) {
+    if (step.manual) continue;
+    if (step.settlement) {
+      state.settlement = step.settlement;
+      state.secondaryValues[ACCESS_AREA_CODE] = "ZASTAVBA";
+      continue;
+    }
+    state.primaryValues[step.code] = step.value;
+    state.inputOrigins[step.code] = "analysis";
+    if (step.code === "OBEC") resetPlaceInputs();
+  }
+  state.commercial = normalizeCommercialSummary(area.commercial);
+  state.isBlankProject = false;
+  state.inputsChanged = true;
+  renderProjectInputs();
+}
+
+function setOrDelete(target, key, value) {
+  if (value === undefined) delete target[key];
+  else target[key] = structuredClone(value);
+}
+
+// Odmítnutý krok vrací přesně ty hodnoty, které byly v aplikaci před přenosem.
+function applyTransferStep(step, accept) {
+  const { original, proposed, originalInputs } = transferGuide;
+  if (step.type === "territory") {
+    if (step.settlement) {
+      const { data, code } = transferGuide.originalSettlement;
+      state.settlement = accept ? step.settlement : data;
+      state.secondaryValues[ACCESS_AREA_CODE] = accept ? "ZASTAVBA" : code;
+      if (accept) state.inputsChanged = true;
+      step.status = accept ? "accepted" : "kept";
+      return;
+    }
+    const before = originalInputs[step.code];
+    state.primaryValues[step.code] = accept ? step.value : before.value;
+    setOrDelete(state.inputOrigins, step.code, !accept ? before.origin
+      : step.value === step.proposed ? "analysis" : "manual");
+    if (step.code === "OBEC" && accept) resetPlaceInputs();
+    if (accept) state.inputsChanged = true;
+  } else {
+    for (const entry of step.entries || []) {
+      const key = entry.item.key;
+      const use = accept && entry.checked;
+      const source = use ? proposed : original;
+      setOrDelete(state.capacityEdits, key, source.capacityEdits[key]);
+      setOrDelete(state.inventoryImports, key, source.inventoryImports[key]);
+      setOrDelete(state.itemEstimateValues, key, source.itemEstimateValues[key]);
+      if (use && entry.quantity !== null && entry.value !== entry.quantity) {
+        const edit = state.capacityEdits[key];
+        edit.quantity = String(entry.value);
+        edit.source = "Upraveno při přenosu z mapy";
+        edit.note = `Analýza nabídla ${formatNumber(entry.quantity)} ${getTransferUnit(entry)}; hodnotu upravil uživatel. ${edit.note}`;
+      }
+    }
+  }
+  step.status = accept ? "accepted" : "kept";
+}
+
+function refreshAfterTransfer() {
+  const disclosureState = captureRequirementDisclosureState();
   saveScenario();
+  renderProjectInputs();
   renderCategories();
   renderRequirements();
-  const warnings = [];
-  if (invalid) warnings.push(`Řádků s neplatnou kapacitou: ${formatNumber(invalid)}`);
-  if (duplicate) warnings.push(`Duplicitně vynechaných řádků: ${formatNumber(duplicate)}`);
-  if (notEvaluated) warnings.push(`Položek bez automatického započtení (vyžadují doplňující zdroj nebo analýzu): ${formatNumber(notEvaluated)}`);
-  showNotice(`Import seznamu vybavenosti dokončen: přiřazeno ${formatNumber(matched)} ${czechCountUnit(matched, "položka", "položky", "položek")}.${warnings.length ? ` ${warnings.join("; ")}.` : ""}`,
-    warnings.length > 0);
+  restoreRequirementDisclosureState(disclosureState);
+  updateScenarioStatus();
+}
+
+function highlightTransferTarget(target) {
+  transferGuide.highlight?.classList.remove("guide-highlight");
+  transferGuide.highlight = target || null;
+  if (target) {
+    revealGuideTarget(target);
+    for (let ancestor = target.parentElement; ancestor; ancestor = ancestor.parentElement) {
+      if (ancestor instanceof HTMLDetailsElement && !ancestor.open) {
+        transferGuide.disclosures.set(getUserGuideDisclosureKey(ancestor), false);
+        ancestor.open = true;
+      }
+    }
+    target.classList.add("guide-highlight");
+    target.scrollIntoView({ behavior: "auto", block: "center", inline: "nearest" });
+  }
+  positionUserGuideWindow(target, document.querySelector("#transfer-guide-tour .guide-window"));
+}
+
+function getTransferCard(entry) {
+  const cards = [...document.querySelectorAll(`.requirement-card[data-item-key="${CSS.escape(entry.item.key)}"]`)]
+    .filter((card) => !card.hidden);
+  return cards.find((card) => card.getClientRects().length) || cards[0] || null;
+}
+
+function getTransferSummary() {
+  const { steps, entries, territoryCount } = transferGuide;
+  const accepted = steps.filter((step) => step.status === "accepted");
+  const transferred = accepted.flatMap((step) => step.entries || [])
+    .filter((entry) => entry.checked);
+  return {
+    territoryCount,
+    parameters: accepted.filter((step) => step.type === "territory").length,
+    equipment: transferred.filter((entry) => entry.quantity > 0).length,
+    equipmentTotal: entries.filter((entry) => entry.quantity > 0).length,
+    manual: [
+      ...steps.filter((step) => step.type === "territory" && step.manual
+        && step.status !== "accepted").map((step) => step.title),
+      ...entries.filter((entry) => entry.manual && !transferred.includes(entry))
+        .map((entry) => displayItemName(entry.item))
+    ]
+  };
+}
+
+function renderTransferTerritoryStep(body, step) {
+  if (step.settlement) {
+    renderTransferSettlementStep(body, step);
+    return;
+  }
+  const compare = createElement("div", "transfer-compare");
+  const control = document.querySelector(`[data-input-code="${step.code}"]`);
+  const label = (value) => control instanceof HTMLSelectElement
+    ? [...control.options].find((option) => option.value === String(value))?.textContent ?? text(value)
+    : formatValue(value, step.unit);
+  const current = createElement("div", "transfer-value");
+  current.append(createElement("span", "", "Teď v aplikaci"),
+    createElement("strong", "", label(transferGuide.originalInputs[step.code].value)));
+  const next = createElement("label", "transfer-value is-new");
+  next.append(createElement("span", "", `Z mapy${step.unit ? ` (${step.unit})` : ""}`));
+  let input;
+  if (control instanceof HTMLSelectElement) {
+    input = document.createElement("select");
+    for (const option of control.options) input.add(new Option(option.textContent, option.value));
+  } else if (step.code === "OBEC") {
+    input = document.createElement("select");
+    input.add(new Option(step.proposed));
+  } else {
+    input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = step.code === "O_sidlo" ? "1" : "0.1";
+  }
+  input.value = String(step.value);
+  input.dataset.transferValue = step.code;
+  next.append(input);
+  compare.append(current, next);
+  body.append(compare, createElement("p", "transfer-source", `${step.source} ${step.effect}`));
+  if (step.manual) {
+    body.append(createElement("p", "transfer-warning",
+      "Současnou hodnotu jste zadali ručně. „Přijmout vše zbývající“ ji nepřepíše."));
+  }
+}
+
+function renderTransferEquipmentStep(body, step) {
+  const list = createElement("div", "transfer-list");
+  const sources = step.entries.map((entry) => getTransferEntrySource(entry, transferGuide.osmDate));
+  const sharedSource = sources.length > 1 && new Set(sources).size === 1;
+  for (const [index, entry] of step.entries.entries()) {
+    const name = displayItemName(entry.item);
+    const row = createElement("div", "transfer-row");
+    row.dataset.transferKey = entry.item.key;
+    const check = createElement("label", "transfer-check");
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = entry.checked;
+    checkbox.dataset.transferCheck = entry.item.key;
+    check.append(checkbox, createElement("strong", "", name));
+    const value = createElement("span", "transfer-row-value");
+    const input = document.createElement("input");
+    input.type = "number";
+    input.min = "0";
+    input.step = "1";
+    input.value = String(entry.value);
+    input.dataset.transferValue = entry.item.key;
+    input.setAttribute("aria-label", `${name}: zjištěná kapacita`);
+    value.append(createElement("span", "transfer-row-current",
+      entry.current === null ? "nezadáno →" : `${formatNumber(entry.current)} →`),
+    input, createElement("span", "", getTransferUnit(entry)));
+    row.append(check, value);
+    if (!sharedSource) row.append(createElement("p", "transfer-source", sources[index]));
+    if (entry.manual) {
+      row.append(createElement("p", "transfer-warning",
+        "Hodnotu jste zadali ručně, proto není zaškrtnutá."));
+    }
+    list.append(row);
+  }
+  body.append(list);
+  if (sharedSource) body.append(createElement("p", "transfer-source", sources[0]));
+}
+
+function renderTransferMissingStep(body, step) {
+  const addList = (title, entries, describe) => {
+    if (!entries.length) return;
+    const details = createElement("details", "transfer-missing");
+    details.append(createElement("summary", "", `${title} (${formatNumber(entries.length)})`));
+    const list = createElement("ul");
+    for (const entry of entries) list.append(createElement("li", "", describe(entry)));
+    details.append(list);
+    body.append(details);
+  };
+  addList("V území nenalezeno – zapíše se 0", step.missing, (entry) =>
+    `${displayItemName(entry.item)}${entry.manual ? ` – zůstane ručně zadaná hodnota ${formatNumber(entry.current)}` : ""}`);
+  addList("Nalezeno, ale bez známé kapacity – nic se neodečte",
+    step.unresolved.filter((entry) => entry.foundCount > 0), (entry) =>
+      `${displayItemName(entry.item)}: ${formatFoundCount(entry.item, entry.foundCount)}. ${entry.reason}`);
+  addList("Mapa je neumí vyhodnotit – ověřte ručně",
+    step.unresolved.filter((entry) => !(entry.foundCount > 0)), (entry) => displayItemName(entry.item));
+}
+
+function renderTransferSummaryStep(body) {
+  const summary = getTransferSummary();
+  const list = createElement("ul", "transfer-summary");
+  if (summary.territoryCount) {
+    list.append(createElement("li", "",
+      `Údaje o území: přeneseno ${formatNumber(summary.parameters)} z ${formatNumber(summary.territoryCount)}.`));
+  }
+  list.append(createElement("li", "",
+    `Nalezená vybavenost: přeneseno ${formatNumber(summary.equipment)} z ${formatNumber(summary.equipmentTotal)} položek.`));
+  if (summary.manual.length) {
+    list.append(createElement("li", "", `Zůstaly vaše ručně zadané hodnoty: ${summary.manual.join(", ")}.`));
+  }
+  if (transferGuide.missingResidents) {
+    list.append(createElement("li", "",
+      "Počet obyvatel mapa nepředala, protože data o obyvatelích nebyla načtená."));
+  }
+  body.append(list, createElement("p", "transfer-source", isAnalysisMode()
+    ? "Aplikace počítá potřebu současných obyvatel území."
+    : "Aplikace počítá potřebu nových obyvatel. Potřebu současných obyvatel zobrazíte přepínačem „Současné území“ nad hlavními parametry."));
+}
+
+function showTransferGuideStep(index) {
+  const guide = transferGuide;
+  guide.index = Math.max(0, Math.min(index, guide.steps.length - 1));
+  const step = guide.steps[guide.index];
+  const find = (name) => document.querySelector(`#transfer-guide-${name}`);
+  const isSummary = step.type === "summary";
+  find("step-title").textContent = step.type === "territory" ? step.title
+    : step.type === "equipment"
+      ? step.category.charAt(0) + step.category.slice(1).toLocaleLowerCase("cs")
+      : step.type === "missing" ? "Ostatní vybavenost" : "Přenos dokončen";
+  find("step-count").textContent = `Přenos z mapy · krok ${guide.index + 1} z ${guide.steps.length}`;
+  find("progress-bar").style.width = `${(guide.index + 1) / guide.steps.length * 100}%`;
+  const body = find("body");
+  body.replaceChildren();
+  ({
+    territory: renderTransferTerritoryStep,
+    equipment: renderTransferEquipmentStep,
+    missing: renderTransferMissingStep,
+    summary: renderTransferSummaryStep
+  })[step.type](body, step);
+  find("back").disabled = guide.index === 0;
+  find("keep").hidden = isSummary;
+  find("accept").textContent = isSummary ? "Hotovo" : "Přijmout";
+  find("accept-all").hidden = isSummary;
+  find("exit").hidden = isSummary;
+  find("undo").hidden = !isSummary
+    || !guide.steps.some((candidate) => candidate.status === "accepted");
+  highlightTransferTarget(step.type === "territory"
+    ? document.querySelector(`[data-input-code="${step.code}"]`)
+    : step.type === "equipment" ? step.entries.map(getTransferCard).find(Boolean) : null);
+  const windowElement = document.querySelector("#transfer-guide-tour .guide-window");
+  windowElement.scrollTop = 0;
+  windowElement.focus({ preventScroll: true });
+}
+
+function decideTransferStep(accept) {
+  const guide = transferGuide;
+  const step = guide.steps[guide.index];
+  if (step.type === "summary") {
+    closeTransferGuide();
+    return;
+  }
+  const invalid = accept && [...document.querySelectorAll("#transfer-guide-body input")]
+    .find((input) => !input.checkValidity());
+  if (invalid) {
+    invalid.reportValidity();
+    return;
+  }
+  applyTransferStep(step, accept);
+  refreshAfterTransfer();
+  showTransferGuideStep(guide.index + 1);
+}
+
+function acceptRemainingTransfer() {
+  const guide = transferGuide;
+  guide.steps.slice(guide.index).forEach((step) => {
+    if (step.type !== "summary") applyTransferStep(step, step.type !== "territory" || !step.manual);
+  });
+  refreshAfterTransfer();
+  showTransferGuideStep(guide.steps.length - 1);
+}
+
+function undoTransfer() {
+  transferGuide.steps.forEach((step) => {
+    if (step.type !== "summary" && step.status) applyTransferStep(step, false);
+  });
+  const { originalPlace } = transferGuide;
+  state.commercial = transferGuide.originalCommercial;
+  state.primaryValues.O_spad = originalPlace.catchment;
+  setOrDelete(state.inputOrigins, "O_spad", originalPlace.origin);
+  setOrDelete(state.secondaryValues, UUR_CATEGORY_CODE, originalPlace.category);
+  refreshAfterTransfer();
+  closeTransferGuide(false);
+  showNotice("Přenos z mapy byl vrácen. V aplikaci jsou původní hodnoty.");
+}
+
+function closeTransferGuide(notify = true) {
+  const guide = transferGuide;
+  guide.highlight?.classList.remove("guide-highlight");
+  for (const disclosure of document.querySelectorAll("details")) {
+    if (guide.disclosures.has(getUserGuideDisclosureKey(disclosure))) disclosure.open = false;
+  }
+  document.querySelector("#transfer-guide-tour").hidden = true;
+  const { parameters, equipment } = getTransferSummary();
+  transferGuide = null;
+  if (notify) {
+    showNotice(parameters || equipment
+      ? `Z mapy přeneseno: údaje o území ${formatNumber(parameters)}, vybavenost ${formatNumber(equipment)} ${czechCountUnit(equipment, "položka", "položky", "položek")}.`
+      : "Z mapy se nic nepřeneslo, hodnoty zůstaly beze změny.");
+  }
+}
+
+function handleTransferGuideKeydown(event) {
+  if (!transferGuide) return false;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    const last = transferGuide.steps.length - 1;
+    if (transferGuide.index === last) closeTransferGuide();
+    else showTransferGuideStep(last);
+  }
+  return true;
+}
+
+document.querySelector("#transfer-guide-tour").addEventListener("input", (event) => {
+  if (!transferGuide) return;
+  const step = transferGuide.steps[transferGuide.index];
+  const { transferValue, transferCheck } = event.target.dataset;
+  if (transferCheck) {
+    step.entries.find((entry) => entry.item.key === transferCheck).checked = event.target.checked;
+    return;
+  }
+  if (!transferValue) return;
+  const value = event.target instanceof HTMLSelectElement
+    ? event.target.value : numericOrNull(event.target.value);
+  event.target.setCustomValidity(value === null || value < 0 ? "Zadejte nezáporné číslo." : "");
+  if (value === null || value < 0) return;
+  if (step.type === "territory") {
+    step.value = value;
+    return;
+  }
+  const entry = step.entries.find((candidate) => candidate.item.key === transferValue);
+  entry.value = value;
+  entry.checked = true;
+  event.target.closest(".transfer-row").querySelector("[data-transfer-check]").checked = true;
+});
+document.querySelector("#transfer-guide-tour").addEventListener("focusin", (event) => {
+  const key = event.target.closest?.(".transfer-row")?.dataset.transferKey;
+  if (!transferGuide || !key) return;
+  const entry = transferGuide.entries.find((candidate) => candidate.item.key === key);
+  const card = entry && getTransferCard(entry);
+  if (card && card !== transferGuide.highlight) highlightTransferTarget(card);
+});
+document.querySelector("#transfer-guide-back").addEventListener("click", () =>
+  showTransferGuideStep(transferGuide.index - 1));
+document.querySelector("#transfer-guide-keep").addEventListener("click", () => decideTransferStep(false));
+document.querySelector("#transfer-guide-accept").addEventListener("click", () => decideTransferStep(true));
+document.querySelector("#transfer-guide-accept-all").addEventListener("click", acceptRemainingTransfer);
+document.querySelector("#transfer-guide-undo").addEventListener("click", undoTransfer);
+document.querySelector("#transfer-guide-exit").addEventListener("click", () =>
+  showTransferGuideStep(transferGuide.steps.length - 1));
+
+const INVENTORY_DATA_SHEET = "Data pro aplikaci";
+
+/** Seznam z mapy je sešit, ve kterém jsou data pro přenos na samostatném listu. */
+async function readInventoryFile(file) {
+  if (/\.json$/i.test(file.name)) return JSON.parse(await file.text());
+  const sheet = XLSX.read(await file.arrayBuffer(), { type: "array" }).Sheets[INVENTORY_DATA_SHEET];
+  if (!sheet) {
+    throw new Error(`V souboru chybí list ${INVENTORY_DATA_SHEET}. Nahrajte soubor, který stáhne tlačítko Export seznamu v mapě.`);
+  }
+  return JSON.parse(XLSX.utils.sheet_to_json(sheet, { header: 1, blankrows: false })
+    .slice(1).map(([chunk]) => chunk).join(""));
+}
+
+const HEADING_ACTION_HELP = {
+  import: ["Import seznamu vybavenosti", [
+    ["Co udělá:", "Nahraje vybavenost z okolí uloženou v souboru. Průvodce pak ukáže každou změnu a vy ji potvrdíte, nebo vynecháte."],
+    ["Kde soubor vzít:", "Nahoře v okně Analýza území rozbalte panel Výsledky analýzy a stiskněte Export seznamu. Stáhne se seznam-vybavenosti-osm.xlsx."],
+    ["Kdy se hodí:", "Když analýzu chcete uložit na později nebo poslat kolegům. Na stejném počítači je rychlejší tlačítko Propíš do aplikace přímo v mapě."],
+    ["Pozor:", "Čísla přepsaná v Excelu se nenačtou. Upravte je až v průvodci."]
+  ]],
+  budget: ["Export Excel", [
+    ["Co udělá:", "Stáhne rozpočet jako sešit Excel. Obsahuje rekapitulaci, rozpočet, výměry a vstupy, i se vzorci.", "is-money"],
+    ["Co udělá:", "Stáhne výměry jako sešit Excel, i se vstupy a vzorci.", "is-without-money"],
+    ["Odkud jsou data:", "Z této stránky. Rozpočet bere položky zaškrtnuté k realizaci, výměry všechny položky.", "is-money"],
+    ["Odkud jsou data:", "Z této stránky. Výměry mají všechny položky, zaškrtnuté k realizaci jsou zvýrazněné.", "is-without-money"],
+    ["Kam se uloží:", "Do složky, kam prohlížeč ukládá stažené soubory."],
+    ["Pozor:", "Tento sešit nejde nahrát zpět. Rozpracovaný projekt uložíte tlačítkem Export Excel v horní liště a otevřete ho tamtéž tlačítkem Import."]
+  ]]
+};
+for (const [action, [label, lines]] of Object.entries(HEADING_ACTION_HELP)) {
+  document.querySelector(`[data-heading-action="${action}"]`).append(createHelpButton(label,
+    lines.map(([title, content, className = ""]) => {
+      const paragraph = createElement("p", className);
+      paragraph.append(createElement("strong", "", title), ` ${content}`);
+      return paragraph;
+    })));
 }
 
 elements.inventoryImport.addEventListener("click", () => elements.inventoryImportFile.click());
@@ -16811,7 +22146,7 @@ elements.inventoryImportFile.addEventListener("change", async () => {
   const file = elements.inventoryImportFile.files?.[0];
   if (!file) return;
   try {
-    applyInventoryCapacityImport(JSON.parse(await file.text()));
+    startTransferGuide(await readInventoryFile(file));
   } catch (error) {
     showNotice(`Import seznamu vybavenosti se nepodařil: ${error instanceof Error ? error.message : String(error)}`, true);
   } finally {
@@ -16819,17 +22154,135 @@ elements.inventoryImportFile.addEventListener("change", async () => {
   }
 });
 window.addEventListener("message", event => {
-  if (event.data?.source === "OSM-registry-prototype") applyInventoryCapacityImport(event.data);
+  if (event.data?.source === "territory-location"
+    && event.data?.type === "location-selected") {
+    const place = String(event.data.place || "").trim();
+    if (!place) return;
+    state.primaryValues.OBEC = place;
+    resetPlaceInputs();
+    state.inputsChanged = true;
+    automaticLocationPopulation(place).then(population => {
+      if (population !== null) {
+        state.primaryValues.O_sidlo = population;
+        state.inputOrigins.O_sidlo = "location";
+      }
+      saveScenario();
+      renderProjectInputs();
+      renderRequirements();
+    });
+    saveScenario();
+    renderProjectInputs();
+    renderRequirements();
+  }
+  // Přenos smí zahájit jen mapa vložená v této stránce.
+  if (event.data?.source === "OSM-registry-prototype"
+    && event.source === document.querySelector("#nearby-analysis-frame")?.contentWindow) {
+    startTransferGuide(event.data);
+  }
 });
-window.addEventListener("inventory-capacity-push", event => applyInventoryCapacityImport(event.detail));
+window.addEventListener("inventory-capacity-push", event => startTransferGuide(event.detail));
 
 (() => {
   const analysisWindow = document.querySelector("#nearby-analysis-window");
   const toggleButton = document.querySelector("#nearby-analysis-toggle");
   const frame = document.querySelector("#nearby-analysis-frame");
-  if (!analysisWindow || !toggleButton || !frame) return;
+  const loading = document.querySelector("#nearby-analysis-loading");
+  const content = analysisWindow?.querySelector(".nearby-analysis-content");
+  const loadingCanvas = document.querySelector("#nearby-analysis-loading-canvas");
+  if (!analysisWindow || !toggleButton || !frame || !loading || !loadingCanvas || !content) return;
+  const loadingAnimation = window.createLoadingRibbonAnimation(loadingCanvas, loading);
+  const osmTileReceivers = new Map();
+  window.receiveOsmTile = (key, records) => {
+    osmTileReceivers.get(key)?.(records);
+    osmTileReceivers.delete(key);
+  };
+  let frameReady = false;
+  let initialLoadingStateReceived = false;
+  let initialSourcesLoading = true;
+  let initialLoadingFinished = false;
+  let loadingFadeTimer = 0;
+  let loadingVisibilityVersion = 0;
 
-  const setMaximized = (maximized) => {
+  const showLoading = () => {
+    const visibilityVersion = ++loadingVisibilityVersion;
+    window.clearTimeout(loadingFadeTimer);
+    loading.hidden = false;
+    loading.setAttribute("aria-busy", "true");
+    requestAnimationFrame(() => {
+      if (visibilityVersion === loadingVisibilityVersion
+        && loading.getAttribute("aria-busy") === "true") {
+        loading.classList.add("is-visible");
+      }
+    });
+  };
+
+  const hideLoading = () => {
+    loading.setAttribute("aria-busy", "false");
+    const visibilityVersion = ++loadingVisibilityVersion;
+    window.clearTimeout(loadingFadeTimer);
+    loading.classList.remove("is-visible");
+    loadingFadeTimer = window.setTimeout(() => {
+      if (visibilityVersion !== loadingVisibilityVersion) return;
+      loading.hidden = true;
+      loadingAnimation.stop();
+    }, 500);
+  };
+
+  const sendFrameResize = () => {
+    frame.contentWindow?.postMessage({
+      source: "nearby-analysis-host",
+      type: "resize",
+      maximized: analysisWindow.classList.contains("is-maximized")
+    }, "*");
+  };
+
+  const finishInitialLoadingIfReady = () => {
+    if (!frameReady || !initialLoadingStateReceived || initialSourcesLoading
+      || initialLoadingFinished) return;
+    initialLoadingFinished = true;
+    content.classList.remove("is-loading");
+    hideLoading();
+  };
+
+  const requestFrameReady = () => {
+    frame.contentWindow?.postMessage({
+      source: "nearby-analysis-host",
+      type: "ready-request"
+    }, "*");
+    sendFrameResize();
+  };
+
+  // Uzavřený rám mapy nesmí při otevření ze souboru číst disk, proto mu
+  // dlaždice místních dat OSM předává hlavní stránka.
+  const sendOsmTile = (key) => {
+    const kind = /^(poi|roads|buildings|houses)_\d+_\d+$/.exec(String(key))?.[1];
+    if (!kind) return;
+    const folder = kind === "houses" ? "building-data" : "osm-data";
+    let records = null;
+    const script = document.createElement("script");
+    const finish = () => {
+      script.remove();
+      frame.contentWindow?.postMessage({
+        source: "nearby-analysis-host", type: "osm-tile", key, records
+      }, "*");
+    };
+    osmTileReceivers.set(key, value => { records = value; });
+    script.src = `oblastni-kapacity-prototype/${folder}/${key}.js`;
+    script.async = true;
+    script.onload = finish;
+    script.onerror = finish;
+    document.head.append(script);
+  };
+
+  const openFrameSourceMenu = () => {
+    frame.contentWindow?.postMessage({
+      source: "nearby-analysis-host",
+      type: "open-source-menu"
+    }, "*");
+  };
+
+  let enlargedForPrint = false;
+  const setMaximized = (maximized, showSources = true) => {
     analysisWindow.classList.toggle("is-maximized", maximized);
     document.body.classList.toggle("has-maximized-nearby-analysis", maximized);
     toggleButton.setAttribute("aria-expanded", String(maximized));
@@ -16842,20 +22295,82 @@ window.addEventListener("inventory-capacity-push", event => applyInventoryCapaci
       ? "M8 3v5H3m13-5v5h5M8 21v-5H3m13 5v-5h5"
       : "M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M8 3l5 5m8-5-5 5M3 16l5-5m13 5-5-5");
     requestAnimationFrame(() => {
-      frame.contentWindow?.postMessage({ source: "nearby-analysis-host", type: "resize" }, "*");
+      sendFrameResize();
+      if (maximized && showSources) openFrameSourceMenu();
+      if (!maximized) frame.contentWindow?.postMessage({ source: "nearby-analysis-host", type: "close-windows" }, "*");
+      window.setTimeout(sendFrameResize, 120);
     });
   };
 
-  toggleButton.addEventListener("click", () => {
-    setMaximized(!analysisWindow.classList.contains("is-maximized"));
-  });
-  frame.addEventListener("load", () => {
+  const markFrameReady = () => {
+    frameReady = true;
     frame.contentWindow?.postMessage({
       source: "nearby-analysis-host",
       type: "theme",
       theme: document.documentElement.dataset.theme === "night" ? "night" : "day"
     }, "*");
+    sendFrameResize();
+    if (analysisWindow.classList.contains("is-maximized")) {
+      openFrameSourceMenu();
+    }
+    finishInitialLoadingIfReady();
+  };
+
+  toggleButton.addEventListener("click", () => {
+    enlargedForPrint = false;
+    setMaximized(!analysisWindow.classList.contains("is-maximized"));
   });
+  frame.addEventListener("load", requestFrameReady);
+  window.addEventListener("message", event => {
+    if (event.source !== frame.contentWindow
+      || event.data?.source !== "nearby-analysis-map") return;
+    if (event.data.type === "osm-tile-request") {
+      sendOsmTile(event.data.key);
+      return;
+    }
+    if (event.data.type === "saved-maps-request") {
+      // Uložené cenové mapy jsou v úložišti hlavní stránky, uzavřený rám mapy je sám nepřečte.
+      Promise.resolve(window.CostMap?.listOverlays?.() || []).catch(() => []).then(maps => {
+        frame.contentWindow?.postMessage({ source: "nearby-analysis-host", type: "saved-maps", maps }, "*");
+      });
+      return;
+    }
+    if (event.data.type === "loading-position") {
+      const {x, y} = event.data;
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        loadingCanvas.parentElement.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+      }
+      return;
+    }
+    if (event.data.type === "enlarge") {
+      // Tisk mapy si malé okno na chvíli zvětší a po zavření ho vrátí.
+      const isMaximized = analysisWindow.classList.contains("is-maximized");
+      if (event.data.enlarged && !isMaximized) {
+        enlargedForPrint = true;
+        setMaximized(true, false);
+      } else if (!event.data.enlarged && enlargedForPrint) {
+        enlargedForPrint = false;
+        setMaximized(false);
+      }
+      return;
+    }
+    if (event.data.type === "loading-progress") {
+      loadingAnimation.setProgress(event.data.progress);
+      return;
+    }
+    if (event.data.type === "loading-state"
+      && typeof event.data.loading === "boolean") {
+      initialLoadingStateReceived = true;
+      initialSourcesLoading = event.data.loading;
+      finishInitialLoadingIfReady();
+      return;
+    }
+    if (event.data.type !== "ready") return;
+    markFrameReady();
+  });
+  requestFrameReady();
+  requestAnimationFrame(sendFrameResize);
+  showLoading();
   window.addEventListener("keydown", event => {
     if (event.key === "Escape" && analysisWindow.classList.contains("is-maximized")) {
       setMaximized(false);
@@ -16880,26 +22395,34 @@ async function loadFile(file) {
     Object.assign(state, loaded, {
       selectedCategory: "", selectedItemKey: "", search: "", hideUnrealizedItems: false,
       collapsedCategories: new Set(), collapsedLists: {}, projectInputGroupsOpen: {},
-      derivedDetailsOpen: false, capacityEdits: {}, overrides: {},
+      demographicForecastShares: {},
+      capacityEdits: {}, overrides: {},
       reviewChecks: {}, socialServiceChecks: {}, standardComparisons: {},
       healthChecks: {}, parkingShares: {},
       realizationSelections: {},
       realizationKindSelections: {},
       realizationStandardOverrides: {},
+      realizationFollows: {},
+      isBlankProject: false, samplePlace: "",
       itemEstimateValues: {},
       inventoryImports: {},
+      settlement: null, commercial: null,
+      inputOrigins: {},
+      demandMode: "growth",
+      capacityLimits: { growth: {}, analysis: {} },
+      capacityProfile: "own",
       brnoInputs: {},
       scenarioChanged: false, inputsChanged: false, persistenceError: false,
       projectMetadata: null, metadataPersistenceError: false
     });
+    initializeUserScenarioItems();
     const scenarioReadError = readScenario(loaded.projectScenario);
     const metadataReadError = initializeProjectMetadata(loaded);
     elements.search.value = state.search;
     elements.excelExport.disabled = false;
-    elements.realizedExport.disabled = false;
+    elements.budgetExport.disabled = false;
     elements.continueToRanking.disabled = false;
     elements.workbookName.textContent = loaded.fileName;
-    elements.itemTotal.textContent = String(loaded.items.length);
     renderProjectInputs();
     renderCategories();
     renderRequirements();
@@ -16930,9 +22453,14 @@ async function loadDefaultWorkbook() {
     state.selectedItemKey = "";
     state.search = "";
     state.hideUnrealizedItems = false;
+    state.collapsedLists = {};
+    const isDefaultArea = loadDefaultArea();
     renderCategories();
     renderRequirements();
     saveScenario();
+    if (isDefaultArea) {
+      showNotice(`Načtena analýza okolí: ${window.DEFAULT_AREA.name}, ${window.DEFAULT_AREA.territory.place}. Vlastní území vyberte v mapě, prázdný projekt založí tlačítko Nový projekt.`);
+    }
   } catch (error) {
     elements.workbookStatus.textContent = "Čeká na načtení";
     showNotice(`${error instanceof Error ? error.message : "Výchozí sešit se nepodařilo načíst."} Vyberte jej ručně tlačítkem „Načíst pracovní Excel“.`, true);
@@ -16950,11 +22478,24 @@ async function startNewProject() {
       lastModified: Number.isFinite(lastModified) ? lastModified : Date.now()
     });
     await loadFile(file);
+    initializeUserScenarioItems();
     state.primaryValues = { ...state.defaults.primary };
     state.secondaryValues = { ...state.defaults.secondary };
+    state.demographicForecastShares = {};
     state.realizationSelections = {};
     state.realizationKindSelections = {};
+    state.realizationFollows = {};
+    state.isBlankProject = true;
+    state.samplePlace = "";
+    state.inputsChanged = false;
     state.capacityEdits = {};
+    state.inventoryImports = {};
+    state.settlement = null;
+    state.commercial = null;
+    state.inputOrigins = {};
+    state.demandMode = "growth";
+    state.capacityLimits = { growth: {}, analysis: {} };
+    state.capacityProfile = "own";
     state.overrides = {};
     state.reviewChecks = {};
     state.socialServiceChecks = {};
@@ -16978,9 +22519,18 @@ async function startNewProject() {
 }
 
 function resetScenario() {
+  initializeUserScenarioItems();
   state.primaryValues = { ...state.defaults.primary };
   state.secondaryValues = { ...state.defaults.secondary };
+  state.demographicForecastShares = {};
   state.capacityEdits = {};
+  state.inventoryImports = {};
+  state.settlement = null;
+  state.commercial = null;
+  state.inputOrigins = {};
+  state.demandMode = "growth";
+  state.capacityLimits = { growth: {}, analysis: {} };
+  state.capacityProfile = "own";
   state.overrides = {};
   state.reviewChecks = {};
   state.socialServiceChecks = {};
@@ -16989,13 +22539,13 @@ function resetScenario() {
   state.parkingShares = {};
   state.realizationSelections = {};
   state.realizationKindSelections = {};
+  state.realizationFollows = {};
   state.itemEstimateValues = {};
   state.brnoInputs = {};
   state.hideUnrealizedItems = false;
   state.collapsedCategories = new Set();
   state.collapsedLists = {};
   state.projectInputGroupsOpen = {};
-  state.derivedDetailsOpen = false;
   state.selectedCategory = "";
   state.selectedItemKey = "";
   state.search = "";
@@ -17031,16 +22581,16 @@ elements.dropzone.addEventListener("drop", (event) => {
   loadFile(event.dataTransfer?.files?.[0]);
 });
 elements.projectInputGrid.addEventListener("change", handleInputChange);
-elements.derivedGrid.addEventListener("change", handleInputChange);
+for (const container of [elements.projectInputGrid, elements.requirementColumns]) {
+  container.addEventListener("change", handleCapacitySettingsChange);
+  container.addEventListener("click", handleCapacitySettingsClick);
+}
 elements.legalList.addEventListener("change", handleInlineProjectInputChange);
 elements.recommendedList.addEventListener("change", handleInlineProjectInputChange);
 elements.infrastructureList.addEventListener("change", handleInlineProjectInputChange);
 elements.reviewList.addEventListener("change", handleInlineProjectInputChange);
+elements.realizationToggle.addEventListener("click", toggleAllRealizations);
 elements.categoryList.addEventListener("click", (event) => {
-  if (event.target.closest("[data-realization-toggle-all]")) {
-    toggleAllRealizations();
-    return;
-  }
   const collapseButton = event.target.closest("button[data-collapse-category]");
   if (collapseButton) {
     const category = collapseButton.dataset.collapseCategory;
@@ -17059,18 +22609,29 @@ elements.categoryList.addEventListener("click", (event) => {
     elements.search.value = "";
     renderCategories();
     renderRequirements();
+    openMatchingRequirementLists();
     saveScenario(false);
     return;
   }
   const button = event.target.closest("button[data-category]");
-  if (!button) return;
-  const clickedCategory = button.dataset.category;
-  state.selectedCategory = state.selectedCategory === clickedCategory ? "" : clickedCategory;
+  if (button) selectCategory(button.dataset.category);
+});
+
+elements.clearCategory.addEventListener("click", () => selectCategory(""));
+
+function selectCategory(category) {
+  state.selectedCategory = state.selectedCategory === category && !state.selectedItemKey ? "" : category;
   state.selectedItemKey = "";
   state.search = "";
   elements.search.value = "";
   renderCategories();
   renderRequirements();
+  openMatchingRequirementLists();
+  saveScenario(false);
+}
+
+document.querySelector("#project-inputs-toggle").addEventListener("click", () => {
+  setProjectInputsCollapsed(state.projectInputsCollapsed !== true);
   saveScenario(false);
 });
 elements.requirementColumns.addEventListener("click", (event) => {
@@ -17096,7 +22657,8 @@ elements.requirementColumns.addEventListener("click", (event) => {
   if (realizationButton) {
     event.preventDefault();
     event.stopPropagation();
-    if (BRNO_REQUIREMENT_KEYS.has(realizationButton.dataset.realizationItemKey)) {
+    if (BRNO_REQUIREMENT_KEYS.has(realizationButton.dataset.realizationItemKey)
+      || realizationButton.dataset.realizationItemKey.startsWith(UUR_COMMERCIAL_PREFIX)) {
       setBrnoRequirementSelection(
         realizationButton.dataset.realizationItemKey,
         realizationButton.getAttribute("aria-pressed") !== "true"
@@ -17136,6 +22698,7 @@ elements.search.addEventListener("input", () => {
   state.selectedItemKey = "";
   renderCategories();
   renderRequirements();
+  openMatchingRequirementLists();
   saveScenario(false);
 });
 elements.hideUnrealizedItems.addEventListener("change", () => {
@@ -17153,10 +22716,6 @@ elements.hideUnrealizedItems.addEventListener("change", () => {
   renderBrnoRequirementList();
   saveScenario(false);
 });
-document.querySelector(".derived-details").addEventListener("toggle", (event) => {
-  state.derivedDetailsOpen = event.currentTarget.open;
-  saveScenario(false);
-});
 document.querySelector("#open-user-guide").addEventListener("click", startUserGuide);
 document.querySelector("#open-changes-guide").addEventListener("click", startChangesGuide);
 document.querySelector("#changes-guide-back").addEventListener("click", () => {
@@ -17171,7 +22730,7 @@ document.querySelector("#guide-back").addEventListener("click", () => {
   showUserGuideStep(userGuideStepIndex - 1);
 });
 document.querySelector("#guide-next").addEventListener("click", () => {
-  if (userGuideStepIndex === USER_GUIDE_STEPS.length - 1) finishUserGuide();
+  if (userGuideStepIndex === getUserGuideSteps().length - 1) finishUserGuide();
   else showUserGuideStep(userGuideStepIndex + 1);
 });
 document.querySelector("#guide-exit").addEventListener("click", finishUserGuide);
@@ -17306,23 +22865,25 @@ document.addEventListener("keydown", (event) => {
 });
 document.addEventListener("click", (event) => {
   if (event.target.closest(".territory-help-wrap")) return;
-  document.querySelectorAll(".territory-help-bubble").forEach((bubble) => {
-    bubble.hidden = true;
-    bubble.parentElement?.querySelector(".input-help-link")
-      ?.setAttribute("aria-expanded", "false");
-  });
+  closeHelpBubbles();
 });
 document.addEventListener("keydown", (event) => {
-  if (event.key !== "Escape") return;
-  document.querySelectorAll(".territory-help-bubble").forEach((bubble) => {
-    if (bubble.hidden) return;
-    bubble.hidden = true;
-    bubble.parentElement?.querySelector(".input-help-link")?.setAttribute("aria-expanded", "false");
-  });
+  if (event.key === "Escape") closeHelpBubbles();
 });
 
 document.addEventListener("visibilitychange", () => flushProjectMetadata());
 window.addEventListener("pagehide", () => flushProjectMetadata(true));
 window.setInterval(() => flushProjectMetadata(), 15000);
 
+applyUserMode();
 loadDefaultWorkbook();
+
+// Parametry projektu a Plán plnění se otevřou i klepnutím na hlavičku, ne jen na zobáček.
+for (const [panel, toggle] of [[".project-panel", "#project-inputs-toggle"], [".overview-panel", "#overview-toggle"]]) {
+  const heading = document.querySelector(`${panel} > .panel-heading`);
+  heading?.classList.add("is-clickable-heading");
+  heading?.addEventListener("click", (event) => {
+    if (event.target.closest("button, a, input, select, label")) return;
+    document.querySelector(toggle)?.click();
+  });
+}

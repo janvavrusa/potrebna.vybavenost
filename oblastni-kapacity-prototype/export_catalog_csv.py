@@ -17,6 +17,7 @@ with output.open("w", encoding="utf-8-sig", newline="") as stream:
             "name",
             "osm_status",
             "osm_tags",
+            "osm_match_rules",
             "capacity_method",
             "base_ref",
         ],
@@ -27,6 +28,7 @@ with output.open("w", encoding="utf-8-sig", newline="") as stream:
             {
                 **item,
                 "osm_tags": "; ".join(item.get("osm_tags", [])),
+                "osm_match_rules": "; ".join(item.get("osm_match_rules", [])),
                 "base_ref": item.get("base_ref", ""),
             }
         )

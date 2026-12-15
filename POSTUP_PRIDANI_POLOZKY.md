@@ -5,7 +5,7 @@ Tento postup je určen pro změny položek v aplikaci i v pracovním katalogu. Z
 ## 1. Určete, zda je nová položka skutečně potřeba
 
 - Projděte existující položky, jejich varianty, duplicitní záznamy, pravidla a výpočty v pracovním sešitu i aplikaci. Použijte existující položku nebo její variantu, pokud to významově odpovídá požadavku; nevytvářejte druhou kartu jen kvůli jinému popisku.
-- Zkontrolujte všechny standardy: **Zákonem / Povinné**, **Metodika MMR / Doporučené**, **Nadstandard / Definované uživatelem** a případné **Rezervy**. Rozhodněte, do kterého výstupu každá varianta patří a zda je položka alternativou, doplňkem, nebo samostatnou povinností.
+- Zkontrolujte všechny standardy: **Povinné ze zákona**, **Doporučené podle MMR**, **Doporučené podle ÚÚR**, **Nadstandard a vlastní položky** a případné **Rezervy**. Rozhodněte, do kterého výstupu každá varianta patří a zda je položka alternativou, doplňkem, nebo samostatnou povinností.
 - Stanovte stabilní kód `VYB_*`, skupinu, název, jednotku a rozsah. Před přidělením kódu zkontrolujte, že nekoliduje s existujícími položkami; pokud se stejné kódy v sešitu používají ve více tematických skupinách, zachovejte jejich jednoznačné tematické rozlišení.
 
 ## 2. Ověřte pravidlo a zdroje
@@ -18,7 +18,7 @@ Upřednostňujte zdroje v tomto pořadí:
 2. Oficiální metodiky a standardy příslušného ministerstva ([MMR](https://mmr.gov.cz)); pro pravidla dostupnosti zejména místní soubor [TB050MMR01 – Standardy dostupnosti veřejné infrastruktury](./TB050MMR01-Standardy-dostupnosti-verejne-infrastruktury-aktualizace-2020-03.pdf).
 3. Oficiální statistiky a oborová data státních institucí ([ČSÚ](https://www.czso.cz), [ÚZIS](https://www.uzis.cz), [MPSV](https://www.mpsv.cz)) pro populační a kapacitní předpoklady.
 4. Ověřené místní podklady (pasporty, kapacity, územní plán, provozovatelé sítí) pro stav konkrétního území.
-5. Cenové podklady RTS/JKSO nebo jiný dohledatelný cenový zdroj pro investiční odhad; používejte konkrétní odpovídající skupinu a konstrukci, např. z místního souboru [RTS Speciální stavby](./RTS%20Speci%C3%A1ln%C3%AD%20stavby.pdf).
+5. Cenové podklady RTS/JKSO nebo jiný dohledatelný cenový zdroj pro investiční odhad; používejte konkrétní odpovídající skupinu a konstrukci, např. z [Cenových ukazatelů RTS 2026](https://cenovasoustava.cz/dok/ceny/thu_2026.html).
 
 - Citujte ustanovení, tabulku/řádek či stranu, podmínky použití a datum ověření. Rozlišujte povinnost, doporučení, empirický údaj a modelový předpoklad.
 - Neoznačujte doporučení nebo odhad za zákonnou povinnost. Pokud důvěryhodný zdroj chybí, uveďte to výslovně a označte vstup jako editovatelný scénář; nedoplňujte domnělou normu ani falešně přesnou cenu.

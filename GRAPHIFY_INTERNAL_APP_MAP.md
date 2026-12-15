@@ -9,7 +9,7 @@ Tyto soubory jsou povinné primární zdroje pro relevantní tvrzení. Při dal�
 1. **MMR**: `TB050MMR01-Standardy-dostupnosti-verejne-infrastruktury-aktualizace-2020-03.pdf`
    - TAČR/MMR, Standardy dostupnosti veřejné infrastruktury, prosinec 2016, revize březen 2020.
    - Primární zdroj pro typy území, pěší a VHD dostupnost, populační prahy, tabulky standardů a odůvodnění metodiky.
-2. **RTS speciální stavby**: `RTS Speciální stavby.pdf`
+2. **RTS speciální stavby**: Cenové ukazatele 2026 (https://cenovasoustava.cz/dok/ceny/thu_2026.html)
    - Cenové ukazatele ve stavebnictví pro rok 2026.
    - Primární zdroj pro orientační ceny, JKSO skupiny, konstrukční charakteristiky a cenové ukazatele objektů.
 3. **UUR**: `Principy a pravidla územního plánování UUR.pdf`
@@ -39,8 +39,15 @@ Zdrojová priorita je:
 - Primární vstupy ukládá `state.primaryValues`; sekundární a položkově upravitelné předpoklady jsou v `state.secondaryValues` a `state.itemEstimateValues`.
 - Další stav je rozdělený: `capacityEdits`, `overrides`, `reviewChecks`, `socialServiceChecks`, `standardComparisons`, `healthChecks`, `parkingShares`, `realizationSelections`, `brnoInputs`.
 - `derivedValues()` odvozuje populaci nového území, obyvatel obce, spád, rozlohy, bytové jednotky, HPP, zastavění, hustotu a další projekční ukazatele.
-- `O_celk` je přírůstek/počet obyvatel záměru, `O_sidlo` je současná populace obce, `O_spad` je spádová populace, `O_prah` je součet současné a spádové populace použitý tam, kde výpočet explicitně používá prah.
-- `TYP_UZEMI` je typ A-D; typ ovlivňuje dostupnost, sociální služby, školy, dopravu a některé doporučené prahy.
+- `O_celk` je přírůstek/počet obyvatel záměru, `O_sidlo` je současná populace obce, `O_spad` je spádová populace (prázdná se počítá z `uur-settlement.js` podle polohy projektu), `O_prah` je součet současné a spádové populace použitý tam, kde výpočet explicitně používá prah.
+- `TYP_UZEMI` je typ A-D podle MMR (velikost obce, `getMmrTerritoryType`), nezaměňovat s kategorií centra A-G podle ÚÚR; typ ovlivňuje dostupnost, sociální služby, školy, dopravu a některé doporučené prahy.
+- `state.capacityLimits` má podíly zvlášť pro `growth` a `analysis`; funkce kolem nich berou `mode`.
+- `state.realizationFollows` drží hromadně vybrané skupiny, `followRealizationGroups()` je po změně parametrů doplní nebo zmenší.
+- `CostMap` (`cost-map.js`) je okno cenové mapy: `compute` výpočet, `buildValues` a `applyScope` hodnoty v polích a po územích, `createPrintLayers` vrstvy pro `map-print.js`. `CostMapPlan` (`cost-map-plan.js`) převezme výběr z aplikace (`read`, `collect`, `createGroups`), `CostMapCore` (`cost-map-core.js`) počítá dostupnost ve vláknech, `CostMapView` (`cost-map-view.js`) kreslí.
+- `SamplePlaces` (`sample-places-ui.js`) otevírá vzorová místa z `sample-places.js`, odkládá a vrací vlastní projekt; mapě posílá zprávy `show-territory` a `restore-territory`.
+- `needsDefaultArea()` rozhoduje, jestli se po otevření nahraje výchozí analýza (`default-area.js`): projekt nesmí mít vlastní import ani jiné místo.
+- Parkování u staveb: `PARKING_PURPOSES` je tabulka č. 1 z vyhlášky č. 146/2024 Sb., `getSpecialParkingFacility()` počítá jednu stavbu, `applyParkingOverlap()` brání dvojímu započtení v krátkodobých a dlouhodobých stáních.
+- Režim uživatele (`user-modes.js`) je jen v prohlížeči (`territory-user-mode`), do projektu se neukládá a výpočet nemění.
 - `saveScenario()` a `readScenario()` ukládají celý scénář do `localStorage` pod klíčem souboru. `getProjectScenarioData()` ukládá hodnoty vstupů, realizace, rozbalení, filtr, téma, kapacity, uživatelské návrhy a položkové předpoklady.
 - Export Excel přidává list `Projekt aplikace` se vstupy a fragmentovaným JSON scénáře. Import tento scénář obnoví přes `applyProjectScenarioData()`.
 
@@ -48,12 +55,12 @@ Zdrojová priorita je:
 
 Hlavní výstupy jsou:
 
-- **Zákonné / povinné**: položky s právním nebo povinným prvkem.
-- **Metodika MMR / doporučené**: nezávazná doporučení a prahy metodiky MMR.
-- **Technická infrastruktura**: samostatné síťové položky a jejich rezervy.
+- **Povinné ze zákona**: položky s právním nebo povinným prvkem.
+- **Doporučené podle MMR**: nezávazná doporučení a prahy metodiky MMR.
+- **Infrastruktura**: samostatné síťové položky a jejich rezervy.
 - **Rezervy**: zvláštní navýšení kapacity; rezerva parkování je alternativou k zvolené základní variantě.
-- **Nadstandard / definované uživatelem**: alternativy, uživatelské položky a položky bez zákonné či metodické kvóty.
-- **Brněnská vyhláška**: zvláštní parkovací a stromová kontrola podle Brněnské metodiky.
+- **Nadstandard a vlastní položky**: alternativy, uživatelské položky a položky bez zákonné či metodické kvóty.
+- **Brněnské předpisy**: zvláštní parkovací a stromová kontrola podle Brněnské metodiky.
 
 Vyhodnocení neznamená automatickou realizaci. `getRealizationPlan()` počítá přímý výběr; položka může být viditelná, ale současně šedá a stále volitelná jako uživatelská realizace.
 
@@ -120,14 +127,17 @@ Každá karta používá společné vrstvy:
 - Školské zpevnění a zastavění jsou ověřené přímo z UUR C.4, s. 55–56: mateřská škola 20 % zpevnění a 20–30 % zastavění; základní/střední škola 45–50 % zpevnění a 10–15 % zastavění.
 - Základní škola a mateřská škola mají pramenované výměrové a kapacitní hodnoty přímo z UUR C.4, s. 53 a MMR/TB050. U UUR jsou školské výměry orientační; ZUŠ/SŠ pokračují jen jako projektový proxy, pokud dokument neudává přímou kapacitní kvótu.
 - Hodnota bez přímého normativu nesmí být prezentována jako „ze sešitu“. Uvede se pracovní odhad, výpočet nebo zdrojový soubor, ze kterého vychází.
-- Všeobecný lékařský parametr `MODEL_LEGAL_PATIENTS_PER_DOCTOR` se používá na přírůstek obyvatel `O_celk`: potřeba lékařských úvazků = započtený přírůstek ÷ pacienti na lékaře. Rozmezí 1 600–1 800 je pracovní základ, nikoli zákonná kvóta.
-- Nižší hodnota pacientů na lékaře zvyšuje požadovaný počet ordinací; vyšší hodnota jej snižuje.
+- Potřeba lékařů = menší z (chybí celému území do průměru VZP; průměr × noví obyvatelé). Výpočet `getDoctorPlan` v `app.js`, data `doctor-network.js`, dojezdy `access-data.js`, společné funkce `area-checks.js`.
+- Průměrná naplněnost vybavenosti (ČR, Brno) je v `capacity-averages.js`; volný podíl z ní bere `getReserveLimit`, když je zvolený `capacityProfile`.
+- Počet míst v docházce počítá `solveCoverage`: nejmenší počet, který obslouží každý obytný objekt.
 - V doporučení se populační prah posuzuje ze současných obyvatel řešeného území plus přírůstku záměru. Přírůstek se nesčítá s celým spádovým územím při personálním přepočtu ordinací.
 
 ## Export a nahlášení chyby
 
 - `Export Excel` vytváří přenosný soubor se zdrojovým sešitem i listem projektu.
-- `Doplnit automaticky položky` vybere položky podle zákonného nebo doporučeného standardu; `Pokračovat do Buduj město!` předá oceněné položky přímo do místní kopie vážicí aplikace bez Excelu.
+- `BudgetExport` (`budget-export.js`) stáhne rozpočet: Rekapitulace, Rozpočet, Výměry, Vstupy se živými vzorci.
+- `readInventoryFile()` čte seznam z mapy (`exportInventoryXlsx`) z listu `Data pro aplikaci`; starší `.json` bere také. `applyAutomaticItems()` už používají jen vzorová místa.
+- `Seřazení prioritní realizace` předá oceněné položky přímo do místní kopie vážicí aplikace bez Excelu.
 - Technická infrastruktura se běžně do exportu realizací nezahrnuje; explicitně vybrané infrastruktura-rezervy se mohou zachovat podle pravidel exportu.
 - Tlačítko nahlášení chyby funguje u položky i obecně. Report agreguje místo, poznámky, vstupy a související hodnoty, stáhne `.txt` a připraví ručně otevřený e-mail.
 - Tmavý režim se ukládá do scénáře a nesmí měnit logiku výpočtu, jen vizuální stav.

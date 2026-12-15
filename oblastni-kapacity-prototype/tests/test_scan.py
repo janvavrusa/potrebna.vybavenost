@@ -7,12 +7,13 @@ from scan import (
     ScanError,
     build_overpass_query,
     build_report,
+    _feature_matches,
     load_catalog,
     parse_gpx_boundary,
 )
 from enrich_nrpzs import enrich_report, haversine_m
 from enrich_parking import parking_record, enrich_report as enrich_parking_report
-from enrich_schools import is_education_place
+from enrich_schools import enrich_report as enrich_school_report, is_education_place
 from capacity_policy import reserve_conversion
 
 
@@ -105,9 +106,9 @@ class CatalogAndReportTests(unittest.TestCase):
         })
 
         self.assertEqual(pharmacy, 1)
-        self.assertIn("ekvivalent", pharmacy_reason)
+        self.assertIn("1 ks", pharmacy_reason)
         self.assertEqual(kindergarten, 10)
-        self.assertIn("10 volných míst", kindergarten_reason)
+        self.assertIn("10 míst", kindergarten_reason)
         self.assertEqual(school, 25)
         self.assertIn("ISV/ČSÚ", school_reason)
         self.assertEqual(sport, 100)
@@ -117,11 +118,187 @@ class CatalogAndReportTests(unittest.TestCase):
         self.assertIsNone(parking)
         self.assertIn("15 %", parking_reason)
 
+    def test_day_and_ambulatory_social_services_are_counted_as_objects(self):
+        for ref in (
+            "VYB_06A",
+            "SOCIAL_LOW_THRESHOLD_DAY_CENTER",
+            "SOCIAL_AMBULATORY_SOCIAL_CARE",
+        ):
+            with self.subTest(ref=ref):
+                capacity, explanation = reserve_conversion({
+                    "ref": ref,
+                    "category": "SOCIÁLNÍ SLUŽBY",
+                })
+                self.assertEqual(capacity, 1)
+                self.assertIn("objekt (ks)", explanation)
+
     def test_school_registry_excludes_canteens_from_capacity(self):
         self.assertTrue(is_education_place({"type_code": "A00"}))
         self.assertTrue(is_education_place({"type_code": "B00"}))
         self.assertFalse(is_education_place({"type_code": "L11"}))
         self.assertFalse(is_education_place({"type_code": "L13"}))
+
+    def test_school_registry_enrichment_includes_art_schools(self):
+        report = {"features": [{
+            "tags": {
+                "amenity": "music_school",
+                "addr:city": "Brno",
+                "addr:street": "Hudební",
+                "addr:housenumber": "1",
+            }
+        }]}
+        places = [{
+            "place_id": "art-school-1",
+            "school_name": "Základní umělecká škola",
+            "facility_name": "Základní umělecká škola",
+            "type_code": "F10",
+            "capacity": 120,
+            "municipality": "Brno",
+            "street": "Hudební",
+            "house_number": "1",
+            "orientation_number": "",
+            "ruian_code": "",
+            "school_ruian_code": "",
+        }]
+
+        enriched = enrich_school_report(report, places)
+
+        self.assertEqual(
+            enriched["features"][0]["school_registry_matches"][0]["type_code"],
+            "F10",
+        )
+
+    def test_school_candidates_are_classified_without_guessing_ambiguous_secondary_tags(self):
+        items = load_catalog()
+        self.assertIn("VYB_02A", _feature_matches(
+            {"amenity": "school", "school": "primary"}, items
+        ))
+        self.assertIn("VYB_02B", _feature_matches(
+            {"amenity": "school", "school": "secondary", "name": "Základní škola"}, items
+        ))
+        self.assertIn("VYB_02C_1", _feature_matches(
+            {"amenity": "school", "school": "secondary", "name": "Gymnázium"}, items
+        ))
+        self.assertIn("VYB_02C_2", _feature_matches(
+            {"amenity": "music_school"}, items
+        ))
+        self.assertIn("VYB_02C_2", _feature_matches(
+            {"amenity": "school", "school": "art", "name": "ZUŠ"}, items
+        ))
+        combined = _feature_matches(
+            {"amenity": "school", "school": "secondary", "name": "ZŠ a MŠ"}, items
+        )
+        self.assertIn("VYB_01", combined)
+        self.assertIn("VYB_02B", combined)
+        ambiguous = _feature_matches({"amenity": "school", "school": "secondary"}, items)
+        self.assertNotIn("VYB_02B", ambiguous)
+        self.assertNotIn("VYB_02C_1", ambiguous)
+
+    def test_playgrounds_and_outdoor_sports_map_to_single_catalog_rows(self):
+        items = load_catalog()
+        cases = [
+            ({"leisure": "playground", "max_age": "6"}, "", "VYB_03A"),
+            ({"leisure": "playground", "max_age": "12"}, "", "VYB_03B"),
+            ({"leisure": "playground", "min_age": "13"}, "", "VYB_03C"),
+            ({"leisure": "playground"}, "Předškolní hřiště", "VYB_03A"),
+            ({"leisure": "playground"}, "", "VYB_03C"),
+            ({"leisure": "pitch"}, "", "VYB_03C"),
+            ({"leisure": "tennis_court", "sport": "tennis"}, "", "VYB_03C"),
+            ({"leisure": "sports_centre", "sport": "tennis"}, "", "VYB_03C"),
+            ({"shop": "supermarket"}, "", "VYB_13B"),
+        ]
+        for tags, name, expected_ref in cases:
+            with self.subTest(tags=tags, name=name):
+                self.assertEqual(_feature_matches(tags, items, name), [expected_ref])
+
+        query = build_overpass_query({
+            "bbox": {"south": 49, "west": 16, "north": 49.1, "east": 16.1},
+        }, items, search_buffer_m=0)
+        self.assertIn("tennis_court", query)
+        self.assertIn('nwr["sport"', query)
+
+    def test_veterinary_candidate_uses_the_main_application_item_id(self):
+        items = load_catalog()
+        matches = _feature_matches({"amenity": "veterinary"}, items)
+        self.assertIn("USER_VETERINARY_CLINIC", matches)
+
+    def test_broad_healthcare_candidates_match_exact_osm_tags(self):
+        items = load_catalog()
+
+        matches = _feature_matches({"healthcare": "doctor"}, items)
+
+        self.assertIn("VYB_17", matches)
+        self.assertIn("VYB_18", matches)
+
+    def test_named_waste_center_and_indoor_tennis_hall_map_to_catalog_rows(self):
+        items = load_catalog()
+
+        waste = _feature_matches(
+            {"amenity": "recycling", "name": "Sběrné středisko Šlapanice"},
+            items,
+            "Sběrné středisko Šlapanice",
+        )
+        hall = _feature_matches(
+            {
+                "leisure": "sports_centre",
+                "sport": "tennis",
+                "indoor": "yes",
+                "name": "Krytá tenisová hala",
+            },
+            items,
+            "Krytá tenisová hala",
+        )
+        osm_hall = _feature_matches(
+            {
+                "building": "civic",
+                "sport": "tennis",
+                "name": "Tenisová hala",
+            },
+            items,
+            "Tenisová hala",
+        )
+        recycling_center = _feature_matches(
+            {
+                "amenity": "recycling",
+                "recycling_type": "centre",
+                "name": "SSO Pod Kopcem",
+            },
+            items,
+            "SSO Pod Kopcem",
+        )
+
+        self.assertIn("VYB_18D", waste)
+        self.assertIn("VYB_05B", hall)
+        self.assertIn("VYB_05B", osm_hall)
+        self.assertIn("VYB_18D", recycling_center)
+
+    def test_waste_broad_candidates_are_split_by_location(self):
+        items = load_catalog()
+
+        disposal = _feature_matches({"amenity": "waste_disposal"}, items)
+        recycling = _feature_matches({"amenity": "recycling"}, items)
+        underground = _feature_matches(
+            {"amenity": "recycling", "location": "underground"},
+            items,
+        )
+
+        self.assertIn("VYB_18A", disposal)
+        self.assertIn("VYB_18C", recycling)
+        self.assertNotIn("VYB_18B", recycling)
+        self.assertIn("VYB_18B", underground)
+        self.assertNotIn("VYB_18C", underground)
+
+    def test_social_facility_broad_candidates_are_counted(self):
+        items = load_catalog()
+
+        matches = _feature_matches(
+            {"amenity": "social_facility", "social_facility": "day_care"},
+            items,
+        )
+
+        self.assertIn("VYB_06A", matches)
+        self.assertNotIn("SOCIAL_LOW_THRESHOLD_DAY_CENTER", matches)
+        self.assertNotIn("SOCIAL_NIGHT_SHELTER", matches)
 
     def test_parking_capacity_is_tagged_or_explicitly_scenario(self):
         direct = parking_record({
@@ -176,14 +353,23 @@ class CatalogAndReportTests(unittest.TestCase):
         )
         self.assertNotIn("gps", match)
         self.assertIsNone(match["capacity"])
-        self.assertIsNone(match["free_capacity"])
+        self.assertNotIn("free_capacity", match)
         self.assertEqual(enriched["registry_enrichment"]["capacity_claim"], "none")
 
     def test_catalog_is_complete_and_has_unique_refs(self):
         items = load_catalog()
 
-        self.assertEqual(len(items), 64)
-        self.assertEqual(len({item["ref"] for item in items}), 64)
+        self.assertEqual(len(items), 65)
+        self.assertEqual(len({item["ref"] for item in items}), 65)
+        self.assertTrue(any(
+            item["name"] == "Recyklační centrum, sběrný dvůr"
+            for item in items
+        ))
+        self.assertTrue(any(
+            item["name"] == "Podzemní/polopodzemní kontejnerová hnízda"
+            and item["category"] == "OSTATNÍ / UŽIVATELSKÉ SCÉNÁŘE"
+            for item in items
+        ))
 
     def test_query_and_report_never_invent_capacity(self):
         items = load_catalog()
@@ -215,6 +401,9 @@ class CatalogAndReportTests(unittest.TestCase):
         encoded = json.dumps(report, ensure_ascii=False)
 
         self.assertIn('nwr["amenity"~', query)
+        self.assertIn("veterinary", query)
+        self.assertIn("school", query)
+        self.assertIn("art", query)
         self.assertIn("out geom;", query)
         self.assertTrue(report["data"]["network_query_sent"])
         self.assertEqual(len(report["features"]), 2)
@@ -223,7 +412,7 @@ class CatalogAndReportTests(unittest.TestCase):
             report["features"][0]["distance_to_boundary_m"], 729, delta=10
         )
         self.assertEqual(report["equipment_summary"][0]["osm_candidate_count"], 1)
-        self.assertEqual(report["unclassified_osm_candidate_count"], 1)
+        self.assertEqual(report["unclassified_osm_candidate_count"], 0)
         gp_status = next(
             item for item in report["equipment_summary"] if item["ref"] == "VYB_17"
         )
@@ -231,7 +420,7 @@ class CatalogAndReportTests(unittest.TestCase):
         self.assertEqual(gp_status["capacity_status"], "needs_classification")
         self.assertIsNone(report["capacity_policy"]["capacity_estimates"])
         self.assertIsNone(report["equipment_summary"][0]["estimated_capacity"])
-        self.assertIsNone(report["equipment_summary"][0]["estimated_free_capacity"])
+        self.assertNotIn("estimated_free_capacity", report["equipment_summary"][0])
         self.assertIn("registered capacity", encoded)
         preview = build_report(boundary, items, query)
         self.assertIsNone(preview["equipment_summary"][0]["osm_candidate_count"])

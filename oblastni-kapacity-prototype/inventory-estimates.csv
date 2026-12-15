@@ -1,65 +1,66 @@
-﻿ref,category,name,osm_candidate_count,estimated_capacity,capacity_method,free_reserve,reserve_method,source_status
-VYB_01,ŠKOLSTVÍ A VÝCHOVA,Mateřská škola,12,,unknown,120,ISV/ČSÚ – statistický odhad 10 volných míst na jednu mateřskou školu.,registry_available
-VYB_02A,ŠKOLSTVÍ A VÝCHOVA,Základní škola – 1. stupeň,,,unknown,,ISV/ČSÚ – statistický scénář 25 míst na nalezený objekt.,registry_available
-VYB_02B,ŠKOLSTVÍ A VÝCHOVA,Základní škola – 2. stupeň,,,unknown,,ISV/ČSÚ – statistický scénář 25 míst na nalezený objekt.,registry_available
-VYB_02C_1,ŠKOLSTVÍ A VÝCHOVA,Střední škola a gymnázium,,,unknown,,ISV/ČSÚ – statistický scénář 25 míst na nalezený objekt.,registry_available
-VYB_02C_2,ŠKOLSTVÍ A VÝCHOVA,Základní umělecká škola,0,,unknown,0,ISV/ČSÚ – statistický scénář 25 míst na nalezený objekt.,registry_available
-VYB_04,ŠKOLSTVÍ A VÝCHOVA,Tělocvična a sportovní hala ZŠ,,,unknown,,ISV/ČSÚ – statistický scénář 25 míst na nalezený objekt.,source_not_calibrated
-VYB_03A,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Hřiště pro předškolní děti,,,unknown,,ČSÚ/MMR – statistický scénář 100 m² ekvivalentu na objekt.,source_not_calibrated
-VYB_03B,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Hřiště pro mladší školní děti,,,unknown,,ČSÚ/MMR – statistický scénář 100 m² ekvivalentu na objekt.,source_not_calibrated
-VYB_03C,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Hřiště pro mládež a dospělé,,,unknown,,ČSÚ/MMR – statistický scénář 100 m² ekvivalentu na objekt.,source_not_calibrated
-VYB_04A,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Veřejné prostranství,0,,unknown,0,ČSÚ/MMR – statistický scénář 100 m² ekvivalentu na objekt.,source_not_calibrated
-VYB_04B,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Veřejná parková zeleň,4,,unknown,400,ČSÚ/MMR – statistický scénář 100 m² ekvivalentu na objekt.,source_not_calibrated
-VYB_05B,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Krytá veřejná sportovní hala,,,unknown,,ČSÚ/MMR – statistický scénář 100 m² ekvivalentu na objekt.,source_not_calibrated
-VYB_06A,SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ,Centrum denních služeb a denní stacionář,,,unknown,,ČSÚ/MPSV – statistický scénář 10 míst na nalezený objekt.,source_not_calibrated
-VYB_06B,SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ,"Domov pro seniory, dům s pečovatelskou službou",,,unknown,,ČSÚ/MPSV – statistický scénář 10 míst na nalezený objekt.,source_not_calibrated
-VYB_07B,SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ,Byty odkupované městem za nákladovou cenu – projektová kontribuce (počet jednotek; bez bodu dostupnosti),,,unknown,,ČSÚ/MPSV – statistický scénář 10 míst na nalezený objekt.,official_dataset_required
-SOCIAL_LOW_THRESHOLD_DAY_CENTER,SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ,Nízkoprahové denní centrum,,,unknown,,ČSÚ/MPSV – statistický scénář 10 míst na nalezený objekt.,source_not_calibrated
-SOCIAL_AMBULATORY_SOCIAL_CARE,SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ,Ostatní zařízení ambulantní sociální péče,,,unknown,,ČSÚ/MPSV – statistický scénář 10 míst na nalezený objekt.,source_not_calibrated
-SOCIAL_NIGHT_SHELTER,SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ,Noclehárna,,,unknown,,ČSÚ/MPSV – statistický scénář 10 míst na nalezený objekt.,source_not_calibrated
-SOCIAL_CRISIS_SERVICES,SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ,Azylový dům a zařízení pro krizovou pomoc,,,unknown,,ČSÚ/MPSV – statistický scénář 10 míst na nalezený objekt.,source_not_calibrated
-SOCIAL_HALFWAY_HOUSE,SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ,Dům na půl cesty,,,unknown,,ČSÚ/MPSV – statistický scénář 10 míst na nalezený objekt.,source_not_calibrated
-SOCIAL_DISABILITY_SERVICES,SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ,Domov pro osoby se zdravotním postižením a chráněné bydlení,,,unknown,,ČSÚ/MPSV – statistický scénář 10 míst na nalezený objekt.,source_not_calibrated
-VYB_16,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Lékárna,2,,unknown,2,1 nalezená lékárna = 1 lékárenský ekvivalent.,registry_available
-VYB_17,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Všeobecné praktické lékařství (skupina 1),,,unknown,,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,registry_available
-VYB_18,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Praktické lékařství pro děti a dorost (skupina 1),,,unknown,,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,registry_available
-VYB_19_healthcare,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Zubní lékařství (skupina 1),3,,unknown,150,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,registry_available
-VYB_09A_4,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Gynekologie a porodnictví (skupina 1),,,unknown,,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,registry_available
-VYB_09B_1,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Ambulantní specialisté (skupina 2),,,unknown,,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,registry_available
-VYB_09B_2,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Ambulantní specialisté (skupina 3),,,unknown,,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,registry_available
-VYB_09B_4,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Ambulantní specialisté (skupina 4),,,unknown,,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,registry_available
-VYB_09B_5,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Ambulantní specialisté (skupina 5),,,unknown,,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,registry_available
-VYB_20,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Poliklinika / Sdružené Ordinace,,,unknown,,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,registry_available
-VYB_09D,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Výjezdová základna zdravotnické záchranné služby (ZZS – dojezd 20 min),0,,unknown,0,ÚZIS/NRPZS – statistický scénář 50 míst na nalezený objekt.,source_not_calibrated
-VYB_10A,"KULTURA, SPRÁVA A MALOOBCHOD",Klubovna a komunitní centrum (§ 35 zák. 128/2000 Sb.),0,,unknown,0,ČSÚ – statistický scénář 20 míst na nalezený objekt.,source_not_calibrated
-VYB_10B_1,"KULTURA, SPRÁVA A MALOOBCHOD",Víceúčelový kulturní sál a kulturní dům (společenský sál),,,unknown,,ČSÚ – statistický scénář 20 míst na nalezený objekt.,source_not_calibrated
-VYB_10B_2,"KULTURA, SPRÁVA A MALOOBCHOD",Veřejná obecní / městská knihovna a studovna (§ 3 zák. 257/2001),0,,unknown,0,ČSÚ – statistický scénář 20 míst na nalezený objekt.,source_not_calibrated
-VYB_11,"KULTURA, SPRÁVA A MALOOBCHOD",Úřad a kontaktní místo samosprávy,1,,unknown,20,ČSÚ – statistický scénář 20 míst na nalezený objekt.,source_not_calibrated
-VYB_12,"KULTURA, SPRÁVA A MALOOBCHOD",Pobočka pošty a výdejní místo služeb (Česká pošta / Czech POINT),0,,unknown,0,ČSÚ – statistický scénář 20 míst na nalezený objekt.,source_not_calibrated
-VYB_13A,"KULTURA, SPRÁVA A MALOOBCHOD",Maloobchod,,,unknown,,ČSÚ – statistický scénář 20 míst na nalezený objekt.,source_not_calibrated
-VYB_13B,"KULTURA, SPRÁVA A MALOOBCHOD",Supermarket,3,,unknown,60,ČSÚ – statistický scénář 20 míst na nalezený objekt.,source_not_calibrated
-VYB_10B_3,"KULTURA, SPRÁVA A MALOOBCHOD",Divadlo,0,,unknown,0,ČSÚ – statistický scénář 20 míst na nalezený objekt.,source_not_calibrated
-VYB_14,"DOPRAVA, PARKOVÁNÍ A BEZPEČNOST",Zastávky veřejné dopravy – pěší dostupnost,35,,unknown,175,ČSÚ/MMR – statistický scénář 5 míst na nalezený objekt.,source_not_calibrated
-VYB_16A,"DOPRAVA, PARKOVÁNÍ A BEZPEČNOST",Hasičská stanice HZS / zbrojnice JSDH – plošné pokrytí,,,unknown,,ČSÚ/MMR – statistický scénář 5 míst na nalezený objekt.,source_not_calibrated
-VYB_17A,"DOPRAVA, PARKOVÁNÍ A BEZPEČNOST",Služebna Policie ČR,0,,unknown,0,ČSÚ/MMR – statistický scénář 5 míst na nalezený objekt.,source_not_calibrated
-VYB_17B,"DOPRAVA, PARKOVÁNÍ A BEZPEČNOST",Stálý úkryt obyvatelstva a ochrana obyvatel (vyhl. MV č. 380/2002),,,unknown,,ČSÚ/MMR – statistický scénář 5 míst na nalezený objekt.,official_dataset_required
-VYB_15A_1,PARKOVÁNÍ,Rezidentské parkování (splnění vyhlášky č. 146/2024 Sb.),,1435,OSM parking capacity tag or 25 m2 polygon scenario,215,ČSÚ/RTS – rezidentský scénář 15 % z celkové kapacity parkování.,osm_partially_available
-VYB_15A_3,PARKOVÁNÍ,Krátkodobé parkování (do 2 h trvání),,,unknown,,Rezervní parkovací typ bez samostatného příplatku; nezapočítávat dvakrát.,osm_partially_available
-VYB_15B_1,PARKOVÁNÍ,Parkoviště P + R,,,unknown,,Rezervní parkovací typ bez samostatného příplatku; nezapočítávat dvakrát.,osm_partially_available
-VYB_15B_2,PARKOVÁNÍ,Parkoviště B + R,,,unknown,,Rezervní parkovací typ bez samostatného příplatku; nezapočítávat dvakrát.,osm_partially_available
-VYB_15A_4,PARKOVÁNÍ,Dlouhodobé parkování (nad 2 h trvání),,,unknown,,Rezervní parkovací typ bez samostatného příplatku; nezapočítávat dvakrát.,osm_partially_available
-VYB_15A_1_RESERVE,PARKOVÁNÍ,Rezidentské parkování – navýšení kapacity,,,unknown,,Rezervní parkovací typ bez samostatného příplatku; nezapočítávat dvakrát.,scenario_only
-VYB_18A,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Stanoviště sběru odpadu,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,source_not_calibrated
-VYB_19_technical_duplicate,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Zubní lékařství (skupina 1),,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,source_not_calibrated
-VYB_20A,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Retenční nádrž na dešťovou vodu – cena za m³ objemu,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,official_network_data_required
-VYB_20B_1,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Vodovodní potrubí – cena za metr a vodoměrná šachta,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,official_network_data_required
-VYB_20B_2,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Splašková kanalizace – cena potrubí za metr a revizních šachet,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,official_network_data_required
-VYB_20B_3,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Elektrické kabelové vedení – cena za metr a trafostanice,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,official_network_data_required
-VYB_18C,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Stanoviště tříděného odpadu,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,source_not_calibrated
-VYB_20A_RESERVE,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Retenční nádrž na dešťovou vodu – navýšení kapacity,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,scenario_only
-VYB_20B_1_RESERVE,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Vodovodní potrubí – cena za metr a vodoměrná šachta – navýšení kapacity,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,scenario_only
-VYB_20B_2_RESERVE,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Splašková kanalizace – cena potrubí za metr a revizních šachet – navýšení kapacity,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,scenario_only
-VYB_20B_3_RESERVE,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Elektrické kabelové vedení – cena za metr a trafostanice – navýšení kapacity,,,unknown,,ČSÚ/správce sítě – statistický scénář 2 jednotky.,scenario_only
-VYB_18B,OSTATNÍ / UŽIVATELSKÉ SCÉNÁŘE,Podzemní/polopodzemní kontejnerová hnízda,,,unknown,,Prototypový statistický scénář 10 jednotek na nalezený objekt; nutná kalibrace.,source_not_calibrated
-VYB_20B_4,OSTATNÍ / UŽIVATELSKÉ SCÉNÁŘE,Kotelna pro ústřední vytápění,,,unknown,,Prototypový statistický scénář 10 jednotek na nalezený objekt; nutná kalibrace.,source_not_calibrated
-USER_TRAM_TUNNEL,OSTATNÍ / UŽIVATELSKÉ SCÉNÁŘE,Tunel pro tramvajovou linku MHD,,,unknown,,Prototypový statistický scénář 10 jednotek na nalezený objekt; nutná kalibrace.,source_not_calibrated
+﻿ref,category,name,osm_candidate_count,estimated_capacity,capacity_method,source_status
+VYB_01,ŠKOLSTVÍ A VÝCHOVA,Mateřská škola,12,,unknown,registry_available
+VYB_02A,ŠKOLSTVÍ A VÝCHOVA,Základní škola – 1. stupeň,,,unknown,registry_available
+VYB_02B,ŠKOLSTVÍ A VÝCHOVA,Základní škola – 2. stupeň,,,unknown,registry_available
+VYB_02C_1,ŠKOLSTVÍ A VÝCHOVA,Střední škola a gymnázium,,,unknown,registry_available
+VYB_02C_2,ŠKOLSTVÍ A VÝCHOVA,Základní umělecká škola,0,,unknown,registry_available
+VYB_04,ŠKOLSTVÍ A VÝCHOVA,Tělocvična a sportovní hala ZŠ,,,unknown,source_not_calibrated
+VYB_03A,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Hřiště pro předškolní děti,,,unknown,source_not_calibrated
+VYB_03B,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Hřiště pro mladší školní děti,,,unknown,source_not_calibrated
+VYB_03C,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Hřiště pro mládež a dospělé,,,unknown,source_not_calibrated
+VYB_04A,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Veřejné prostranství,0,,unknown,source_not_calibrated
+VYB_04B,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Veřejná parková zeleň,4,,unknown,source_not_calibrated
+VYB_05B,"VEŘEJNÁ PROSTRANSTVÍ, ZELEŇ A SPORT",Krytá veřejná sportovní hala,,,unknown,source_not_calibrated
+VYB_06A,SOCIÁLNÍ SLUŽBY,Centrum denních služeb a denní stacionář,,,unknown,source_not_calibrated
+VYB_06B,SOCIÁLNÍ SLUŽBY,"Domov pro seniory, dům s pečovatelskou službou",,,unknown,source_not_calibrated
+SOCIAL_LOW_THRESHOLD_DAY_CENTER,SOCIÁLNÍ SLUŽBY,Nízkoprahové denní centrum,,,unknown,source_not_calibrated
+SOCIAL_AMBULATORY_SOCIAL_CARE,SOCIÁLNÍ SLUŽBY,Ostatní zařízení ambulantní sociální péče,,,unknown,source_not_calibrated
+SOCIAL_NIGHT_SHELTER,SOCIÁLNÍ SLUŽBY,Noclehárna,,,unknown,source_not_calibrated
+SOCIAL_CRISIS_SERVICES,SOCIÁLNÍ SLUŽBY,Azylový dům a zařízení pro krizovou pomoc,,,unknown,source_not_calibrated
+SOCIAL_HALFWAY_HOUSE,SOCIÁLNÍ SLUŽBY,Dům na půl cesty,,,unknown,source_not_calibrated
+SOCIAL_DISABILITY_SERVICES,SOCIÁLNÍ SLUŽBY,Domov pro osoby se zdravotním postižením a chráněné bydlení,,,unknown,source_not_calibrated
+VYB_16,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Lékárna,2,,unknown,registry_available
+VYB_17,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Všeobecné praktické lékařství (skupina 1),,,unknown,registry_available
+VYB_18,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Praktické lékařství pro děti a dorost (skupina 1),,,unknown,registry_available
+VYB_19_healthcare,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Zubní lékařství (skupina 1),3,,unknown,registry_available
+VYB_09A_4,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Gynekologie a porodnictví (skupina 1),,,unknown,registry_available
+VYB_09B_1,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Ambulantní specialisté (skupina 2),,,unknown,registry_available
+VYB_09B_2,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Ambulantní specialisté (skupina 3),,,unknown,registry_available
+VYB_09B_4,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Ambulantní specialisté (skupina 4),,,unknown,registry_available
+VYB_09B_5,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Ambulantní specialisté (skupina 5),,,unknown,registry_available
+VYB_20,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Poliklinika / Sdružené Ordinace,,,unknown,registry_available
+VYB_09D,ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE,Výjezdová základna zdravotnické záchranné služby (ZZS – dojezd 20 min),0,,unknown,source_not_calibrated
+VYB_10A,"KULTURA, SPRÁVA A MALOOBCHOD",Klubovna a komunitní centrum (§ 35 zák. 128/2000 Sb.),0,,unknown,source_not_calibrated
+VYB_10B_1,"KULTURA, SPRÁVA A MALOOBCHOD",Víceúčelový kulturní sál a kulturní dům (společenský sál),,,unknown,source_not_calibrated
+VYB_10B_2,"KULTURA, SPRÁVA A MALOOBCHOD",Veřejná obecní / městská knihovna a studovna (§ 3 zák. 257/2001),0,,unknown,source_not_calibrated
+VYB_11,"KULTURA, SPRÁVA A MALOOBCHOD",Úřad a kontaktní místo samosprávy,1,,unknown,source_not_calibrated
+VYB_12,"KULTURA, SPRÁVA A MALOOBCHOD",Pobočka pošty a výdejní místo služeb (Česká pošta / Czech POINT),0,,unknown,source_not_calibrated
+VYB_13A,"KULTURA, SPRÁVA A MALOOBCHOD",Maloobchod,,,unknown,source_not_calibrated
+VYB_13B,"KULTURA, SPRÁVA A MALOOBCHOD",Supermarket,3,,unknown,source_not_calibrated
+VYB_10B_3,"KULTURA, SPRÁVA A MALOOBCHOD",Divadlo,0,,unknown,source_not_calibrated
+VYB_14,"DOPRAVA, PARKOVÁNÍ A BEZPEČNOST",Zastávky veřejné dopravy – pěší dostupnost,35,,unknown,source_not_calibrated
+VYB_16A,"DOPRAVA, PARKOVÁNÍ A BEZPEČNOST",Hasičská stanice HZS / zbrojnice JSDH – plošné pokrytí,,,unknown,source_not_calibrated
+VYB_17A,"DOPRAVA, PARKOVÁNÍ A BEZPEČNOST",Služebna Policie ČR,0,,unknown,source_not_calibrated
+VYB_17B,"DOPRAVA, PARKOVÁNÍ A BEZPEČNOST",Stálý úkryt obyvatelstva a ochrana obyvatel (vyhl. MV č. 380/2002),,,unknown,official_dataset_required
+VYB_15A_1,PARKOVÁNÍ,Rezidentské parkování (splnění vyhlášky č. 146/2024 Sb.),,1435,OSM parking capacity tag or 25 m2 polygon scenario,osm_partially_available
+VYB_15A_3,PARKOVÁNÍ,Krátkodobé parkování (do 2 h trvání),,,unknown,osm_partially_available
+VYB_15B_1,PARKOVÁNÍ,Parkoviště P + R,,,unknown,osm_partially_available
+VYB_15B_2,PARKOVÁNÍ,Parkoviště B + R,,,unknown,osm_partially_available
+VYB_15A_4,PARKOVÁNÍ,Dlouhodobé parkování (nad 2 h trvání),,,unknown,osm_partially_available
+VYB_15A_1_RESERVE,PARKOVÁNÍ,Rezidentské parkování – navýšení kapacity,,,unknown,scenario_only
+VYB_18A,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Stanoviště sběru odpadu,,,unknown,source_not_calibrated
+VYB_19_technical_duplicate,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Zubní lékařství (skupina 1),,,unknown,source_not_calibrated
+VYB_20A,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Retenční nádrž na dešťovou vodu,,,unknown,official_network_data_required
+VYB_20B_1,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Vodovodní potrubí – cena za metr a vodoměrná šachta,,,unknown,official_network_data_required
+VYB_20B_2,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Splašková kanalizace – cena potrubí za metr a revizních šachet,,,unknown,official_network_data_required
+VYB_20B_3,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Elektrické kabelové vedení – cena za metr a trafostanice,,,unknown,official_network_data_required
+VYB_18C,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Stanoviště tříděného odpadu,,,unknown,source_not_calibrated
+VYB_18D,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,"Recyklační centrum, sběrný dvůr",,,unknown,source_not_calibrated
+VYB_20A_RESERVE,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Retenční nádrž na dešťovou vodu – navýšení kapacity,,,unknown,scenario_only
+VYB_20B_1_RESERVE,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Vodovodní potrubí – cena za metr a vodoměrná šachta – navýšení kapacity,,,unknown,scenario_only
+VYB_20B_2_RESERVE,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Splašková kanalizace – cena potrubí za metr a revizních šachet – navýšení kapacity,,,unknown,scenario_only
+VYB_20B_3_RESERVE,TECHNICKÁ INFRASTRUKTURA A VODNÍ HOSPODÁŘSTVÍ,Elektrické kabelové vedení – cena za metr a trafostanice – navýšení kapacity,,,unknown,scenario_only
+VYB_18B,OSTATNÍ / UŽIVATELSKÉ SCÉNÁŘE,Podzemní/polopodzemní kontejnerová hnízda,,,unknown,source_not_calibrated
+VYB_20B_4,OSTATNÍ / UŽIVATELSKÉ SCÉNÁŘE,Kotelna pro ústřední vytápění,,,unknown,source_not_calibrated
+USER_TRAM_TUNNEL,OSTATNÍ / UŽIVATELSKÉ SCÉNÁŘE,Tunel pro tramvajovou linku MHD,,,unknown,source_not_calibrated
+USER_VETERINARY_CLINIC,OSTATNÍ / UŽIVATELSKÉ SCÉNÁŘE,Veterinární ordinace / klinika,,,unknown,source_not_calibrated

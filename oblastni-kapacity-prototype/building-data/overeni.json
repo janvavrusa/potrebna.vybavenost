@@ -1,0 +1,160 @@
+{
+ "datum": "20261130",
+ "budov_ruian": 181550,
+ "vyska_zmerena": 178601,
+ "budov_celkem": 299939,
+ "podlazi": {
+  "bytový dům": {
+   "vyska": {
+    "staveb": 1417,
+    "presne_pct": 62.7,
+    "nejvys_o_1_pct": 95.4,
+    "prumerna_chyba": 0.44,
+    "vychyleni": -0.03
+   },
+   "ruian": {
+    "staveb": 1414,
+    "presne_pct": 45.8,
+    "nejvys_o_1_pct": 90.2,
+    "prumerna_chyba": 0.67,
+    "vychyleni": -0.33
+   },
+   "osm": {
+    "staveb": 1409,
+    "presne_pct": 32.6,
+    "nejvys_o_1_pct": 84.0,
+    "prumerna_chyba": 0.9,
+    "vychyleni": -0.76
+   }
+  },
+  "chata": {
+   "vyska": {
+    "staveb": 1435,
+    "presne_pct": 58.0,
+    "nejvys_o_1_pct": 97.7,
+    "prumerna_chyba": 0.44,
+    "vychyleni": -0.19
+   },
+   "ruian": {
+    "staveb": 121,
+    "presne_pct": 36.4,
+    "nejvys_o_1_pct": 86.8,
+    "prumerna_chyba": 0.77,
+    "vychyleni": -0.4
+   },
+   "osm": {
+    "staveb": 191,
+    "presne_pct": 45.0,
+    "nejvys_o_1_pct": 90.6,
+    "prumerna_chyba": 0.64,
+    "vychyleni": -0.42
+   }
+  },
+  "dům": {
+   "vyska": {
+    "staveb": 6232,
+    "presne_pct": 74.0,
+    "nejvys_o_1_pct": 99.2,
+    "prumerna_chyba": 0.27,
+    "vychyleni": -0.08
+   },
+   "ruian": {
+    "staveb": 6178,
+    "presne_pct": 30.8,
+    "nejvys_o_1_pct": 84.2,
+    "prumerna_chyba": 0.87,
+    "vychyleni": -0.79
+   },
+   "osm": {
+    "staveb": 6174,
+    "presne_pct": 13.3,
+    "nejvys_o_1_pct": 81.5,
+    "prumerna_chyba": 1.07,
+    "vychyleni": -1.06
+   }
+  },
+  "garáž": {
+   "vyska": {
+    "staveb": 2421,
+    "presne_pct": 96.7,
+    "nejvys_o_1_pct": 99.7,
+    "prumerna_chyba": 0.04,
+    "vychyleni": -0.04
+   },
+   "ruian": {
+    "staveb": 320,
+    "presne_pct": 92.8,
+    "nejvys_o_1_pct": 99.4,
+    "prumerna_chyba": 0.12,
+    "vychyleni": 0.06
+   },
+   "osm": {
+    "staveb": 129,
+    "presne_pct": 86.8,
+    "nejvys_o_1_pct": 93.8,
+    "prumerna_chyba": 0.24,
+    "vychyleni": 0.13
+   }
+  },
+  "ostatní": {
+   "vyska": {
+    "staveb": 1859,
+    "presne_pct": 60.4,
+    "nejvys_o_1_pct": 93.7,
+    "prumerna_chyba": 0.51,
+    "vychyleni": -0.05
+   },
+   "ruian": {
+    "staveb": 804,
+    "presne_pct": 39.6,
+    "nejvys_o_1_pct": 83.0,
+    "prumerna_chyba": 0.95,
+    "vychyleni": -0.44
+   },
+   "osm": {
+    "staveb": 971,
+    "presne_pct": 40.5,
+    "nejvys_o_1_pct": 85.5,
+    "prumerna_chyba": 0.83,
+    "vychyleni": -0.53
+   }
+  }
+ },
+ "zdroj_podlazi": {
+  "2": 107614,
+  "5": 70868,
+  "3": 2192,
+  "4": 50894,
+  "1": 68371
+ },
+ "garaze": {
+  "dům": {
+   "overeno_staveb": 6249,
+   "skutecny_podil_pct": 26.5,
+   "odhadnuty_podil_pct": 27.5,
+   "auc": 0.75,
+   "spravne_ano_ne_pct": 76.1,
+   "skutecna_stani": 3963,
+   "odhadnuta_stani": 4103
+  },
+  "bytový dům": {
+   "overeno_staveb": 1417,
+   "skutecny_podil_pct": 15.8,
+   "odhadnuty_podil_pct": 14.7,
+   "auc": 0.722,
+   "spravne_ano_ne_pct": 84.3,
+   "skutecna_stani": 1679,
+   "odhadnuta_stani": 1614
+  }
+ },
+ "obyvatele": {
+  "obci": 187,
+  "obyvatel": 234833
+ },
+ "parkovani_na_pozemku": {
+  "nezjištěno": 106579,
+  "setback": 29271,
+  "garage": 5366,
+  "driveway": 3068
+ }
+}

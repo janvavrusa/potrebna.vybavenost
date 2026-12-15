@@ -1,0 +1,347 @@
+{
+  "schools": [
+    {
+      "type_code": "B00",
+      "izo": "102179905",
+      "school_name": "Základní škola Bílovice nad Svitavou, okres Brno-venkov, příspěvková organizace",
+      "municipality": "Bílovice nad Svitavou",
+      "capacity": 595,
+      "source": "Portál České školní inspekce",
+      "source_url": "https://portal.csicr.cz/School/600111024"
+    },
+    {
+      "type_code": "B00",
+      "izo": "102179620",
+      "school_name": "Základní škola a mateřská škola Troubsko, okres Brno-venkov, příspěvková organizace",
+      "municipality": "Troubsko",
+      "street": "Školní",
+      "house_number": "11",
+      "capacity": 150,
+      "source": "LAGs.cz · výpis zařízení školského rejstříku",
+      "source_url": "https://www.lags.cz/zakladni-skola-a-materska-skola-troubsko-okres-brno-venkov-detail-idskola-6024.html"
+    },
+    {
+      "type_code": "F10",
+      "izo": "102191671",
+      "school_name": "Základní umělecká škola Pozořice, příspěvková organizace",
+      "municipality": "Mokrá-Horákov",
+      "capacity": 340,
+      "source": "Oficiální web ZUŠ Pozořice · aktuálně školu navštěvuje 340 dětí (odhad kapacity)",
+      "source_url": "https://www.zus-pozorice.cz"
+    }
+  ],
+  "social": [
+    {
+      "facility_contains": "domov pro osoby se zdravotnim postizenim tereza",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 20,
+      "source": "Centrum sociálních služeb Brno",
+      "source_url": "https://css.brno.cz/sluzby-pro-osoby-s-potrebou-pomoci/nase-sluzby/dozp-tereza"
+    },
+    {
+      "facility_contains": "domov pro osoby se zdravotnim postizenim start",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 15,
+      "source": "Centrum sociálních služeb Brno",
+      "source_url": "https://css.brno.cz/sluzby-pro-osoby-s-potrebou-pomoci/nase-sluzby/dozp-start"
+    },
+    {
+      "facility_contains": "azylovy dum socialni prevence",
+      "ref": "SOCIAL_CRISIS_SERVICES",
+      "service_type": "azylový dům",
+      "capacity": 40,
+      "source": "Centrum sociálních služeb Brno",
+      "source_url": "https://css.brno.cz/sluzby-pro-osoby-v-krizi/kde-sluzby-poskytujeme/dsp-podnasepni/azylovy-dum"
+    },
+    {
+      "facility_contains": "nocleharna dum socialni prevence",
+      "ref": "SOCIAL_NIGHT_SHELTER",
+      "service_type": "noclehárna",
+      "capacity": 50,
+      "source": "Centrum sociálních služeb Brno",
+      "source_url": "https://css.brno.cz/sluzby-pro-osoby-v-krizi/kde-sluzby-poskytujeme/dsp-podnasepni/nocleharna"
+    },
+    {
+      "facility_contains": "azylovy dum krenova",
+      "ref": "SOCIAL_CRISIS_SERVICES",
+      "service_type": "azylový dům",
+      "capacity": 36,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro osoby se zdravotnim postizenim nojmanek",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 10,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro osoby se zdravotnim postizenim gaudium",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 8,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro matky s detmi spolecna cesta",
+      "ref": "SOCIAL_CRISIS_SERVICES",
+      "service_type": "azylový dům",
+      "capacity": 48,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro osoby se zdravotnim postizenim srdicko",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 20,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro osoby se zdravotnim postizenim most",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 15,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro osoby se zdravotnim postizenim veleta",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 15,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "chranene bydleni prah",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "chráněné bydlení",
+      "capacity": 41,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domovy pro osoby se zdravotnim postizenim chrlice",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 104,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "nocleharna mlynska – armada spasy, centrum socialnich sluzeb josefa korbela",
+      "ref": "SOCIAL_NIGHT_SHELTER",
+      "service_type": "noclehárna",
+      "capacity": 42,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "azylovy dum mlynska – armada spasy, centrum socialnich sluzeb josefa korbela",
+      "ref": "SOCIAL_CRISIS_SERVICES",
+      "service_type": "azylový dům",
+      "capacity": 85,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "chranene bydleni sv. anezky charita",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "chráněné bydlení",
+      "capacity": 25,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "azylovy dum domov sv. markety charita",
+      "ref": "SOCIAL_CRISIS_SERVICES",
+      "service_type": "azylový dům",
+      "capacity": 100,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov se zvlastnim rezimem dum nadeje brno bohunice",
+      "ref": "VYB_06B",
+      "service_type": "domov se zvláštním režimem",
+      "capacity": 27,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "chranene bydleni sv. gabriela charita",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "chráněné bydlení",
+      "capacity": 12,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro osoby se zdravotnim postizenim ruka pro zivot",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 11,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "dum na pul cesty sos detske vesnicky",
+      "ref": "SOCIAL_HALFWAY_HOUSE",
+      "service_type": "dům na půl cesty",
+      "capacity": 10,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "chranene bydleni sv. michaela charita",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "chráněné bydlení",
+      "capacity": 21,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov se zvlastnim rezimem dum nadeje brno vinohrady",
+      "ref": "VYB_06B",
+      "service_type": "domov se zvláštním režimem",
+      "capacity": 30,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov se zvlastnim rezimem slunce",
+      "ref": "VYB_06B",
+      "service_type": "domov se zvláštním režimem",
+      "capacity": 40,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "dum na pul cesty opu",
+      "ref": "SOCIAL_HALFWAY_HOUSE",
+      "service_type": "dům na půl cesty",
+      "capacity": 16,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro seniory – domov pokojneho stari kamenna charita",
+      "ref": "VYB_06B",
+      "service_type": "domov se zvláštním režimem",
+      "capacity": 44,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "azylovy dum pro lidi bez domova charita",
+      "ref": "SOCIAL_CRISIS_SERVICES",
+      "service_type": "azylový dům",
+      "capacity": 30,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "azylovy dum magdalenium",
+      "ref": "SOCIAL_CRISIS_SERVICES",
+      "service_type": "azylový dům",
+      "capacity": 25,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro seniory – dum dustojneho stari betanie",
+      "ref": "VYB_06B",
+      "service_type": "domov pro seniory",
+      "capacity": 75,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro seniory norbertinum – domov pro seniory",
+      "ref": "VYB_06B",
+      "service_type": "domov pro seniory",
+      "capacity": 12,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro seniory norbertinum – domov se zvlastnim rezimem",
+      "ref": "VYB_06B",
+      "service_type": "domov se zvláštním režimem",
+      "capacity": 90,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov se zvlastnim rezimem pomocne ruce",
+      "ref": "VYB_06B",
+      "service_type": "domov se zvláštním režimem",
+      "capacity": 31,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro seniory – sanatorium vranova",
+      "ref": "VYB_06B",
+      "service_type": "domov pro seniory",
+      "capacity": 15,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro seniory dum nadeje brno reckovice",
+      "ref": "VYB_06B",
+      "service_type": "domov pro seniory",
+      "capacity": 31,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domovy pro osoby se zdravotnim postizenim kocianka",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "domov pro osoby se zdravotním postižením",
+      "capacity": 32,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "chranene bydleni kocianka",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "chráněné bydlení",
+      "capacity": 15,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "prechodove byty v brne",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "chráněné bydlení",
+      "capacity": 15,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "chranene bydleni ovecka brno diakonie cce",
+      "ref": "SOCIAL_DISABILITY_SERVICES",
+      "service_type": "chráněné bydlení",
+      "capacity": 20,
+      "source": "Registr poskytovatelů sociálních služeb MPSV",
+      "source_url": "https://data.mpsv.cz/od/soubory/rpss/rpss.json"
+    },
+    {
+      "facility_contains": "domov pro seniory slunce",
+      "ref": "VYB_06B",
+      "service_type": "domov pro seniory",
+      "capacity": 27,
+      "source": "Domov Slunce Brno · oficiální web",
+      "source_url": "https://www.domovslunce.cz/nase-sluzby/domov-pro-seniory/"
+    }
+  ]
+}

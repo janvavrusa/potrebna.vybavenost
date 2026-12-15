@@ -1,0 +1,35 @@
+# Poznámky, podklady a exporty, které aplikace nepoužívá
+/chat.json
+/Dalsi postup.txt
+/_REPORT_CLAUDE_JEN_KE_CTENI_NEPLNIT/
+/Popis návodu.pdf
+/RTS Speciální stavby.pdf
+/BSP_uplne_zneni_po_1_novele_2026_11_05.pdf
+/BSP_polozky_navrh.txt
+/git_workflow.bat
+/parameter_source_audit_final.csv
+/.graphifyignore
+
+# Nástroje a editor
+/.vscode/
+/.claude/
+/graphify-out/
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+node_modules/
+
+# Pomocné a kontrolní výstupy; skripty si je vytvoří znovu
+/oblastni-kapacity-prototype/inline-verify-*.js
+/oblastni-kapacity-prototype/district_capacity_validation_*.json
+/oblastni-kapacity-prototype/spatial-map.html
+
+# Dočasné a systémové soubory
+*.tmp
+*.bak
+*.log
+~$*
+Thumbs.db
+desktop.ini
+.DS_Store

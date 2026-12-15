@@ -114,6 +114,10 @@ def enrich_report(report: dict[str, Any]) -> dict[str, Any]:
     scenario_car = 0
     direct_bicycle = 0
     unknown_features = 0
+    park_and_ride_car = 0
+    surface_car = 0
+    street_side_car = 0
+    covered_car = 0
 
     for feature in report.get("features", []):
         record = parking_record(feature)
@@ -129,6 +133,15 @@ def enrich_report(report: dict[str, Any]) -> dict[str, Any]:
             direct_bicycle += record["bicycle_spaces"]
         if record["method"] == "not_available":
             unknown_features += 1
+        car_spaces = record["car_spaces"] or 0
+        if record["parking_type"] == "park_and_ride":
+            park_and_ride_car += car_spaces
+        elif record["parking_type"] == "surface":
+            surface_car += car_spaces
+        elif record["parking_type"] == "street_side":
+            street_side_car += car_spaces
+        elif record["parking_type"] in {"multi_storey", "underground"}:
+            covered_car += car_spaces
 
     report["parking_summary"] = {
         "status": "completed",
@@ -137,6 +150,10 @@ def enrich_report(report: dict[str, Any]) -> dict[str, Any]:
         "geometry_scenario_car_spaces": scenario_car,
         "scenario_total_car_spaces": direct_car + scenario_car,
         "direct_osm_bicycle_spaces": direct_bicycle,
+        "park_and_ride_car_spaces": park_and_ride_car,
+        "surface_car_spaces": surface_car,
+        "street_side_car_spaces": street_side_car,
+        "covered_or_underground_car_spaces": covered_car,
         "unknown_features": unknown_features,
         "capacity_claim": "direct_tag_or_geometry_scenario_only",
         "reason": (

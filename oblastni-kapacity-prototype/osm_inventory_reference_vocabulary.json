@@ -1,0 +1,219 @@
+{
+  "source": "OpenStreetMap Map Features + local equipment_catalog.json",
+  "source_url": "https://wiki.openstreetmap.org/wiki/Map_features",
+  "tag_to_inventory_refs": {
+    "amenity=bicycle_parking": [
+      "VYB_15B_2"
+    ],
+    "amenity=clinic": [
+      "VYB_20"
+    ],
+    "amenity=community_centre": [
+      "VYB_10A",
+      "VYB_10B_1"
+    ],
+    "amenity=dentist": [
+      "VYB_19_healthcare"
+    ],
+    "amenity=doctors": [
+      "VYB_09A_4",
+      "VYB_09B_1",
+      "VYB_09B_2",
+      "VYB_09B_4",
+      "VYB_09B_5",
+      "VYB_17",
+      "VYB_18"
+    ],
+    "amenity=events_venue": [
+      "VYB_10B_1"
+    ],
+    "amenity=fire_station": [
+      "VYB_16A"
+    ],
+    "amenity=kindergarten": [
+      "VYB_01"
+    ],
+    "amenity=library": [
+      "VYB_10B_2"
+    ],
+    "amenity=music_school": [
+      "VYB_02C_2"
+    ],
+    "amenity=parking": [
+      "VYB_15A_1",
+      "VYB_15A_3",
+      "VYB_15A_4",
+      "VYB_15B_1"
+    ],
+    "amenity=pharmacy": [
+      "VYB_16"
+    ],
+    "amenity=police": [
+      "VYB_17A"
+    ],
+    "amenity=post_office": [
+      "VYB_12"
+    ],
+    "amenity=recycling": [
+      "VYB_18A",
+      "VYB_18B",
+      "VYB_18C",
+      "VYB_18D"
+    ],
+    "amenity=school": [
+      "VYB_02A",
+      "VYB_02B",
+      "VYB_02C_1"
+    ],
+    "amenity=social_facility": [
+      "SOCIAL_AMBULATORY_SOCIAL_CARE",
+      "SOCIAL_CRISIS_SERVICES",
+      "SOCIAL_DISABILITY_SERVICES",
+      "SOCIAL_HALFWAY_HOUSE",
+      "SOCIAL_LOW_THRESHOLD_DAY_CENTER",
+      "SOCIAL_NIGHT_SHELTER",
+      "VYB_06A",
+      "VYB_06B"
+    ],
+    "amenity=theatre": [
+      "VYB_10B_3"
+    ],
+    "amenity=townhall": [
+      "VYB_11"
+    ],
+    "amenity=veterinary": [
+      "USER_VETERINARY_CLINIC"
+    ],
+    "amenity=waste_disposal": [
+      "VYB_18A",
+      "VYB_18D"
+    ],
+    "amenity=waste_transfer_station": [
+      "VYB_18D"
+    ],
+    "building=hall": [
+      "VYB_05B"
+    ],
+    "building=sports_hall": [
+      "VYB_04",
+      "VYB_05B"
+    ],
+    "emergency=ambulance_station": [
+      "VYB_09D"
+    ],
+    "healthcare=clinic": [
+      "VYB_20"
+    ],
+    "healthcare=dentist": [
+      "VYB_19_healthcare"
+    ],
+    "healthcare=doctor": [
+      "VYB_09A_4",
+      "VYB_09B_1",
+      "VYB_09B_2",
+      "VYB_09B_4",
+      "VYB_09B_5",
+      "VYB_17",
+      "VYB_18"
+    ],
+    "healthcare=pharmacy": [
+      "VYB_16"
+    ],
+    "healthcare=veterinary": [
+      "USER_VETERINARY_CLINIC"
+    ],
+    "highway=bus_stop": [
+      "VYB_14"
+    ],
+    "landuse=landfill": [
+      "VYB_18D"
+    ],
+    "leisure=park": [
+      "VYB_04B"
+    ],
+    "leisure=pitch": [
+      "VYB_03C"
+    ],
+    "leisure=playground": [
+      "VYB_03A",
+      "VYB_03B",
+      "VYB_03C"
+    ],
+    "leisure=sports_centre": [
+      "VYB_03C",
+      "VYB_04",
+      "VYB_05B"
+    ],
+    "leisure=tennis_court": [
+      "VYB_03C"
+    ],
+    "office=government": [
+      "VYB_11"
+    ],
+    "park_ride=yes": [
+      "VYB_15B_1"
+    ],
+    "place=square": [
+      "VYB_04A"
+    ],
+    "public_transport=platform": [
+      "VYB_14"
+    ],
+    "railway=tram_stop": [
+      "VYB_14"
+    ],
+    "school=art": [
+      "VYB_02C_2"
+    ],
+    "school=primary": [
+      "VYB_02A"
+    ],
+    "school=secondary": [
+      "VYB_02B",
+      "VYB_02C_1"
+    ],
+    "shop=convenience": [
+      "VYB_13A"
+    ],
+    "shop=general": [
+      "VYB_13A"
+    ],
+    "shop=supermarket": [
+      "VYB_13B"
+    ],
+    "social_facility=nursing_home": [
+      "VYB_06B"
+    ],
+    "social_facility=shelter": [
+      "SOCIAL_CRISIS_SERVICES",
+      "SOCIAL_NIGHT_SHELTER"
+    ],
+    "sport=tennis": [
+      "VYB_03C",
+      "VYB_05B"
+    ]
+  },
+  "rules": {
+    "age_grouped_playground": [
+      "VYB_03A",
+      "VYB_03B",
+      "VYB_03C"
+    ],
+    "outdoor_sports_area": [
+      "VYB_03C"
+    ],
+    "indoor_sports_hall": [
+      "VYB_05B"
+    ],
+    "recycling_center": [
+      "VYB_18D"
+    ]
+  },
+  "name_aliases": {
+    "sberne stredisko": "VYB_18D",
+    "sberny dvur": "VYB_18D",
+    "recyklacni centrum": "VYB_18D",
+    "kryta tenisova hala": "VYB_05B",
+    "veterinarni ordinace": "USER_VETERINARY_CLINIC"
+  }
+}

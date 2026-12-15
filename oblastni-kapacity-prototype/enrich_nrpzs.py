@@ -57,7 +57,7 @@ def load_nrpzs(path: Path) -> list[dict[str, Any]]:
             place_id = row.get("MistoPoskytovaniId", "").strip()
             if not place_id:
                 continue
-            places.setdefault(
+            place = places.setdefault(
                 place_id,
                 {
                     "place_id": place_id,
@@ -71,11 +71,12 @@ def load_nrpzs(path: Path) -> list[dict[str, Any]]:
                     "facility_type": row.get("DruhZarizeni", "").strip(),
                     "facility_type_secondary": row.get("DruhZarizeniSekundarni", "").strip(),
                     "municipality": row.get("Obec", "").strip(),
+                    "district": row.get("Okres", "").strip(),
                     "postal_code": row.get("Psc", "").strip(),
                     "street": row.get("Ulice", "").strip(),
                     "house_number": row.get("CisloDomovniOrientacni", "").strip(),
                     "ruian_code": row.get("RUIANKod", "").strip(),
-                    "care_field": row.get("OborPece", "").strip(),
+                    "care_fields": [],
                     "care_form": row.get("FormaPece", "").strip(),
                     "care_type": row.get("DruhPece", "").strip(),
                     "gps": gps,
@@ -84,6 +85,10 @@ def load_nrpzs(path: Path) -> list[dict[str, Any]]:
                     "source_url": "https://nrpzs.uzis.cz/res/file/export/export-2026-11.csv",
                 },
             )
+            care_field = row.get("OborPece", "").strip()
+            if care_field and care_field not in place["care_fields"]:
+                place["care_fields"].append(care_field)
+            place["care_field"] = "; ".join(place["care_fields"])
     return list(places.values())
 
 
@@ -109,7 +114,6 @@ def enrich_report(
                 }
                 match["distance_to_osm_feature_m"] = round(distance, 1)
                 match["capacity"] = None
-                match["free_capacity"] = None
                 match["capacity_status"] = "existence_and_profile_confirmed; capacity_not_in_register"
                 match.pop("gps")
                 matches.append(match)

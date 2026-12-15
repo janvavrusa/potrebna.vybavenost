@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
-"""Export the 64-item inventory with capacity and reserve status."""
+"""Export the inventory with observed candidate counts and known capacities."""
 
 from __future__ import annotations
 
 import csv
 import json
 from pathlib import Path
-
-from capacity_policy import reserve_conversion
-
 
 ROOT = Path(__file__).resolve().parent
 CATALOG = ROOT / "equipment_catalog.json"
@@ -34,8 +31,6 @@ def main() -> int:
             "osm_candidate_count",
             "estimated_capacity",
             "capacity_method",
-            "free_reserve",
-            "reserve_method",
             "source_status",
         ])
         for item in catalog["items"]:
@@ -78,20 +73,6 @@ def main() -> int:
                     capacity = sum(direct)
                     method = "sum of exact OSM capacity tags"
 
-            reserve_rate, reserve_method = reserve_conversion(item)
-            if item["category"] == "PARKOVÁNÍ":
-                reserve = (
-                    round(capacity * 0.15)
-                    if item["ref"] == "VYB_15A_1" and capacity
-                    else None
-                )
-            else:
-                reserve = (
-                    candidates * reserve_rate
-                    if candidates is not None and reserve_rate is not None
-                    else None
-                )
-
             source_status = (
                 (report.get("catalog_registry_status") or {}).get(item["ref"], {}).get("status")
                 or "source_not_calibrated"
@@ -103,8 +84,6 @@ def main() -> int:
                 candidates if candidates is not None else "",
                 capacity if capacity is not None else "",
                 method,
-                reserve if reserve is not None else "",
-                reserve_method,
                 source_status,
             ])
     print("Exported", len(catalog["items"]), "inventory rows to", OUTPUT.name)

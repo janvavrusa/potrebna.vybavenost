@@ -102,7 +102,7 @@ def enrich_report(report: dict[str, Any], places: list[dict[str, Any]]) -> dict[
 
     for feature in report.get("features", []):
         tags = feature.get("tags") or {}
-        if tags.get("amenity") not in {"kindergarten", "school"}:
+        if tags.get("amenity") not in {"kindergarten", "school", "music_school"}:
             continue
         addresses = feature_addresses(feature)
         ruian_codes = feature_ruian_codes(feature)
@@ -134,8 +134,7 @@ def enrich_report(report: dict[str, Any], places: list[dict[str, Any]]) -> dict[
                 continue
             match = dict(place)
             match["match_method"] = "exact_ruian" if exact_ruian else "exact_address"
-            match["capacity_status"] = "registered_capacity; occupancy_unknown"
-            match["free_capacity"] = None
+            match["capacity_status"] = "registered_capacity"
             feature_matches.append(match)
             matched_place_ids.add(place["place_id"])
             registered_capacity += place["capacity"] or 0
@@ -152,8 +151,7 @@ def enrich_report(report: dict[str, Any], places: list[dict[str, Any]]) -> dict[
         "matched_features": matches,
         "unique_places": len(matched_place_ids),
         "registered_capacity_sum": registered_capacity,
-        "free_capacity": None,
-        "reason": "Registered capacity is available, but occupancy and free capacity are not in this register.",
+        "reason": "The register provides registered capacity, not current occupancy.",
     }
     return report
 

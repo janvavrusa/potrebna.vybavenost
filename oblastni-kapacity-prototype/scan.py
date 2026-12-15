@@ -8,6 +8,7 @@ import json
 import math
 import re
 import sys
+import unicodedata
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -420,11 +421,159 @@ def _distance_to_boundary_m(
     return min(distances) if distances else None
 
 
+def _fold_school_text(value: Any) -> str:
+    normalized = unicodedata.normalize("NFKD", str(value or ""))
+    return "".join(char for char in normalized if not unicodedata.combining(char)).casefold()
+
+
+def _school_catalog_refs(
+    tags: dict[str, str],
+    name: str,
+    items: list[dict[str, Any]],
+) -> set[str]:
+    item_refs = {item["ref"] for item in items}
+    amenity = tags.get("amenity")
+    school_type = tags.get("school", "").casefold()
+    text = _fold_school_text(
+        " ".join(
+            [name]
+            + [
+                str(value)
+                for key, value in tags.items()
+                if key in {"name", "official_name", "short_name", "isced:level", "school:level"}
+            ]
+        )
+    )
+    refs: set[str] = set()
+
+    if amenity == "kindergarten":
+        refs.add("VYB_01")
+    elif amenity == "music_school" or school_type in {"art", "music"}:
+        refs.add("VYB_02C_2")
+    elif amenity == "school":
+        levels = set(re.findall(r"\d+", " ".join(
+            (tags.get("isced:level", ""), tags.get("school:level", ""))
+        )))
+        is_arts = bool(re.search(r"\bzakladni umelecka skola\b|\bzus\b|art school", text))
+        is_kindergarten = bool(re.search(r"\bmaterska skola\b|\bms\b|kindergarten", text))
+        is_basic = bool(re.search(
+            r"\bzakladni skola\b|\bzs\b|elementary school|basic school",
+            text,
+        ))
+        is_secondary = bool(re.search(
+            r"\bstredni\b|\bgymnazium\b|\bkonzervator\b|\blyceum\b|"
+            r"\bss\b|\bsos\b|\bsou\b|\bsps\b|odborne uciliste|high school|vocational school",
+            text,
+        ))
+
+        if is_arts:
+            refs.add("VYB_02C_2")
+        else:
+            if is_kindergarten:
+                refs.add("VYB_01")
+            if "1" in levels:
+                refs.add("VYB_02A")
+            if "2" in levels:
+                refs.add("VYB_02B")
+            if "3" in levels:
+                refs.add("VYB_02C_1")
+
+        if not levels and not is_arts:
+            if school_type == "primary":
+                refs.add("VYB_02A")
+            elif school_type == "secondary":
+                if is_basic:
+                    refs.add("VYB_02B")
+                elif is_secondary:
+                    refs.add("VYB_02C_1")
+            elif is_basic:
+                refs.update({"VYB_02A", "VYB_02B"})
+            elif is_secondary:
+                refs.add("VYB_02C_1")
+
+    return refs & item_refs
+
+
+def _social_catalog_refs(tags: dict[str, str], name: str) -> set[str]:
+    text = _fold_school_text(
+        " ".join(
+            [name]
+            + [str(value) for key, value in tags.items()
+               if key in {"name", "official_name", "social_facility", "description"}]
+        )
+    )
+    social_type = _fold_school_text(tags.get("social_facility"))
+    refs: set[str] = set()
+
+    if "crisis" in social_type or "kriz" in text or "azyl" in text or "klokan" in text:
+        refs.add("SOCIAL_CRISIS_SERVICES")
+    elif "nursing_home" in social_type or "domov pro seniory" in text or "pecovatelskou" in text:
+        refs.add("VYB_06B")
+    elif "nizkoprah" in text or "low_threshold" in social_type:
+        refs.add("SOCIAL_LOW_THRESHOLD_DAY_CENTER")
+    elif "ambulant" in text or "ambulatory" in social_type or "outreach" in social_type:
+        refs.add("SOCIAL_AMBULATORY_SOCIAL_CARE")
+    elif "noclehar" in text or ("shelter" in social_type and "azyl" not in text):
+        refs.add("SOCIAL_NIGHT_SHELTER")
+    elif "pul cesty" in text or "halfway" in text:
+        refs.add("SOCIAL_HALFWAY_HOUSE")
+    elif "zdravotnim postizen" in text or "chranen" in text or "disability" in text or "group_home" in social_type:
+        refs.add("SOCIAL_DISABILITY_SERVICES")
+    elif "denni stacion" in text or "centrum dennich sluzeb" in text or "day_care" in social_type:
+        refs.add("VYB_06A")
+    return refs
+
+
 def _feature_matches(
-    tags: dict[str, str], items: list[dict[str, Any]]
+    tags: dict[str, str],
+    items: list[dict[str, Any]],
+    name: str = "",
 ) -> list[str]:
+    school_refs = _school_catalog_refs(tags, name, items)
+    social_refs = _social_catalog_refs(tags, name)
     matches = []
     for item in items:
+        if item.get("ref") in school_refs and item.get("osm_status") in {
+            "candidate",
+            "broad_candidate",
+        }:
+            matches.append(item["ref"])
+            continue
+        if item.get("osm_match_rules"):
+            if _catalog_rule_matches(item, tags, name):
+                matches.append(item["ref"])
+            continue
+        if item.get("osm_status") == "broad_candidate":
+            if item.get("category") in {"SOCIÁLNÍ SLUŽBY", "SOCIÁLNÍ SLUŽBY A DOSTUPNÉ BYDLENÍ"}:
+                if item["ref"] in social_refs:
+                    matches.append(item["ref"])
+                continue
+            tags_match = any(
+                "=" in encoded_tag
+                and tags.get(encoded_tag.split("=", 1)[0])
+                == encoded_tag.split("=", 1)[1]
+                for encoded_tag in item.get("osm_tags", [])
+            )
+            if item.get("category") == "ZDRAVOTNICTVÍ A LÉKÁRENSKÁ PÉČE":
+                if tags_match:
+                    matches.append(item["ref"])
+                continue
+            if item["ref"] not in {"VYB_18A", "VYB_18B", "VYB_18C"}:
+                continue
+            if not tags_match:
+                continue
+            if item["ref"] == "VYB_18B" and not (
+                tags.get("location") == "underground"
+                or tags.get("underground") == "yes"
+            ):
+                continue
+            if item["ref"] == "VYB_18C" and (
+                tags.get("location") == "underground"
+                or tags.get("underground") == "yes"
+            ):
+                continue
+            matches.append(item["ref"])
+            continue
         if item.get("osm_status") != "candidate":
             continue
         if any(
@@ -436,9 +585,98 @@ def _feature_matches(
     return matches
 
 
+def _playground_catalog_ref(tags: dict[str, str], name: str) -> str | None:
+    if tags.get("leisure") != "playground":
+        return None
+    text = _fold_school_text(" ".join([
+        name,
+        str(tags.get("name", "")),
+        str(tags.get("official_name", "")),
+        str(tags.get("description", "")),
+    ]))
+    if re.search(r"\b(predskol|matersk|preschool)\w*", text):
+        return "VYB_03A"
+    if re.search(r"\b(mladsi skolni|younger school)\b", text):
+        return "VYB_03B"
+    if re.search(r"\b(mladez|dospel|teen|adult)\w*", text):
+        return "VYB_03C"
+
+    def age_value(key: str) -> float | None:
+        match = re.search(r"\d+(?:[.,]\d+)?", str(tags.get(key, "")))
+        return float(match.group().replace(",", ".")) if match else None
+
+    minimum = age_value("min_age")
+    maximum = age_value("max_age")
+    if maximum is not None and maximum <= 6:
+        return "VYB_03A"
+    if (minimum is not None and minimum >= 13) or (
+        maximum is not None and maximum >= 13
+    ):
+        return "VYB_03C"
+    if minimum is not None or maximum is not None:
+        return "VYB_03B"
+    return "VYB_03C"
+
+
+def _catalog_rule_matches(
+    item: dict[str, Any],
+    tags: dict[str, str],
+    name: str,
+) -> bool:
+    rules = set(item.get("osm_match_rules", []))
+    ref = item.get("ref")
+    if "age_grouped_playground" in rules:
+        if _playground_catalog_ref(tags, name) == ref:
+            return True
+    if "outdoor_sports_area" in rules and ref == "VYB_03C":
+        if tags.get("leisure") in {"pitch", "tennis_court", "fitness_station"}:
+            return True
+        return tags.get("leisure") == "sports_centre" and tags.get("sport") == "tennis"
+    if "indoor_sports_hall" in rules and ref == "VYB_05B":
+        text = _fold_school_text(" ".join([
+            name,
+            str(tags.get("name", "")),
+            str(tags.get("official_name", "")),
+            str(tags.get("description", "")),
+        ]))
+        indoor = tags.get("indoor") == "yes" or tags.get("building") in {
+            "sports_hall",
+            "hall",
+        }
+        covered = "kryta" in text or "krytá" in text or "covered" in text
+        tennis = tags.get("sport") == "tennis" or "tenis" in text
+        hall = "hala" in text or tags.get("building") in {"sports_hall", "hall"}
+        return (indoor or hall) and (
+            covered or tennis or tags.get("leisure") == "sports_centre"
+        )
+    if "recycling_center" in rules and ref == "VYB_18D":
+        text = _fold_school_text(" ".join([
+            name,
+            str(tags.get("name", "")),
+            str(tags.get("official_name", "")),
+            str(tags.get("operator", "")),
+            str(tags.get("description", "")),
+        ]))
+        waste_amenity = tags.get("amenity") in {
+            "waste_transfer_station",
+            "waste_disposal",
+            "recycling",
+        } or tags.get("landuse") == "landfill"
+        named_center = any(
+            label in text
+            for label in ("sberny dvur", "sberne stredisko", "recyklacni centrum")
+        )
+        return waste_amenity and (
+            tags.get("amenity") == "waste_transfer_station"
+            or tags.get("recycling_type") == "centre"
+            or named_center
+        )
+    return False
+
+
 def _feature_record(element: dict[str, Any], items: list[dict[str, Any]]) -> dict[str, Any]:
     tags = element.get("tags", {})
-    matches = _feature_matches(tags, items)
+    matches = _feature_matches(tags, items, tags.get("name", ""))
     if "lat" in element and "lon" in element:
         location = {"lat": element["lat"], "lon": element["lon"]}
         location_method = "osm_node"
@@ -556,10 +794,9 @@ def build_report(
         "capacity_policy": {
             "status": "not_calibrated",
             "capacity_estimates": None,
-            "free_capacity_estimates": None,
             "reason": (
                 "POI count and footprint geometry do not reveal registered capacity, "
-                "current demand, occupancy, or remaining places."
+                "or current service capacity."
             ),
         },
         "equipment_summary": [
@@ -577,7 +814,6 @@ def build_report(
                 ),
                 "capacity_method": item["capacity_method"],
                 "estimated_capacity": None,
-                "estimated_free_capacity": None,
                 "capacity_status": (
                     "not_queried"
                     if elements is None

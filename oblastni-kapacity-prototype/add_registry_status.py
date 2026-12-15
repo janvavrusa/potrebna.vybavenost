@@ -22,48 +22,41 @@ def status_for(item: dict) -> dict:
             "status": "registry_available",
             "source": "Rejstrik skol a skolskych zarizeni",
             "capacity": "export_contains_capacity_field",
-            "free_capacity": "unknown_until_occupancy",
         }
     if "healthcare_register" in method:
         return {
             "status": "registry_available",
             "source": "NRPZS",
-            "capacity": "profile_and_place_available_not_free_capacity",
-            "free_capacity": "unknown",
+            "capacity": "profile_and_place_available; capacity_not_in_register",
         }
     if "parking_geometry" in method:
         return {
             "status": "osm_partially_available",
             "source": "OpenStreetMap",
             "capacity": "direct_capacity_tags_or_geometry_scenario",
-            "free_capacity": "unknown",
         }
     if "official_dataset_required" in item.get("osm_status", "") or "official_dataset_required" in method:
         return {
             "status": "official_dataset_required",
             "source": "official_register_required",
             "capacity": "unknown",
-            "free_capacity": "unknown",
         }
     if "scenario_variant" in method:
         return {
             "status": "scenario_only",
             "source": "derived_from_base_item",
             "capacity": "not_additional_physical_facility",
-            "free_capacity": "not_applicable",
         }
     if "technical_network" in method or "hydraulic" in method or "water_utility" in method or "sewer" in method or "grid_operator" in method:
         return {
             "status": "official_network_data_required",
             "source": "operator_or_design_data_required",
             "capacity": "unknown",
-            "free_capacity": "unknown",
         }
     return {
         "status": "source_not_calibrated",
         "source": "OSM_candidate_or_operator_statistics_required",
         "capacity": "unknown",
-        "free_capacity": "unknown",
     }
 
 
