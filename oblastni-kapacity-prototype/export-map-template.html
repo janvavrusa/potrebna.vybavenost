@@ -570,19 +570,19 @@ __MAP_UI_CSS__
         tile.dataset.fallback = "carto";
         const url = tile.src;
         const zxy = url.match(/\/(\d+)\/(\d+)\/(\d+)\.png$/);
-        if (zxy) tile.src = `https://a.basemaps.cartocdn.com/light_all/${zxy[1]}/${zxy[2]}/${zxy[3]}@2x.png`;
+        if (zxy) tile.src = `https://ags.cuzk.gov.cz/arcgis1/rest/services/ZTM_WM/MapServer/tile/${zxy[1]}/${zxy[3]}/${zxy[2]}`;
       }
     });
     baseTiles.addTo(map);
     // Dlaždicový server OSM některé prohlížeče odmítne (HTTP 403) a místo mapy pošle obrázek „Access blocked“.
-    // Ten se načte jako platná dlaždice, proto se server ověří předem a při odmítnutí se přejde na CARTO.
+    // Ten se načte jako platná dlaždice, proto se server ověří předem a při odmítnutí se přejde na Základní topografickou mapu ČÚZK (otevřená data, bez klíče; CARTO už mimo localhost klíč chce).
     window.osmTilesBlocked = false;
     fetch("https://tile.openstreetmap.org/0/0/0.png", {cache:"no-store"})
       .then(response => response.ok).catch(() => false)
       .then(allowed => {
         if (allowed) return;
         window.osmTilesBlocked = true;
-        baseTiles.setUrl("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png");
+        baseTiles.setUrl("https://ags.cuzk.gov.cz/arcgis1/rest/services/ZTM_WM/MapServer/tile/{z}/{y}/{x}");
       });
     let spatialClipMaskFrame = 0;
     function updateSpatialClipMask() {

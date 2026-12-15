@@ -4965,9 +4965,11 @@ function renderDemographicForecast() {
   resetButton.type = "button";
   resetButton.setAttribute("aria-label", "Obnovit výchozí demografickou křivku");
   resetButton.title = "Obnovit výchozí demografickou křivku";
-  resetButton.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M20 12a8 8 0 1 0 2 5"/></svg>';
+  resetButton.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M19.4 12A7.8 7.8 0 1 0 18 16.8"/></svg>';
   resetButton.addEventListener("click", () => {
     state.demographicForecastShares = {};
+    // Graf a pole pod ním se jinak překreslí až při dalším otevření.
+    updateDemographicCurveDisplay(section);
     commitDemographicCurveChange();
   });
   heading.append(resetButton);

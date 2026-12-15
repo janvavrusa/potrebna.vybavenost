@@ -782,12 +782,12 @@
     tiles.base.on("tileerror", ({ tile, coords }) => {
       if (tile.dataset.fallback) return;
       tile.dataset.fallback = "1";
-      tile.src = `https://a.basemaps.cartocdn.com/light_all/${coords.z}/${coords.x}/${coords.y}@2x.png`;
+      tile.src = `https://ags.cuzk.gov.cz/arcgis1/rest/services/ZTM_WM/MapServer/tile/${coords.z}/${coords.y}/${coords.x}`;
     });
     // Dlaždicový server OSM některé prohlížeče odmítne (HTTP 403) a místo mapy pošle obrázek „Access blocked“.
-    // Ten se načte jako platná dlaždice, proto se server ověří předem a při odmítnutí se přejde na CARTO.
+    // Ten se načte jako platná dlaždice, proto se server ověří předem a při odmítnutí se přejde na Základní topografickou mapu ČÚZK (otevřená data, bez klíče; CARTO už mimo localhost klíč chce).
     osmTiles().then((allowed) => {
-      if (!allowed) tiles.base.setUrl("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png");
+      if (!allowed) tiles.base.setUrl("https://ags.cuzk.gov.cz/arcgis1/rest/services/ZTM_WM/MapServer/tile/{z}/{y}/{x}");
     });
     const Tint = L.GridLayer.extend({ createTile: () => L.DomUtil.create("div", "cost-map-tint-tile") });
     tiles.tint = new Tint({ pane: "cost-tint" });
@@ -2865,7 +2865,8 @@
       if (!filtered.has(key)) {
         filtered.set(key, osmTiles().then((allowed) => allowed ? loadImage(`https://${"abc"[(x + y) % 3]}.tile.openstreetmap.org/${z}/${x}/${y}.png`)
           : Promise.reject(new Error("OSM odmítá dlaždice")))
-          .catch(() => loadImage(`https://a.basemaps.cartocdn.com/light_all/${z}/${x}/${y}@2x.png`))
+          // Tisk kreslí do plátna, ČÚZK k tomu nedává svolení (CORS), proto Esri.
+          .catch(() => loadImage(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`))
           .then((image) => {
             const canvas = View.newCanvas(image.naturalWidth, image.naturalHeight);
             const context = canvas.getContext("2d");

@@ -348,7 +348,8 @@
     if (!tileImages.has(key)) {
       const pending = (window.osmTilesBlocked ? Promise.reject(new Error("OSM odmítá dlaždice"))
         : loadImage(`https://${"abc"[(x + y) % 3]}.tile.openstreetmap.org/${key}.png`))
-        .catch(() => loadImage(`https://a.basemaps.cartocdn.com/light_all/${key}@2x.png`))
+        // Tisk kreslí do plátna, ČÚZK k tomu nedává svolení (CORS), proto Esri.
+        .catch(() => loadImage(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`))
         .then(image => {
           const canvas = document.createElement("canvas");
           canvas.width = image.naturalWidth;
