@@ -259,7 +259,7 @@ Výchozí váhy, financování a preference jsou pouze návrhové hodnoty. Před
 
 Změny se průběžně ukládají do místního scénáře tohoto prohlížeče; nejsou automaticky odesílány na server. Pro přenos práce použijte **Export Excel**. Exportovaný sešit uchovejte jako pracovní kopii a při dalším použití jej znovu načtěte.
 
-**Export Excel** v části **Metoda plnění** je něco jiného: stáhne rozpočet. Obsahuje rekapitulaci, rozpočet vybraných položek, výměry všech položek podle jednotlivých metodik a použité vstupy. Množství, plochy, obestavěný prostor i ceny jsou živé vzorce, takže si je můžete v Excelu upravit. Soubor nejde nahrát zpět do aplikace, k tomu slouží export projektu v záhlaví.
+**Export Excel** v části **Metoda plnění** je něco jiného: stáhne rozpočet. Obsahuje jen položky vybrané k realizaci ve standardu, který je zvolený v části **Plán plnění a jeho cena** (přepínač **Cíl podle standardu**): rekapitulaci, rozpočet, výměry, dva listy **Největších nedostatků** (které už jsou vybrané a které zbývá vybrat) a použité vstupy. Množství, plochy, obestavěný prostor i ceny jsou živé vzorce, takže si je můžete v Excelu upravit. Soubor nejde nahrát zpět do aplikace, k tomu slouží export projektu v záhlaví.
 
 **Import seznamu vybavenosti** nahraje analýzu okolí ze souboru. Soubor `seznam-vybavenosti-osm.xlsx` stáhnete v mapě tlačítkem **Export seznamu**, které je v panelu Výsledky analýzy. Načítá se list Data pro aplikaci, takže čísla přepsaná v tabulce se nepřenesou. Otazník vedle tlačítka postup připomene.
 

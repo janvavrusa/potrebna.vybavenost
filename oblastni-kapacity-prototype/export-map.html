@@ -837,6 +837,8 @@ html[data-theme="night"] .spatial-layer-menu { scrollbar-color:#7f986b #20261d; 
       font:12px/1.5 "DM Sans","Segoe UI",sans-serif; text-align:center;
       text-shadow:0 1px 5px #f5f6f1; white-space:nowrap;
     }
+    .osm-loading-note { bottom:calc(clamp(-24px,calc(40px - 8vmin),20px) - 19px); opacity:.78; }
+    .osm-loading-note[hidden] { display:none; }
     html[data-theme="night"] .nearby-analysis-loading-label {
       color:#f0f1ed; text-shadow:0 1px 5px #10120f;
     }
@@ -1385,6 +1387,7 @@ html[data-theme="night"] .spatial-layer-menu { scrollbar-color:#7f986b #20261d; 
       <canvas id="osm-loading-canvas" class="osm-loading-canvas"
         width="360" height="360" aria-hidden="true"></canvas>
       <span id="osm-loading-label" class="nearby-analysis-loading-label">Načítám objekty z OpenStreetMap…</span>
+      <span id="osm-loading-note" class="nearby-analysis-loading-label osm-loading-note" hidden>Chvíli to může trvat, načítá se velké území.</span>
     </div>
   </div>
   <script>
@@ -2189,6 +2192,16 @@ html[data-theme="night"] .spatial-layer-menu { scrollbar-color:#7f986b #20261d; 
       }
     });
     baseTiles.addTo(map);
+    // Dlaždicový server OSM některé prohlížeče odmítne (HTTP 403) a místo mapy pošle obrázek „Access blocked“.
+    // Ten se načte jako platná dlaždice, proto se server ověří předem a při odmítnutí se přejde na CARTO.
+    window.osmTilesBlocked = false;
+    fetch("https://tile.openstreetmap.org/0/0/0.png", {cache:"no-store"})
+      .then(response => response.ok).catch(() => false)
+      .then(allowed => {
+        if (allowed) return;
+        window.osmTilesBlocked = true;
+        baseTiles.setUrl("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png");
+      });
     let spatialClipMaskFrame = 0;
     function updateSpatialClipMask() {
       const pane = map.getPane("spatialOverlay");
@@ -2389,7 +2402,8 @@ html[data-theme="night"] .spatial-layer-menu { scrollbar-color:#7f986b #20261d; 
     // tisíce budov pokaždé přepočítá celou stránku. Vystředění řeší CSS.
     function bindStoreyLabel(building, storeys) {
       building.bindTooltip(String(storeys), {
-        permanent:true, direction:"center", className:"storey-label", opacity:1,
+        // Skrytý do prvního rozvržení, jinak by se na chvíli ukázaly všechny přes sebe.
+        permanent:true, direction:"center", className:"storey-label is-hidden", opacity:1,
         pane:"storeyLabels",
       });
       building.getTooltip()._setPosition = function (position) {
@@ -3065,12 +3079,6 @@ html[data-theme="night"] .spatial-layer-menu { scrollbar-color:#7f986b #20261d; 
           opacity:visibility.spatial && visibility.buildings ? 1 : 0,
           fillOpacity:visibility.spatial && visibility.buildings ? .58 : 0,
         });
-        const tooltip=layer.getTooltip?.();
-        if(visibility.spatial && visibility.buildings && visibility.floors) {
-          tooltip?.getElement()?.classList.remove("is-hidden");
-        } else {
-          tooltip?.getElement()?.classList.add("is-hidden");
-        }
       });
       spatialGreenLayer.eachLayer(layer=>{
         if(typeof layer.setStyle==="function") layer.setStyle({
@@ -7383,6 +7391,10 @@ html[data-theme="night"] .spatial-layer-menu { scrollbar-color:#7f986b #20261d; 
         ).addTo(spatialConnectionLayer));
       });
       window.applyMapSourceVisibility?.();
+      // Popisky rozvrhnout hned, ne až v dalším snímku, aby mezi starými a novými nezablikaly.
+      if (storeyLabelFrame) window.cancelAnimationFrame(storeyLabelFrame);
+      storeyLabelFrame = 0;
+      layoutStoreyLabels();
     }
     async function refreshSpatialAnalysisData(version) {
       const areas = selectedPopulationAreas();
@@ -8789,17 +8801,7 @@ html[data-theme="night"] .spatial-layer-menu { scrollbar-color:#7f986b #20261d; 
               fillOpacity:layerInside ? (options.fillOpacity ?? 0) : 0,
             });
           }
-          const tooltip = layer.getTooltip?.();
-          const tooltipPosition = tooltip?.getLatLng?.();
-          const tooltipInside = tooltipPosition
-            ? isPointInsideSelectedAreas({lat:tooltipPosition.lat, lng:tooltipPosition.lng})
-            : false;
-          if (!layerInside || !tooltipInside) tooltip?.getElement()?.classList.add("is-hidden");
-          else if (
-            window.mapSourceVisibility?.floors !== false
-            && window.mapSourceVisibility?.spatial !== false
-            && window.mapSourceVisibility?.buildings !== false
-          ) tooltip?.getElement()?.classList.remove("is-hidden");
+          // Popisky podlaží skrývá a ukazuje jen layoutStoreyLabels; odkrytí všech tady by blikalo.
         });
       };
       applySpatialBoundaryFilter(window.spatialBuildingLayer,{
@@ -10924,8 +10926,25 @@ html[data-theme="night"] .spatial-layer-menu { scrollbar-color:#7f986b #20261d; 
   map.on("move zoomend resize", () => positionOsmLoadingAnimation());
   map.on("zoomanim", positionOsmLoadingAnimation);
 
+  // Velké území se načítá dlouho; od zhruba 4 km² to animace řekne.
+  const LARGE_TERRITORY_KM2 = 4;
+  function isLargeTerritory() {
+    if (loadingReasons.has("place")) return false;
+    const metadata = window.inventoryAreaMetadata || [];
+    const points = (window.inventoryAreas || []).filter((_, index) =>
+      (metadata[index]?.operation || "include") === "include").flat();
+    if (points.length < 3) return false;
+    const bounds = L.latLngBounds(points);
+    const height = (bounds.getNorth() - bounds.getSouth()) * 111.32;
+    const width = (bounds.getEast() - bounds.getWest()) * 111.32
+      * Math.cos(bounds.getCenter().lat * Math.PI / 180);
+    return width * height > LARGE_TERRITORY_KM2;
+  }
+
   function showOsmLoadingAnimation() {
     const label = [...loadingReasons.values()][0];
+    const note = document.querySelector("#osm-loading-note");
+    if (note) note.hidden = !isLargeTerritory();
     if (osmLoadingProgress.completedTiles >= osmLoadingProgress.tileCount) osmLoadingLabel.textContent = label;
     if (osmLoadingScreen.getAttribute("aria-busy") === "true" && !osmLoadingScreen.hidden
       && loadingAnimationShown) {
@@ -12581,7 +12600,8 @@ html[data-theme="night"] .spatial-layer-menu { scrollbar-color:#7f986b #20261d; 
   function baseTile(x, y, z) {
     const key = `${z}/${x}/${y}`;
     if (!tileImages.has(key)) {
-      const pending = loadImage(`https://${"abc"[(x + y) % 3]}.tile.openstreetmap.org/${key}.png`)
+      const pending = (window.osmTilesBlocked ? Promise.reject(new Error("OSM odmítá dlaždice"))
+        : loadImage(`https://${"abc"[(x + y) % 3]}.tile.openstreetmap.org/${key}.png`))
         .catch(() => loadImage(`https://a.basemaps.cartocdn.com/light_all/${key}@2x.png`))
         .then(image => {
           const canvas = document.createElement("canvas");

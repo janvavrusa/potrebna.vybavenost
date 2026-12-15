@@ -207,34 +207,19 @@
     return rows;
   }
 
-  function getAllRows(selected) {
-    const chosen = new Map(selected.map((row) => [rowId(row), row]));
-    const rows = [];
-    const add = (row) => {
-      if (!row) return;
-      const own = chosen.get(rowId(row));
-      if (own) chosen.delete(rowId(row));
-      else if (UserModes.isHidden(row.kind)) return;
-      rows.push({ ...(own || row), isSelected: Boolean(own) });
-    };
-    const addPlainUur = ({ key, area, status, check: { entry } }) => {
-      const quantity = area ? area.remaining : status === "done" ? 0 : entry.minimum || 1;
-      add({ key, item: null, kind: "uur", label: entry.name, area, cost: status === "done" ? 0 : num(area?.cost),
-        quantityValue: quantity, quantityText: area ? formatUurShare(area) : formatValue(quantity, "zařízení") });
-    };
-    for (const kind of ["legal", "recommended", "review", "reserve", "infrastructure"]) {
-      for (const item of getRequirementItems(state.items, kind)) {
-        if (HIDDEN_DUPLICATE_ITEM_IDS.has(item.id)) continue;
-        add(isInfrastructureItem(item) && !isInfrastructureReserveItem(item)
-          ? getInfrastructureRow(item) : getRealizationExportRow(item, kind));
-      }
-      if (kind === "legal") add(getRealizationExportRow(null, "legal"));
-      if (kind === "recommended") getUurPlainCards().forEach(addPlainUur);
-    }
-    // Vybrané řádky bez protějšku v seznamu metod, třeba brněnské předpisy.
-    for (const row of chosen.values()) rows.push({ ...row, isSelected: true });
-    return rows;
+  /** Jen vybrané položky, které patří do plánu zvoleného v přehledu („Cíl podle standardu“).
+   *  Vybrané položky jiného standardu se vynechají; položky mimo standardy (infrastruktura,
+   *  brněnská vyhláška) zůstávají, protože jsou součástí ceny projektu. */
+  function getPlanRows(selected) {
+    const targets = getOverviewTargets();
+    const chosen = new Set((targets[state.overviewStandard] || targets.recommended).map((entry) => entry.key));
+    const anyStandard = new Set(Object.values(targets).flat().map((entry) => entry.key));
+    const keyOf = (row) => row.item ? getOverviewKey(row.item) : row.key;
+    return selected.filter((row) => row.kind === "infrastructure" || chosen.has(keyOf(row)) || !anyStandard.has(keyOf(row)))
+      .map((row) => ({ ...row, isSelected: true }));
   }
+
+  const planLabel = () => OVERVIEW_STANDARDS.find(({ key }) => key === state.overviewStandard)?.label || "MMR";
 
   // ---- Sešit ----
   const EMPTY_MARK = 0x2A;
@@ -282,7 +267,7 @@
   /** Vybere vzorec, který vyjde stejně jako číslo v aplikaci; jinak zůstane číslo. */
   const linked = (value, ...candidates) => size(num(value), candidates.find(([, result]) => near(result, value))?.[0]);
 
-  const SIZE_COLUMNS = [["Metoda", 22], ["Tematická skupina", 24], ["Kód", 12], ["Položka", 46], ["Vybráno", 9], ["Potřeba", 11],
+  const SIZE_COLUMNS = [["Metoda", 22], ["Tematická skupina", 24], ["Kód", 12], ["Položka", 46], ["Množství", 18], ["Potřeba", 11],
     ["Kryje okolí", 11], ["K zajištění", 12], ["Jednotka", 17], ["m² na jednotku", 10], ["Užitná plocha m²", 12],
     ["Koeficient podlahové plochy", 11], ["Podlahová plocha m²", 12], ["Podlaží", 9], ["Zastavěná plocha m²", 12], ["m³ na m²", 9],
     ["Obestavěný prostor m³", 13], ["Pozemek m²", 12], ["Zpevněná plocha m²", 12], ["Nezpevněný zbytek m²", 12]];
@@ -317,8 +302,8 @@
   function buildSizes(rows, hasCosts) {
     const columns = hasCosts ? [...SIZE_COLUMNS, ...COST_COLUMNS] : SIZE_COLUMNS;
     const sheet = new Sheet(SIZES, columns.map(([, width]) => width));
-    sheet.add(["Výměry všech položek"], "title");
-    sheet.add([`Každá položka je tu pro každou metodu, která ji požaduje. Řádky s ANO jsou vybrané k realizaci${hasCosts ? " a tvoří list Rozpočet" : ""}.`], "note");
+    sheet.add(["Výměry vybraných položek"], "title");
+    sheet.add([`Položky vybrané k realizaci v plánu ${planLabel()}${hasCosts ? "; z nich je list Rozpočet" : ""}.`], "note");
     sheet.add(columns.map(([title]) => title), "head");
     const places = new Map();
     for (const row of rows) {
@@ -326,7 +311,7 @@
       const { item, kind, parts } = row;
       const d = getDimensions(row);
       const code = item && !item.custom && /^VYB_/.test(item.id) ? item.id : "";
-      const cells = [METHODS[kind] || kind, themeOf(row), code, row.label, row.isSelected ? "ANO" : "",
+      const cells = [METHODS[kind] || kind, themeOf(row), code, row.label, row.quantityText || "",
         size(d.need), size(d.applied), linked(d.quantity, ...d.need === null ? [] : [[`MAX(0,F${r}-G${r})`, Math.max(0, d.need - d.applied)]]),
         d.unit, size(d.perUnit), linked(d.usable, [`H${r}*J${r}`, d.quantity * d.perUnit]), size(d.factor),
         linked(d.floor, [`K${r}*L${r}`, d.usable * d.factor]), { v: d.floors, z: "0" },
@@ -349,7 +334,7 @@
           row.cost === null ? "bez ceny" : hasLines ? parts.source : "");
         if (isLinked && row.isSelected) places.set(row, { row: r, quantity: `'${SIZES}'!${column}${r}` });
       }
-      sheet.add(cells, row.isSelected ? "picked" : "text");
+      sheet.add(cells, "text");
     }
     sheet.freeze = 3;
     sheet.freezeColumns = 4;
@@ -412,6 +397,7 @@
     sheet.add([`Vytvořeno v aplikaci Potřebná vybavenost ${new Date().toLocaleString("cs-CZ", { dateStyle: "long", timeStyle: "short" })}.`], "note");
     sheet.add();
     if (settlement?.name) sheet.add(["Obec nebo městská část", settlement.name], "text");
+    sheet.add(["Plán plnění", planLabel()], "text");
     sheet.add(["Počítá se pro", isAnalysisMode() ? "současné obyvatele" : "nový development"], "text");
     const people = sheet.add([isAnalysisMode() ? "Současní obyvatelé" : "Noví obyvatelé", { v: residents, z: "#,##0" }], "text");
     sheet.add();
@@ -429,14 +415,16 @@
         ...hasCosts ? [money(total, `SUM(C${first}:C${last})`), ""] : []], "total");
       if (hasCosts && residents > 0) sheet.add(["Cena na jednoho obyvatele", "", money(total / residents, `C${r}/B${people}`)], "text");
     } else {
-      sheet.add(["Zatím není nic vybrané k realizaci. Výměry všech položek jsou na dalším listu."], "text");
+      sheet.add([`V plánu ${planLabel()} zatím není nic vybrané k realizaci.`], "text");
     }
     sheet.add();
     sheet.add(["Jak sešit číst", "", "", ""], "group");
     const unpriced = rows.filter((row) => row.cost === null).length;
     const notes = [
-      ...hasCosts ? ["Rozpočet: každá vybraná položka rozepsaná na výměru, cenu za jednotku a přirážku. Součet je stejný jako cena projektu v aplikaci."] : [],
-      "Výměry: potřeba, kolik kryje okolí, co zbývá zajistit a z toho plochy a objem. Jsou tu i nevybrané položky.",
+      ...hasCosts ? ["Rozpočet: každá vybraná položka rozepsaná na výměru, cenu za jednotku a přirážku. Součet je cena vybraných položek zvoleného plánu."] : [],
+      "Výměry: potřeba, kolik kryje okolí, co zbývá zajistit a z toho plochy a objem vybraných položek.",
+      "Nedostatky vybrané: největší nedostatky plánu, které už jsou vybrané k realizaci.",
+      "Nedostatky zbývá vybrat: největší nedostatky plánu, které ještě vybrané nejsou.",
       "Vstupy: čísla, ze kterých se počítalo.",
       `Buňky se vzorci se při změně potřeby, výměry${hasCosts ? " nebo sazby" : ""} přepočítají. Kde vzorec není, spočítala číslo aplikace.`,
       ...hasCosts ? ["Ceny RTS jsou průměry podle druhu stavby a konstrukce. Ostatní sazby jsou odhady aplikace nebo vaše vstupy."] : [],
@@ -446,6 +434,39 @@
       const r = sheet.add([note, "", "", ""], "wide");
       sheet.merges.push({ s: { r: r - 1, c: 0 }, e: { r: r - 1, c: 3 } });
     }
+    return sheet;
+  }
+
+  /** Největší nedostatky ze zvoleného plánu: vybrané (picked), nebo ty, které zbývá vybrat. */
+  function buildGaps(entries, picked, hasCosts) {
+    const name = picked ? "Nedostatky vybrané" : "Nedostatky zbývá vybrat";
+    const percent = (v) => ({ v, z: "0%" });
+    const rows = picked
+      ? getOverviewGaps(entries, true).filter((entry) => entry.ratio > 0.001)
+      : getOverviewGaps(entries, false);
+    const columns = [["Tematická skupina", 26], ["Položka", 50], ["Standard", 22], ["Množství", 20], ["Okolí kryje", 11],
+      [picked ? "Výběr splní z potřeby" : "Splněno", 12], ...hasCosts ? [[picked ? "Cena položky Kč" : "Chybí Kč", 16]] : [["Chybí z potřeby", 12]]];
+    const sheet = new Sheet(name, columns.map(([, width]) => width));
+    sheet.add([picked ? "Největší nedostatky, které už jsou vybrané" : "Největší nedostatky, které zbývá vybrat"], "title");
+    sheet.add([picked
+      ? `Všechny položky ze seznamu Největší nedostatky (Všechny) v plánu ${planLabel()}, které jsou vybrané k realizaci.`
+      : `Všechny položky ze seznamu Největší nedostatky (Zbývá vybrat) v plánu ${planLabel()}, seřazené od největšího.`], "note");
+    sheet.add(columns.map(([title]) => title), "head");
+    const first = sheet.next;
+    for (const entry of rows) {
+      sheet.add([formatCategoryLabel(entry.category), entry.name, METHODS[entry.kind] || entry.kind, entry.quantity || "",
+        percent(entry.nearby), percent(picked ? entry.ratio : entry.nearby + entry.planned),
+        hasCosts ? money(picked ? entry.cost : entry.missing) : percent(entry.missing)], "text");
+    }
+    if (!rows.length) {
+      sheet.add([picked ? "Z největších nedostatků zatím není nic vybrané." : "Všechny nedostatky tohoto plánu jsou zajištěné nebo vybrané."], "text");
+    } else if (hasCosts) {
+      const last = sheet.next - 1;
+      sheet.add(["Celkem", { v: rows.length, z: "0" }, "", "", "", "",
+        money(rows.reduce((sum, entry) => sum + ((picked ? entry.cost : entry.missing) || 0), 0), `SUM(G${first}:G${last})`)], "total");
+    }
+    sheet.freeze = 3;
+    sheet.filter = `A3:${letter(columns.length - 1)}${Math.max(3, first + rows.length - 1)}`;
     return sheet;
   }
 
@@ -553,20 +574,23 @@
   /** Sešit jako bajty, oddělený od stažení kvůli kontrolám. */
   function createBudgetWorkbook() {
     const hasCosts = !hidesCosts();
-    const all = getAllRows(getSelectedRows()).map((row) => ({ ...row, parts: getParts(row) }));
-    const chosen = all.filter((row) => row.isSelected);
+    const chosen = getPlanRows(getSelectedRows()).map((row) => ({ ...row, parts: getParts(row) }));
     const groups = groupByTheme(chosen);
-    const sizes = buildSizes(all, hasCosts);
+    const sizes = buildSizes(chosen, hasCosts);
     const sheets = [buildSummary(chosen, groups, hasCosts), ...hasCosts && chosen.length ? [buildBudget(groups, sizes.places)] : [],
-      sizes.sheet, buildInputs(hasCosts)];
+      sizes.sheet, ...[true, false].map((picked) => buildGaps(getProjectOverview().entries, picked, hasCosts)), buildInputs(hasCosts)];
     const workbook = XLSX.utils.book_new();
     for (const sheet of sheets) XLSX.utils.book_append_sheet(workbook, sheet.toSheet(), sheet.name);
     const bytes = applyStyles(XLSX.write(workbook, { bookType: "xlsx", type: "array", compression: true }), sheets);
-    return { bytes, rows: all, count: chosen.length, total: chosen.reduce((sum, row) => sum + (row.cost || 0), 0) };
+    return { bytes, rows: chosen, count: chosen.length, total: chosen.reduce((sum, row) => sum + (row.cost || 0), 0) };
   }
 
   function exportBudget() {
     try {
+      if (!getPlanRows(getSelectedRows()).length) {
+        showNotice(`V plánu ${planLabel()} zatím není nic vybrané k realizaci. Vyberte položky a export zopakujte.`);
+        return;
+      }
       const { bytes, count } = createBudgetWorkbook();
       const link = document.createElement("a");
       const url = URL.createObjectURL(new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
@@ -576,9 +600,8 @@
       link.click();
       setTimeout(() => { URL.revokeObjectURL(url); link.remove(); }, 1000);
       const picked = `${formatNumber(count)} ${czechCountUnit(count, "vybraná položka", "vybrané položky", "vybraných položek")}`;
-      showNotice(!count ? "Excel je stažený. K realizaci zatím není nic vybrané, proto obsahuje jen výměry všech položek."
-        : hidesCosts() ? `Excel je stažený. Obsahuje výměry všech položek, ${picked} je v něm zvýrazněno.`
-          : `Excel je stažený. V rozpočtu je ${picked}, na dalším listu jsou výměry všech položek.`);
+      showNotice(hidesCosts() ? `Excel je stažený. Obsahuje výměry: ${picked} v plánu ${planLabel()}.`
+        : `Excel je stažený. Rozpočet a výměry: ${picked} v plánu ${planLabel()}.`);
     } catch (error) {
       showNotice(`Export do Excelu se nepodařil: ${error instanceof Error ? error.message : String(error)}`, true);
     }

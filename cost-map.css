@@ -221,7 +221,8 @@ html[data-theme="night"] .cost-map-swatch[aria-expanded="true"] { box-shadow: 0 
 .cost-map-card-layer { right: auto; left: 6px; }
 .cost-map-card-layer[hidden] { display: none; }
 .cost-map-own-layers { display: grid; gap: 4px; }
-.cost-map-own-layer { grid-template-columns: minmax(0, 1fr) 22px; }
+.spatial-layer-row.has-help.cost-map-own-layer { grid-template-columns: minmax(0, 1fr) 22px 22px; }
+.cost-map-own-layer-remove { font-size: 15px; font-weight: 700; line-height: 1; }
 .cost-map-own-layer .spatial-layer-cell { grid-template-columns: 18px minmax(0, 1fr); }
 .cost-map-own-layer-strip { width: 18px; height: 8px; border-radius: 99px; }
 .cost-map-own-layer .spatial-layer-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

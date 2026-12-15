@@ -52,6 +52,7 @@
   const planUrl = (x, y, z) => `https://gis.brno.cz/ags1/rest/services/Hosted/${PLAN_SERVICES[look().planSource][1]}/MapServer/tile/${z}/${y}/${x}`;
   const PLACES = { all: "Všude", housing: "Plochy pro bydlení", change: "Jen nová výstavba" };
   const ICONS = {
+    reload: '<path d="M20 7v5h-5"/><path d="M19.4 12A7.8 7.8 0 1 0 18 16.8"/>', stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>',
     plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
     center: '<circle cx="12" cy="12" r="4"/><path d="M12 2v6m0 8v6M2 12h6m8 0h6"/>',
     layers: '<path d="m12 3 8 4-8 4-8-4 8-4Z"/><path d="m4 12 8 4 8-4M4 17l8 4 8-4"/>',
@@ -80,6 +81,10 @@
   let values = null; // hodnoty pro zvolené téma v celém území
   let shownMap = null; // co z nich je vidět po zaměření a filtrech
   let map = null;
+  /** Pustí nás dlaždicový server OSM? Ověří se jednou, až je mapa potřeba. */
+  let osmTilesCheck = null;
+  const osmTiles = () => osmTilesCheck ||= fetch("https://tile.openstreetmap.org/0/0/0.png", { cache: "no-store" })
+    .then((response) => response.ok).catch(() => false);
   let tiles = {};
   let view = "plan";
   let topic = "all"; // celý plán, nebo seznam klíčů vybraných položek
@@ -310,7 +315,13 @@
 
   function setRunning(isOn) {
     $("#cost-map-progress").hidden = !isOn;
-    $("#cost-map-run span").textContent = isOn ? "Zastavit výpočet" : result || !workers ? "Spočítat znovu" : "Spočítat";
+    const run = $("#cost-map-run");
+    if (run) {
+      const label = isOn ? "Zastavit výpočet" : result || !workers ? "Spočítat znovu" : "Spočítat";
+      run.title = label;
+      run.setAttribute("aria-label", label);
+      run.innerHTML = icon(isOn ? "stop" : "reload");
+    }
     dialog.classList.toggle("is-computing", isOn);
     if (!isOn) renderEstimate();
   }
@@ -462,7 +473,7 @@
       raw[index] = cost;
       share[index] = total[own] ? cost / total[own] * 100 : 0;
       plan[index] = count[own] ? 100 - lack / count[own] * 100 : NaN;
-      person[index] = cost / (result.settings.people + residents[index]);
+      person[index] = cost / (countedPeople() + residents[index]);
     }
     values = { raw, share, plan, person, total, items, isOnlyBuilt: !items.some(isCounted) };
     values.people = getPeopleShares(counted);
@@ -773,6 +784,11 @@
       tile.dataset.fallback = "1";
       tile.src = `https://a.basemaps.cartocdn.com/light_all/${coords.z}/${coords.x}/${coords.y}@2x.png`;
     });
+    // Dlaždicový server OSM některé prohlížeče odmítne (HTTP 403) a místo mapy pošle obrázek „Access blocked“.
+    // Ten se načte jako platná dlaždice, proto se server ověří předem a při odmítnutí se přejde na CARTO.
+    osmTiles().then((allowed) => {
+      if (!allowed) tiles.base.setUrl("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}@2x.png");
+    });
     const Tint = L.GridLayer.extend({ createTile: () => L.DomUtil.create("div", "cost-map-tint-tile") });
     tiles.tint = new Tint({ pane: "cost-tint" });
     const Zoning = L.GridLayer.extend({ createTile({ x, y, z }, done) {
@@ -943,6 +959,8 @@
     const right = L.control({ position: "bottomright" });
     right.onAdd = () => {
       const box = stop(createElement("div", "map-zoom-actions leaflet-control"));
+      // Nad ostatními tlačítky; za běhu výpočtu ho zastaví.
+      addButton(box, "Spočítat znovu", "reload", () => running ? cancel() : compute()).id = "cost-map-run";
       parts.settings = createElement("section", "map-legend cost-map-window");
       parts.settings.dataset.window = "settings";
       parts.settings.setAttribute("aria-label", "Nastavení vykreslování");
@@ -1315,7 +1333,12 @@
         layer.isOpen = !layer.isOpen;
         renderOwnLayers();
       });
-      row.append(cell, gear);
+      const remove = createElement("button", "spatial-layer-help cost-map-own-layer-remove", "−");
+      remove.type = "button";
+      remove.title = "Odebrat vrstvu";
+      remove.setAttribute("aria-label", `Odebrat vrstvu ${layer.name}`);
+      remove.addEventListener("click", () => removeOwnLayer(layer));
+      row.append(cell, remove, gear);
       if (layer.isOpen) row.append(createLayerOptions(layer, strip));
       return row;
     }));
@@ -1374,11 +1397,8 @@
     const same = createElement("button", "text-button", "Barvy jako hlavní mapa");
     same.type = "button";
     same.addEventListener("click", () => setStops(look().stops.map((stop) => ({ ...stop }))));
-    const remove = createElement("button", "text-button", "Odebrat vrstvu");
-    remove.type = "button";
-    remove.addEventListener("click", () => removeOwnLayer(layer));
     const actions = createElement("div", "cost-map-own-layer-actions");
-    actions.append(flip, same, remove);
+    actions.append(flip, same);
     editor.render();
     box.append(slider, createElement("span", "cost-map-choice-label", "Prolnutí s vrstvami pod ní"), blends,
       createElement("span", "cost-map-choice-label", "Barvy"), editor.rail, editor.controls, presets, actions);
@@ -1908,7 +1928,7 @@
   const getUnitLabel = () => bin !== null ? `${getTopicName()}: kde bydlí lidé, kteří mají ${bin * 10} až ${bin * 10 + 10} % plánu`
     : view === "plan" ? `${getTopicName()}: kolik procent plánu pokryje okolí`
     : view === "today" ? `${getTopicName()}: kolik procent plánu mají dnešní obyvatelé v okolí domova`
-    : view === "raw" ? `${getTopicName()}, na ${formatNumber(result.settings.people)} nových obyvatel`
+    : view === "raw" ? `${getTopicName()}, ${describePeople()}`
     : view === "person" ? `${getTopicName()}, děleno novými i dnešními obyvateli do ${SHARED} m`
     : `${getTopicName()}: 0 = nejlépe vybavená místa, 100 = nejhůř`;
   const getTicks = () => [0, .25, .5, .75, 1].map((part) => {
@@ -2079,7 +2099,7 @@
     $("#cost-map-people").value = settings.people;
     const own = Plan.getPeople();
     $("#cost-map-people-note").textContent = settings.people !== own.people ? `Vaše hodnota, v aplikaci je ${formatNumber(own.people)}.`
-      : own.isAnalysis ? "V aplikaci je zvolené Současné území, proto 0 nových obyvatel: mapa ukazuje, jak je vybavené okolí dnešních obyvatel."
+      : own.isAnalysis ? "V aplikaci je zvolené Současné území, proto 0 nových obyvatel. Pohled Dnešní obyvatelé ukazuje jejich okolí; Kč, na obyvatele a normalizovaná mapa počítají modelový projekt 1 000 obyvatel."
       : own.isFromProject ? "Převzato z projektu. Jiným číslem zkusíte jinou velikost, projekt se nezmění."
       : "Projekt nemá zadané nové obyvatele, proto 1 000.";
     const counted = items.filter(isCounted).length;
@@ -2418,7 +2438,7 @@
     note.replaceChildren(createElement("strong", "", title), createElement("p", "", text));
   }
 
-  const describeSettings = () => `${result.plan.label}, ${formatNumber(result.settings.people)} nových obyvatel · ${getScopeName()} · detail ${formatNumber(result.settings.step)} m`;
+  const describeSettings = () => `${result.plan.label}, ${describePeople()} · ${getScopeName()} · detail ${formatNumber(result.settings.step)} m`;
   function renderTitle() {
     $("#cost-map-title-line").textContent = result ? `${result.name ? `${result.name} · ` : ""}${describeSettings()}` : "Jak která místa plní plán z aplikace a co by stálo doplnit zbytek.";
   }
@@ -2443,12 +2463,17 @@
     for (const button of dialog.querySelectorAll("[data-needs-map]")) button.disabled = false;
   }
 
-  /** Bez nových obyvatel dávají smysl jen dnešní obyvatelé; ti zase potřebují položky, které umí okolí. */
+  /** Pohled Dnešní obyvatelé potřebuje položky, které umí okolí; ostatní pohledy jdou vždy. */
   function isViewUsable(name) {
     if (!result || !values) return true;
     if (name === "today") return Boolean(values.people);
-    return result.settings.people > 0;
+    return true;
   }
+
+  // Bez nových obyvatel (Současné území) se cena počítá pro modelový projekt 1 000 lidí, viz compute().
+  const countedPeople = () => result.settings.people || 1000;
+  const describePeople = () => result.settings.people ? `${formatNumber(result.settings.people)} nových obyvatel`
+    : `modelový projekt ${formatNumber(1000)} obyvatel`;
 
   function setView(next) {
     view = isViewUsable(next) ? next : isViewUsable("today") ? "today" : "plan";
@@ -2509,9 +2534,23 @@
     const url = new URL("https://nominatim.openstreetmap.org/search");
     Object.entries({ q: query, format: "jsonv2", countrycodes: "cz", "accept-language": "cs", viewbox: "16,49.45,17,48.95",
       bounded: "1", limit: "5" }).forEach(([key, value]) => url.searchParams.set(key, value));
-    const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return (await response.json()).map(({ display_name: name, lat, lon }) => ({ name: name.split(",").slice(0, 2).join(","),
+    let places;
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      places = await response.json();
+    } catch {
+      // Když Nominatim odmítne, hledá se ve službě Photon jako v analýze území.
+      const backup = new URL("https://photon.komoot.io/api/");
+      Object.entries({ q: query, limit: "5", lang: "default", lat: "49.2", lon: "16.5", bbox: "16,48.95,17,49.45" })
+        .forEach(([key, value]) => backup.searchParams.set(key, value));
+      const response = await fetch(backup, { signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      places = ((await response.json()).features || []).map(({ geometry: { coordinates: [lon, lat] }, properties: p }) => ({
+        lat, lon, display_name: [p.name, [p.street, p.housenumber].filter(Boolean).join(" "), p.city, p.district, p.state]
+          .filter(Boolean).join(", ") }));
+    }
+    return places.map(({ display_name: name, lat, lon }) => ({ name: name.split(",").slice(0, 2).join(","),
       about: name.split(",").slice(2, 5).join(",").trim(), action: () => {
         const place = { lat: Number(lat), lng: Number(lon) };
         if (scope.type !== "all" && !isInScope(result?.unit[findIndex(place)])) setScope({ type: "all" }, false);
@@ -2707,7 +2746,7 @@
       const extra = { layer: await packLayer(captureLayer(name)), overlay: createOverlay(shownMap.image, shownMap.mask, shownMap.rings),
         legend: getOverlayLegend(), layers: await Promise.all(ownLayers.map(packLayer)) };
       await useStore("readwrite", (store) => store.put({ ...extra, id: `${Date.now()}-${Math.random()}`, name, created: new Date().toISOString(),
-        about: `${VIEWS[view]} · ${getTopicName()}`, place: `${getScopeName()} · ${formatNumber(result.settings.people)} nových obyvatel`,
+        about: `${VIEWS[view]} · ${getTopicName()}`, place: `${getScopeName()} · ${describePeople()}`,
         image: createThumbnail(), gradient: View.toGradient(shownMap.ramp), text }));
       input.value = "";
       renderTitle();
@@ -2824,7 +2863,8 @@
     const baseTile = (filter) => (x, y, z) => {
       const key = `${filter}/${z}/${x}/${y}`;
       if (!filtered.has(key)) {
-        filtered.set(key, loadImage(`https://${"abc"[(x + y) % 3]}.tile.openstreetmap.org/${z}/${x}/${y}.png`)
+        filtered.set(key, osmTiles().then((allowed) => allowed ? loadImage(`https://${"abc"[(x + y) % 3]}.tile.openstreetmap.org/${z}/${x}/${y}.png`)
+          : Promise.reject(new Error("OSM odmítá dlaždice")))
           .catch(() => loadImage(`https://a.basemaps.cartocdn.com/light_all/${z}/${x}/${y}@2x.png`))
           .then((image) => {
             const canvas = View.newCanvas(image.naturalWidth, image.naturalHeight);
@@ -3028,7 +3068,6 @@
   });
   dialog.addEventListener("click", closeHelpBubbles);
   $("[data-close-cost-map]").addEventListener("click", () => dialog.close());
-  $("#cost-map-run").addEventListener("click", () => running ? cancel() : compute());
   $("#cost-map-collapse").addEventListener("click", () => togglePanel($("#cost-map-panel").classList.contains("is-collapsed")));
   $("#cost-map-search-submit").addEventListener("click", () => search(true));
   $("#cost-map-people").addEventListener("change", ({ target }) => {

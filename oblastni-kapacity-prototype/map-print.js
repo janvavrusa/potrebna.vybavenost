@@ -346,7 +346,8 @@
   function baseTile(x, y, z) {
     const key = `${z}/${x}/${y}`;
     if (!tileImages.has(key)) {
-      const pending = loadImage(`https://${"abc"[(x + y) % 3]}.tile.openstreetmap.org/${key}.png`)
+      const pending = (window.osmTilesBlocked ? Promise.reject(new Error("OSM odmítá dlaždice"))
+        : loadImage(`https://${"abc"[(x + y) % 3]}.tile.openstreetmap.org/${key}.png`))
         .catch(() => loadImage(`https://a.basemaps.cartocdn.com/light_all/${key}@2x.png`))
         .then(image => {
           const canvas = document.createElement("canvas");

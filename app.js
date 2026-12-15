@@ -18286,7 +18286,7 @@ function renderOverviewChart({ groups }) {
   const legend = createElement("div", "overview-legend");
   for (const [className, label] of [
     ["is-nearby", "Kryje okolí"],
-    ["is-planned", "Vybráno k realizaci"], ["is-missing", "Chybí do cíle"]
+    ["is-planned", "Vybráno k realizaci"], ["is-missing", "Chybí"]
   ]) {
     const entry = createElement("span");
     entry.append(createElement("i", className), document.createTextNode(label));
@@ -18384,6 +18384,16 @@ function getShortItemName(name) {
 }
 
 const OVERVIEW_GAP_ROWS = 8;
+/** Největší nedostatky: „Všechny“ (isAll), nebo jen co „Zbývá vybrat“; seřazené od největšího. */
+function getOverviewGaps(entries, isAll) {
+  const isWithoutCosts = hidesCosts();
+  return entries.map((entry) => ({ ...entry,
+    missing: isWithoutCosts ? (1 - entry.nearby) * (isAll ? 1 : 1 - entry.ratio)
+      : (entry.cost ?? 0) * (isAll ? 1 : 1 - entry.ratio) }))
+    .filter((entry) => entry.missing > 0.0005 && entry.nearby < 0.9995)
+    .sort((first, second) => second.missing - first.missing);
+}
+
 function renderOverviewGaps({ entries }) {
   const section = createElement("section", "overview-gaps");
   const isWithoutCosts = hidesCosts();
@@ -18396,11 +18406,7 @@ function renderOverviewGaps({ entries }) {
   section.append(heading, createElement("p", "overview-note", isAll
     ? "Co v území chybí. Zeleně orámované položky už jsou vybrané k realizaci."
     : "Co ještě není vybrané k realizaci."));
-  const gaps = entries.map((entry) => ({ ...entry,
-    missing: isWithoutCosts ? (1 - entry.nearby) * (isAll ? 1 : 1 - entry.ratio)
-      : (entry.cost ?? 0) * (isAll ? 1 : 1 - entry.ratio) }))
-    .filter((entry) => entry.missing > 0.0005 && entry.nearby < 0.9995)
-    .sort((first, second) => second.missing - first.missing);
+  const gaps = getOverviewGaps(entries, isAll);
   if (!gaps.length) {
     section.append(createElement("p", "overview-note", isAll
       ? "Okolí pokrývá všechny potřeby tohoto standardu."
@@ -18414,6 +18420,7 @@ function renderOverviewGaps({ entries }) {
       `overview-gap category-${categoryIndex(entry.category) % CATEGORY_COLORS.length}${isPicked ? " is-picked" : ""}`);
     cell.type = "button";
     cell.dataset.overviewItem = entry.item?.key || entry.key || "";
+    cell.dataset.overviewKind = entry.kind || "";
     cell.dataset.overviewCategory = entry.category;
     cell.title = !isPicked ? entry.name : entry.ratio > 0.999 ? `${entry.name}: vybráno k realizaci`
       : `${entry.name}: vybraná je menší varianta, z potřeby splní ${formatShare(entry.ratio)}`;
@@ -18452,11 +18459,43 @@ function openUurOverviewTarget(key, category) {
     document.querySelector(".requirements-panel").scrollIntoView({ behavior: "smooth", block: "start" });
     return;
   }
-  card.open = true;
-  card.classList.add("is-pointed");
-  card.addEventListener("animationend", () => card.classList.remove("is-pointed"), { once: true });
-  card.scrollIntoView({ behavior: "smooth", block: card.offsetHeight > window.innerHeight * .8 ? "start" : "center" });
-  card.querySelector("summary").focus({ preventScroll: true });
+  const zero = card.classList.contains("is-zero");
+  window.LinkString.open({ getLink: () => getOverviewGapButton(key),
+    getCard: () => [...elements.requirementColumns.querySelectorAll(`[data-uur-card="${CSS.escape(key)}"]`)]
+      .find((candidate) => candidate.classList.contains("is-zero") === zero) || null });
+}
+
+function getOverviewGapButton(key) {
+  return document.querySelector(`#project-overview [data-overview-item="${CSS.escape(key)}"]`);
+}
+
+/** Nedostatek z přehledu: k jeho kartě v Metodě plnění se natáhne provázek a karta se otevře. */
+function pointToRequirementCard(key, kind, category) {
+  const getCard = () => [...elements.requirementColumns.querySelectorAll(
+    `.requirement-card[data-item-key="${CSS.escape(key)}"]`)]
+    .filter((card) => !card.hidden)
+    .sort((first, second) => (second.dataset.kind === kind) - (first.dataset.kind === kind))[0] || null;
+  if (!getCard()) {
+    // Kartu schovává filtr skupiny, hledání nebo „jen vybrané“; ostatní položky zůstanou vidět.
+    const disclosureState = captureRequirementDisclosureState();
+    Object.assign(state, { selectedItemKey: "", selectedCategory: "", search: "", hideUnrealizedItems: false });
+    elements.search.value = "";
+    renderCategories();
+    renderRequirements();
+    restoreRequirementDisclosureState(disclosureState);
+  }
+  const list = getCard()?.closest(".requirement-list");
+  if (!list) {
+    showInRequirements(key, category);
+    return;
+  }
+  const name = REQUIREMENT_LIST_NAMES.find((candidate) => elements[`${candidate}List`] === list);
+  if (name && list.hidden) {
+    state.collapsedLists[name] = false;
+    applyRequirementListCollapse();
+  }
+  saveScenario(false);
+  window.LinkString.open({ getLink: () => getOverviewGapButton(key), getCard });
 }
 
 /** Jedna linka nákladů: zaplněná část je zajištěná, značky ukazují cenu standardů. */
@@ -18597,8 +18636,9 @@ document.querySelector("#project-overview").addEventListener("click", (event) =>
     openUurOverviewTarget(button.dataset.overviewItem || "", button.dataset.overviewCategory);
     return;
   }
-  // Sloupec otevře skupinu ve výstupu, nedostatek rovnou svou položku.
-  showInRequirements(button.dataset.overviewItem || "", button.dataset.overviewCategory);
+  // Sloupec otevře skupinu ve výstupu, k nedostatku vede provázek až na jeho kartu.
+  if (overviewItem) pointToRequirementCard(overviewItem, button.dataset.overviewKind, button.dataset.overviewCategory);
+  else showInRequirements("", button.dataset.overviewCategory);
 });
 
 function showInRequirements(itemKey, category) {
@@ -19126,7 +19166,7 @@ const LAST_CHANGES_STEPS = [
   {
     title: "Rozpočet v Excelu",
     target: "#budget-export",
-    text: "Tlačítko Export Excel stáhne rozpočet vybraných položek a výměry všech položek se živými vzorci. Když v Excelu změníte množství nebo sazbu, cena se přepočítá.",
+    text: "Tlačítko Export Excel stáhne rozpočet a výměry položek vybraných k realizaci ve zvoleném plánu plnění, se živými vzorci. Když v Excelu změníte množství nebo sazbu, cena se přepočítá.",
     note: "Ceny jsou orientační, nenahrazují rozpočet projektanta."
   },
   {
@@ -22125,9 +22165,9 @@ const HEADING_ACTION_HELP = {
   ]],
   budget: ["Export Excel", [
     ["Co udělá:", "Stáhne rozpočet jako sešit Excel. Obsahuje rekapitulaci, rozpočet, výměry a vstupy, i se vzorci.", "is-money"],
-    ["Co udělá:", "Stáhne výměry jako sešit Excel, i se vstupy a vzorci.", "is-without-money"],
-    ["Odkud jsou data:", "Z této stránky. Rozpočet bere položky zaškrtnuté k realizaci, výměry všechny položky.", "is-money"],
-    ["Odkud jsou data:", "Z této stránky. Výměry mají všechny položky, zaškrtnuté k realizaci jsou zvýrazněné.", "is-without-money"],
+    ["Co udělá:", "Stáhne výměry vybraných položek jako sešit Excel, i se vstupy a vzorci.", "is-without-money"],
+    ["Odkud jsou data:", "Z této stránky. Jen položky vybrané k realizaci ve standardu zvoleném v přepínači Cíl podle standardu."],
+    ["Nedostatky:", "Dva listy navíc: největší nedostatky plánu, které už jsou vybrané, a ty, které zbývá vybrat."],
     ["Kam se uloží:", "Do složky, kam prohlížeč ukládá stažené soubory."],
     ["Pozor:", "Tento sešit nejde nahrát zpět. Rozpracovaný projekt uložíte tlačítkem Export Excel v horní liště a otevřete ho tamtéž tlačítkem Import."]
   ]]

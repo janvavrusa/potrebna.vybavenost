@@ -6,11 +6,13 @@
 /RTS Speciální stavby.pdf
 /BSP_uplne_zneni_po_1_novele_2026_11_05.pdf
 /BSP_polozky_navrh.txt
-/git_workflow.bat
 /parameter_source_audit_final.csv
 /.graphifyignore
 
 # Nástroje a editor
+/exe/build/
+/exe/build-venv/
+/exe/*.exe
 /.vscode/
 /.claude/
 /graphify-out/

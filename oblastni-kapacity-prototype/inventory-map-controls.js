@@ -283,8 +283,25 @@
   map.on("move zoomend resize", () => positionOsmLoadingAnimation());
   map.on("zoomanim", positionOsmLoadingAnimation);
 
+  // Velké území se načítá dlouho; od zhruba 4 km² to animace řekne.
+  const LARGE_TERRITORY_KM2 = 4;
+  function isLargeTerritory() {
+    if (loadingReasons.has("place")) return false;
+    const metadata = window.inventoryAreaMetadata || [];
+    const points = (window.inventoryAreas || []).filter((_, index) =>
+      (metadata[index]?.operation || "include") === "include").flat();
+    if (points.length < 3) return false;
+    const bounds = L.latLngBounds(points);
+    const height = (bounds.getNorth() - bounds.getSouth()) * 111.32;
+    const width = (bounds.getEast() - bounds.getWest()) * 111.32
+      * Math.cos(bounds.getCenter().lat * Math.PI / 180);
+    return width * height > LARGE_TERRITORY_KM2;
+  }
+
   function showOsmLoadingAnimation() {
     const label = [...loadingReasons.values()][0];
+    const note = document.querySelector("#osm-loading-note");
+    if (note) note.hidden = !isLargeTerritory();
     if (osmLoadingProgress.completedTiles >= osmLoadingProgress.tileCount) osmLoadingLabel.textContent = label;
     if (osmLoadingScreen.getAttribute("aria-busy") === "true" && !osmLoadingScreen.hidden
       && loadingAnimationShown) {
